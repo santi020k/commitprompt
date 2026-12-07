@@ -1,0 +1,38 @@
+{
+  "repository": "santi020k/commitprompt",
+  "default_branch": "main",
+  "local_refs": {
+    "refs/heads/chore/eslint-refresh": "387bf01e96f5496e7c1833ae69165fb481edabc9",
+    "refs/heads/chore/lumen-5": "75c4420a328d24768440110cce81bcfcb4886def",
+    "refs/heads/ci/affected-checks": "dd141c2647b93d26bc545c5b1039c83d6f4f1ec7",
+    "refs/heads/ci/affected-rollout-probe": "0db581072a198196ed7bfdb74da6b082741916d3",
+    "refs/heads/ci/faster-pipelines": "ee44c8fadc79d5a08f7b24f64962e7a7138f4478",
+    "refs/heads/ci/quality-v2-adoption": "f7a3e01c13d4bce0fbc8f6a4e6b1f5fb2e1da8b3",
+    "refs/heads/feat/lumen-1-2-upgrade": "af517dabde21946d18ccfd1eb66b7905ae7318be",
+    "refs/heads/fix/claude-next-quality": "cc4cf4e82369d50d2394ac4e1d02653529e52961",
+    "refs/heads/main": "6059ccc12eb58e69f84cf725ac40b39e93ebed47",
+    "refs/heads/release/local-commitprompt-candidate": "7840173b0775cfe8a747eae3791b701f2bbe40ff",
+    "refs/heads/release/v1.1.1": "a2ec84f42fc7b136ba0b9f51563a462f31ab6c30",
+    "refs/heads/release/v1.2.0": "95507fd9b9168f82f26f66a72b0bab43a54d47df",
+    "refs/heads/test/production-metadata": "2729601c49b815de9500bdcaaec8a4b987cf188b",
+    "refs/tags/@santi020k/commitprompt@0.1.1": "dea47bb0ae78ae7206cdcf0895653b2eed90cee5",
+    "refs/tags/@santi020k/commitprompt@0.2.1": "e5c0290d442f492911decd2f8141cc9c376284de",
+    "refs/tags/@santi020k/commitprompt@1.0.0": "8d5fb56c4a7b429520318193f061b2b6f728c43b",
+    "refs/tags/@santi020k/commitprompt@1.1.0": "cd3938e396ee41511e782c8b8358101f30eac57c",
+    "refs/tags/v0.1.1": "223723673fe982e3eab8e57f936f7da2df0c5487",
+    "refs/tags/v0.2.1": "e5c0290d442f492911decd2f8141cc9c376284de",
+    "refs/tags/v1.0.0": "8d5fb56c4a7b429520318193f061b2b6f728c43b",
+    "refs/tags/v1.1.0": "cd3938e396ee41511e782c8b8358101f30eac57c"
+  },
+  "worktrees": [
+    {
+      "name": "Projects/santi020k/commitprompt",
+      "branch": "feat/lumen-1-2-upgrade",
+      "head": "af517dabde21946d18ccfd1eb66b7905ae7318be",
+      "staged_snapshot": null,
+      "working_snapshot": "6d42120b2ea88d13d82f6814f4f86bdc8f6da03f",
+      "files_changed": 26
+    }
+  ],
+  "stashes": []
+}

@@ -1,4 +1,0 @@
-User-agent: *
-Allow: /
-
-Sitemap: https://commitprompt.santi020k.com/sitemap-index.xml
