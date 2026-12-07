@@ -64,8 +64,8 @@ catalogs:
       specifier: ^3.1.4
       version: 3.1.4
     '@santi020k/lumen-astro':
-      specifier: 4.1.0
-      version: 4.1.0
+      specifier: 5.0.0
+      version: 5.0.0
     '@santi020k/og':
       specifier: 1.2.0
       version: 1.2.0
@@ -213,7 +213,7 @@ importers:
         version: 3.7.4
       '@santi020k/lumen-astro':
         specifier: 'catalog:'
-        version: 4.1.0(astro@7.4.12(@types/node@26.6.4)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))(react@19.2.8)
+        version: 5.0.0(astro@7.4.12(@types/node@26.6.4)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
       astro:
         specifier: 'catalog:'
         version: 7.4.12(@types/node@26.6.4)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1)
@@ -1724,8 +1724,8 @@ packages:
   '@keyv/serialize@1.1.1':
     resolution: {integrity: sha512-dXn3FZhPv0US+7dtJsIi2R+c7qWYiReoEh5zUntWCf4oSpMNib8FDhSoed6m3QyZdx5hK7iLFkYk3rNxwt8vTA==}
 
-  '@lucide/icons@1.52.0':
-    resolution: {integrity: sha512-nO0tVQ0mzkLAI3PrB1uErtE8o+5wvmJTPTYYOp6GZ2tzunQa+VoauqYCVL0mIbHhJ3MBz7FiDObz6kViMl9nrA==}
+  '@lucide/icons@1.88.0':
+    resolution: {integrity: sha512-IWSol3T9cg+9niDc0LWj0uL0cDONf9mo/uoElSPtwYVYIqv4mPAQ9Qb3B8Qwq7jZY1bmP06WxS0icvxQzB9R8w==}
 
   '@manypkg/find-root@3.1.0':
     resolution: {integrity: sha512-BcSqCyKhBVZ5YkSzOiheMCV41kqAFptW6xGqYSTjkVTl9XQpr+pqHhwgGCOHQtjDCv7Is6EFyA14Sm5GVbVABA==}
@@ -2587,30 +2587,19 @@ packages:
       typescript:
         optional: true
 
-  '@santi020k/lumen-astro@4.1.0':
-    resolution: {integrity: sha512-UCJhutjl8rmxSofNIJcNfUz4dA40PzVtSd/YPZ8ZhJkzPi8Eap2HEqFU2xxIRLyHwZM3DpksRV7I7Yy5Wkg5LQ==}
+  '@santi020k/lumen-astro@5.0.0':
+    resolution: {integrity: sha512-5dQ6fjxbTxAhgCd/S9lU3BW+4/Q9I5Qxl0HURr5kmVovCkW5UuHzBf6EsHvrhDekfDJ5F4yWcuZe7GRXn0NgAg==}
     engines: {node: '>=22.12.0'}
-    hasBin: true
     peerDependencies:
       astro: '>=5'
 
-  '@santi020k/lumen-core@4.1.0':
-    resolution: {integrity: sha512-2z12kwmwn8IqiNbHs9XKpBLcJo3jdOR6Zst7Y9q5cyeA8JTs9lvn1htgnm9D0KlVzBbAj4WC7fFNbtrp/ygpog==}
+  '@santi020k/lumen-core@5.3.0':
+    resolution: {integrity: sha512-nuVT1NWLtdbaPnbqdDFTwiuzBEiIjUEAFg47rrryzTfmIN4tHIvZEgtRCUjT2b89Om3oa4b4NpmhFzaaeQoDdA==}
     engines: {node: '>=22.12.0'}
     peerDependencies:
       '@rive-app/canvas': ^2.44.0
     peerDependenciesMeta:
       '@rive-app/canvas':
-        optional: true
-
-  '@santi020k/lumen@4.2.0':
-    resolution: {integrity: sha512-WobT7OFtgI1YiAw6HamWeXOO8FuWC7ixGWKsR25imsrCJAboeJsgjgH/SLuHfCYmT3mTtewcW7Ly9o6bCyGXuQ==}
-    engines: {node: '>=22.12.0'}
-    hasBin: true
-    peerDependencies:
-      react: '>=19'
-    peerDependenciesMeta:
-      react:
         optional: true
 
   '@santi020k/og@1.2.0':
@@ -4900,6 +4889,9 @@ packages:
   libphonenumber-js@1.13.14:
     resolution: {integrity: sha512-llihgCcx0BFLksecLP+x1J+6JDE1GsXS1RN/LoPF6qcwpeQcnjj0lcvZxY8AzbEpYwyZWPZW/nDuqkqzm3amiw==}
 
+  libphonenumber-js@1.13.18:
+    resolution: {integrity: sha512-2Llz3WJHYERXg0S23G9oSK2FX2eVDwjJlNiCaujI7CPedP44tFfChBv6f63hzuHQJnkIXoMOxQZ0M+XmEKjc3Q==}
+
   lightningcss-android-arm64@1.33.0:
     resolution: {integrity: sha512-gEpRTalKdosp4Bb8qWtc2iOgE5SeIHlpS1up9bFq2wAyYhl1UdTObYiHe98zEM9SQvSoqQZ1IQD0JNpg3Ml5pg==}
     engines: {node: '>= 12.0.0'}
@@ -5583,10 +5575,6 @@ packages:
 
   react-is@17.0.2:
     resolution: {integrity: sha512-w2GsyukL62IJnlaff/nRegPQR94C/XXamvMWmSHRJ4y7Ts/4ocGRmTHvOs8PSE6pB3dWOrD/nueuU5sduBsQ4w==}
-
-  react@19.2.8:
-    resolution: {integrity: sha512-PWaYA1L/q9u2u7xYQi+Y3L3Yfnie7XyLeaJICV1MGD6LprsBxcAqGjYyr0eY3p+QdsA+x/Irkt4Qif8D63+Sbw==}
-    engines: {node: '>=0.10.0'}
 
   read-package-json-fast@3.0.2:
     resolution: {integrity: sha512-0J+Msgym3vrLOUB3hzQCuZHII0xkNGCtz/HJH9xZshwv9DbDwkw1KaE3gx/e2J5rpEY5rtOy6cyhKOPrkP7FZw==}
@@ -8039,7 +8027,7 @@ snapshots:
 
   '@keyv/serialize@1.1.1': {}
 
-  '@lucide/icons@1.52.0': {}
+  '@lucide/icons@1.88.0': {}
 
   '@manypkg/find-root@3.1.0':
     dependencies:
@@ -8718,30 +8706,18 @@ snapshots:
       - supports-color
       - ts-declaration-location
 
-  '@santi020k/lumen-astro@4.1.0(astro@7.4.12(@types/node@26.6.4)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))(react@19.2.8)':
+  '@santi020k/lumen-astro@5.0.0(astro@7.4.12(@types/node@26.6.4)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))':
     dependencies:
-      '@santi020k/lumen': 4.2.0(react@19.2.8)
-      '@santi020k/lumen-core': 4.1.0
+      '@santi020k/lumen-core': 5.3.0
       astro: 7.4.12(@types/node@26.6.4)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1)
       uqr: 0.1.3
     transitivePeerDependencies:
       - '@rive-app/canvas'
-      - react
 
-  '@santi020k/lumen-core@4.1.0':
+  '@santi020k/lumen-core@5.3.0':
     dependencies:
-      '@lucide/icons': 1.52.0
-      libphonenumber-js: 1.13.14
-
-  '@santi020k/lumen@4.2.0(react@19.2.8)':
-    dependencies:
-      '@santi020k/lumen-core': 4.1.0
-      semver: 7.8.5
-      typescript: 6.0.3
-    optionalDependencies:
-      react: 19.2.8
-    transitivePeerDependencies:
-      - '@rive-app/canvas'
+      '@lucide/icons': 1.88.0
+      libphonenumber-js: 1.13.18
 
   '@santi020k/og@1.2.0(@types/node@26.6.4)':
     dependencies:
@@ -11329,6 +11305,8 @@ snapshots:
 
   libphonenumber-js@1.13.14: {}
 
+  libphonenumber-js@1.13.18: {}
+
   lightningcss-android-arm64@1.33.0:
     optional: true
 
@@ -12334,9 +12312,6 @@ snapshots:
   radix3@1.1.2: {}
 
   react-is@17.0.2:
-    optional: true
-
-  react@19.2.8:
     optional: true
 
   read-package-json-fast@3.0.2:
