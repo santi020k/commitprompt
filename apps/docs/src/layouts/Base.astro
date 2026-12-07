@@ -11,6 +11,8 @@ import {
   ThemeToggle,
   UIPrimitives
 } from '@santi020k/lumen-astro'
+import MetadataHead from '@santi020k/og/astro/head'
+import { defineSite } from '@santi020k/og/site'
 
 import { getSocialImageUrl } from '../lib/social-image'
 
@@ -34,6 +36,20 @@ const {
 
 const canonicalUrl = new URL(Astro.url.pathname, Astro.site)
 const socialImageUrl = getSocialImageUrl(Astro.url.pathname, Astro.site, socialImage)
+
+const site = defineSite({
+  locale: 'en_US',
+  siteName: 'Commitprompt',
+  siteUrl: Astro.site ?? canonicalUrl
+})
+
+const page = site.page({
+  description,
+  image: { alt: socialImageAlt, url: socialImageUrl },
+  pathname: Astro.url.pathname,
+  robots: { index: !noindex },
+  title
+})
 ---
 
 <!doctype html>
@@ -41,27 +57,11 @@ const socialImageUrl = getSocialImageUrl(Astro.url.pathname, Astro.site, socialI
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width" />
-    <meta name="description" content={description} />
+    <MetadataHead {page} site={site.options} noindexPolicy="minimal" />
     <meta name="theme-color" content="#0b0b0d" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/site.webmanifest" />
-    {noindex && <meta name="robots" content="noindex" />}
-    {!noindex && <link rel="canonical" href={canonicalUrl} />}
-    <meta property="og:type" content="website" />
-    <meta property="og:title" content={title} />
-    <meta property="og:description" content={description} />
-    <meta property="og:url" content={canonicalUrl} />
-    <meta property="og:image" content={socialImageUrl} />
-    <meta property="og:image:type" content="image/webp" />
-    <meta property="og:image:width" content="1200" />
-    <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content={socialImageAlt} />
-    <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content={title} />
-    <meta name="twitter:description" content={description} />
-    <meta name="twitter:image" content={socialImageUrl} />
-    <meta name="twitter:image:alt" content={socialImageAlt} />
     {structuredData && (
       <script
         is:inline
@@ -69,7 +69,6 @@ const socialImageUrl = getSocialImageUrl(Astro.url.pathname, Astro.site, socialI
         set:html={JSON.stringify(structuredData)}
       />
     )}
-    <title>{title}</title>
     <script is:inline>
       (() => {
         try {

@@ -120,11 +120,26 @@ await runCommitFlow({
   types: await validator.getTypes(),
   validator
 })`
+
+const structuredData = {
+  '@context': 'https://schema.org',
+  '@type': 'TechArticle',
+  description: 'Install, configure, and use Commitprompt in any Git repository.',
+  headline: 'Commitprompt documentation',
+  inLanguage: 'en',
+  isPartOf: {
+    '@type': 'WebSite',
+    name: 'Commitprompt',
+    url: 'https://commitprompt.santi020k.com/'
+  },
+  url: 'https://commitprompt.santi020k.com/docs/'
+}
 ---
 
 <Base
   title="Documentation — Commitprompt"
   description="Install, configure, and use Commitprompt in any Git repository."
+  structuredData={structuredData}
 >
   <div class="docs-shell shell">
     <aside class="docs-sidebar">

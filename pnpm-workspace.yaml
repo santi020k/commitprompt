@@ -1,17 +1,14 @@
 packages:
-  - "packages/*"
-  - "apps/*"
-
+  - packages/*
+  - apps/*
 allowBuilds:
   esbuild: true
   sharp: true
   unrs-resolver: true
   workerd: true
   yarn: set this to true or false
-
 allowedDeprecatedVersions:
   node-domexception: 1.0.0
-
 catalog:
   "@astrojs/check": ^0.9.10
   "@astrojs/sitemap": ^3.7.3
@@ -33,7 +30,7 @@ catalog:
   "@santi020k/eslint-config-testing": ^3.1.0
   "@santi020k/eslint-config-tools": ^3.1.0
   "@santi020k/lumen-astro": ^1.4.0
-  "@santi020k/og": ^0.4.0
+  "@santi020k/og": 1.2.0
   "@types/node": ^26.1.2
   "@vitest/coverage-v8": ^4.1.10
   astro: ^7.1.4
@@ -52,13 +49,11 @@ catalog:
   wrangler: ^4.114.0
   yaml: ^2.9.0
   yarn: ^1.22.22
-
 minimumReleaseAgeExclude:
   - "@santi020k/og"
   - "@santi020k/lumen-astro@1.4.0"
   - "@santi020k/lumen-core@1.4.0"
   - "@santi020k/lumen@1.4.0"
   - "@santi020k/eslint-config-typescript"
-
 overrides:
   glob@10.5.0: 13.0.6

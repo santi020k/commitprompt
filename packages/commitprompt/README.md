@@ -1,4 +1,43 @@
-# Commitprompt
+<p align="center">
+  <a href="../../README.md">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="../../docs/assets/readme/workspace-dark.svg">
+      <img src="../../docs/assets/readme/workspace-light.svg" alt="Commitprompt — Write the commit. Not the syntax." width="1200" height="220">
+    </picture>
+  </a>
+</p>
+
+<h1 align="center">CLI and API</h1>
+
+<p align="center">
+  <a href="https://www.npmjs.com/package/@santi020k/commitprompt"><img src="https://img.shields.io/npm/v/@santi020k/commitprompt?style=flat-square&amp;color=877006" alt="Published npm version"></a>
+  <a href="../../LICENSE"><img src="https://img.shields.io/badge/license-MIT-13967e?style=flat-square" alt="License: MIT"></a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/santi020k/commitprompt/blob/main/README.md">Project overview</a> ·
+  <a href="https://github.com/santi020k/commitprompt/blob/main/packages/commitprompt/package.json">Package manifest</a> ·
+  <a href="https://github.com/santi020k/commitprompt/blob/main/packages/commitprompt/CHANGELOG.md">Changelog</a> ·
+  <a href="#resources">Resources</a>
+</p>
+
+<details>
+<summary>On this page</summary>
+
+- [Install](#install)
+- [Usage](#usage)
+- [Editor AI](#editor-ai)
+- [Requirements](#requirements)
+- [Repository rules](#repository-rules)
+- [Migrating an existing prompt](#migrating-an-existing-prompt)
+- [Git hooks](#git-hooks)
+- [AI instruction assets](#ai-instruction-assets)
+- [Automation and AI tools](#automation-and-ai-tools)
+- [Programmatic API](#programmatic-api)
+- [License](#license)
+- [Resources](#resources)
+
+</details>
 
 A focused, package-manager-neutral prompt for Conventional Commits.
 
@@ -304,3 +343,7 @@ documented behavior and required inputs will not change incompatibly.
 
 MIT. Published artifacts bundle the Commitlint lint engine and include its
 generated third-party notices in `dist/THIRD_PARTY_LICENSES.txt`.
+
+## Resources
+
+[Project overview](https://github.com/santi020k/commitprompt/blob/main/README.md) · [Contributing](https://github.com/santi020k/commitprompt/blob/main/CONTRIBUTING.md) · [License](https://github.com/santi020k/commitprompt/blob/main/LICENSE)

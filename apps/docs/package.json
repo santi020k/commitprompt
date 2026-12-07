@@ -7,9 +7,11 @@
   "scripts": {
     "dev": "astro dev",
     "build": "santi-og generate --config scripts/generate-og-images.mjs && astro build",
+    "postbuild": "santi-og audit",
     "generate:og": "santi-og generate --config scripts/generate-og-images.mjs",
     "generate:og:force": "santi-og generate --config scripts/generate-og-images.mjs --force",
     "check:og": "santi-og check --config scripts/generate-og-images.mjs",
+    "audit:seo": "santi-og audit",
     "preview": "astro preview",
     "typecheck": "astro check",
     "test": "vitest run --exclude=tests/** --passWithNoTests && playwright test",
