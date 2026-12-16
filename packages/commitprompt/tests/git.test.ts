@@ -198,7 +198,7 @@ describe('getCommentCleanup', () => {
 
   test.each([
     ['default', 'vim', 'all'],
-    ['default', ':', 'trailing'],
+    ['default', ':', 'notes'],
     ['strip', ':', 'all'],
     ['whitespace', 'vim', 'none'],
     ['verbatim', 'vim', 'none'],

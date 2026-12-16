@@ -15,12 +15,14 @@ describe('stripGitComments', () => {
     expect(stripGitComments(message, commentString)).toBe(expected)
   })
 
-  test.each([
-    ['trailing', '# header\n\nBody.\n# kept\nMore.'],
-    ['none', '# header\n\nBody.\n# kept\nMore.\n\n# Please enter the commit message.\n#']
-  ] as const)('keeps authored comment lines with %s cleanup', (cleanup, expected) => {
-    const message = '# header\n\nBody.\n# kept\nMore.\n\n# Please enter the commit message.\n#\n'
+  const notes = '\n# Please enter the commit message.\n#\n# On branch main\n'
 
+  test.each([
+    ['notes', 'feat: add a flag\n\n# authored\n', 'feat: add a flag\n\n# authored'],
+    ['notes', '# header\n\nBody.\n# authored\nMore.\n', '# header\n\nBody.\n# authored\nMore.'],
+    ['notes', `feat: add a flag\n\n# dropped\nBody.\n${notes}`, 'feat: add a flag\n\nBody.'],
+    ['none', `feat: add a flag\n${notes}`, `feat: add a flag\n${notes.trimEnd()}`]
+  ] as const)('reads comment lines like Git with %s cleanup: %j', (cleanup, message, expected) => {
     expect(stripGitComments(message, '#', cleanup)).toBe(expected)
   })
 

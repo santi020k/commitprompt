@@ -1,18 +1,21 @@
 const SCISSORS = '------------------------ >8 ------------------------'
 
 /**
- * The comment lines that Git drops from a message file: every one after an
- * editor closes, only its own trailing notes when no editor opened, or none.
+ * When Git drops the comment lines of a message file: always, never, or only
+ * when the file ends with the notes that Git writes for an editor.
  */
-export type CommentCleanup = 'all' | 'none' | 'trailing'
+export type CommentCleanup = 'all' | 'none' | 'notes'
 
-const dropTrailingComments = (
-  lines: readonly string[],
-  isComment: (line: string) => boolean
-): string[] => {
-  const lastContentIndex = lines.findLastIndex(line => line.trim() !== '' && !isComment(line))
+/**
+ * Git separates the paragraphs of its notes with a bare comment prefix in every
+ * language, which tells them apart from comment lines that the author wrote.
+ */
+const endsWithGitNotes = (lines: readonly string[], commentString: string): boolean => {
+  const lastContentIndex = lines.findLastIndex(
+    line => line.trim() !== '' && !line.startsWith(commentString)
+  )
 
-  return lines.slice(0, lastContentIndex + 1)
+  return lines.slice(lastContentIndex + 1).includes(commentString)
 }
 
 /**
@@ -25,14 +28,14 @@ export const stripGitComments = (
   commentString: string,
   cleanup: CommentCleanup = 'all'
 ): string => {
-  const isComment = (line: string): boolean => line.startsWith(commentString)
   const allLines = message.split(/\r?\n/u)
   const scissorsIndex = allLines.indexOf(`${commentString} ${SCISSORS}`)
-  let lines = scissorsIndex === -1 ? allLines : allLines.slice(0, scissorsIndex)
+  const lines = scissorsIndex === -1 ? allLines : allLines.slice(0, scissorsIndex)
 
-  if (cleanup === 'all') lines = lines.filter(line => !isComment(line))
+  const dropsComments = cleanup === 'all' ||
+    (cleanup === 'notes' && endsWithGitNotes(lines, commentString))
 
-  if (cleanup === 'trailing') lines = dropTrailingComments(lines, isComment)
+  const kept = dropsComments ? lines.filter(line => !line.startsWith(commentString)) : lines
 
-  return lines.join('\n').replace(/^\s*\n/u, '').trimEnd()
+  return kept.join('\n').replace(/^\s*\n/u, '').trimEnd()
 }

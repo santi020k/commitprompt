@@ -50,8 +50,8 @@ export const getCommentCleanup = (cwd: string): CommentCleanup => {
   const configured = result.error ? undefined : COMMENT_CLEANUP[result.stdout.trim()]
 
   // Git sets this editor for hooks when none opens, and then keeps comments. A
-  // caller can set it as well, so Git's own trailing notes may still be there.
-  return configured ?? (process.env.GIT_EDITOR === ':' ? 'trailing' : 'all')
+  // caller can set it as well, and then the file still ends with Git's own notes.
+  return configured ?? (process.env.GIT_EDITOR === ':' ? 'notes' : 'all')
 }
 
 export const createGitClient = (

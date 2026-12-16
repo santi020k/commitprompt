@@ -23,13 +23,16 @@ const runBinary = (
   arguments_: string[],
   {
     cwd,
+    env,
     input
   }: {
     cwd?: string
+    env?: NodeJS.ProcessEnv
     input?: Buffer | string
   } = {}
 ) => spawnSync(process.execPath, [binaryPath, ...arguments_], {
   cwd,
+  env,
   encoding: 'utf8',
   input
 })
@@ -604,6 +607,20 @@ describe('commitprompt executable', () => {
     expect(result.status).toBe(1)
     expect(result.stdout).toBe('')
     expect(JSON.parse(result.stderr)).toEqual({ error: `Directory not found: ${missing}` })
+  })
+
+  test('validates a trailing comment line that Git keeps when no editor opens', () => {
+    const directory = createProject()
+    const inputPath = join(directory, 'message.txt')
+
+    writeFileSync(inputPath, `feat: add a flag\n\n# ${'x'.repeat(150)}\n`)
+
+    const result = runBinary(['validate', '--input', inputPath, '--cwd', directory], {
+      env: { ...process.env, GIT_EDITOR: ':' }
+    })
+
+    expect(result.status).toBe(1)
+    expect(result.stderr).toContain('body-max-line-length')
   })
 
   test('ignores Git comments and the verbose diff in a message file', () => {
