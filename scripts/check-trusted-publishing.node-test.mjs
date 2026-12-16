@@ -7,18 +7,18 @@ const packageName = '@santi020k/commitprompt'
 
 const environment = {
   ACTIONS_ID_TOKEN_REQUEST_URL: 'https://oidc.example.test/token?api-version=2.0',
-  ACTIONS_ID_TOKEN_REQUEST_TOKEN: 'request-token',
+  ACTIONS_ID_TOKEN_REQUEST_TOKEN: 'request-token'
 }
 
 const respondWith = (...responses) => {
   const calls = []
 
-  const request = async (url, options) => {
+  const request = (url, options) => {
     calls.push({ url, options })
 
     const [status, body] = responses[calls.length - 1]
 
-    return Response.json(body, { status })
+    return Promise.resolve(Response.json(body, { status }))
   }
 
   return { calls, request }
@@ -37,7 +37,10 @@ test('exchanges the GitHub identity for this package only', async () => {
 
   assert.equal(calls[0].options.headers.Authorization, 'Bearer request-token')
 
-  assert.equal(calls[1].url, 'https://registry.npmjs.org/-/npm/v1/oidc/token/exchange/package/@santi020k%2fcommitprompt')
+  assert.equal(
+    calls[1].url,
+    'https://registry.npmjs.org/-/npm/v1/oidc/token/exchange/package/@santi020k%2fcommitprompt'
+  )
 
   assert.equal(calls[1].options.method, 'POST')
 
@@ -56,8 +59,20 @@ test('explains missing identities and rejected publishers', async () => {
   const scenarios = [
     [[[403, {}]], /GitHub refused.*403/u],
     [[[200, {}]], /empty OIDC token/u],
-    [[[200, { value: 'identity' }], [404, {}]], /npm rejected.*404.*release\.yml/u],
-    [[[200, { value: 'identity' }], [201, {}]], /no publishing token/u],
+    [
+      [
+        [200, { value: 'identity' }],
+        [404, {}]
+      ],
+      /npm rejected.*404.*release\.yml/u
+    ],
+    [
+      [
+        [200, { value: 'identity' }],
+        [201, {}]
+      ],
+      /no publishing token/u
+    ]
   ]
 
   for (const [responses, expected] of scenarios) {

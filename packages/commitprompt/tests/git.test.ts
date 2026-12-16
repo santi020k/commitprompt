@@ -1,11 +1,5 @@
 import { execFileSync } from 'node:child_process'
-import {
-  chmodSync,
-  mkdirSync,
-  mkdtempSync,
-  rmSync,
-  writeFileSync
-} from 'node:fs'
+import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
@@ -70,9 +64,9 @@ describe('createGitClient', () => {
 
     git.commit('feat: test commit creation')
 
-    expect(execFileSync(
-      'git', ['log', '-1', '--pretty=%s'], { cwd: directory, encoding: 'utf8' }
-    ).trim()).toBe('feat: test commit creation')
+    expect(execFileSync('git', ['log', '-1', '--pretty=%s'], { cwd: directory, encoding: 'utf8' }).trim()).toBe(
+      'feat: test commit creation'
+    )
   })
 
   test('reports commit failures', () => {
@@ -80,9 +74,7 @@ describe('createGitClient', () => {
 
     expect(() => {
       createGitClient(directory).commit('chore: empty')
-    }).toThrow(
-      'git commit failed'
-    )
+    }).toThrow('git commit failed')
   })
 
   test('preserves a leading comment line in the body when commit.cleanup is strip', () => {
@@ -96,9 +88,9 @@ describe('createGitClient', () => {
 
     createGitClient(directory).commit(message)
 
-    expect(execFileSync(
-      'git', ['log', '-1', '--pretty=%B'], { cwd: directory, encoding: 'utf8' }
-    ).trimEnd()).toBe(message.trimEnd())
+    expect(execFileSync('git', ['log', '-1', '--pretty=%B'], { cwd: directory, encoding: 'utf8' }).trimEnd()).toBe(
+      message.trimEnd()
+    )
   })
 
   test('preserves content after a scissors line when commit.cleanup is scissors', () => {
@@ -115,9 +107,9 @@ describe('createGitClient', () => {
 
     createGitClient(directory).commit(message)
 
-    expect(execFileSync(
-      'git', ['log', '-1', '--pretty=%B'], { cwd: directory, encoding: 'utf8' }
-    ).trimEnd()).toBe(message.trimEnd())
+    expect(execFileSync('git', ['log', '-1', '--pretty=%B'], { cwd: directory, encoding: 'utf8' }).trimEnd()).toBe(
+      message.trimEnd()
+    )
   })
 
   test('commits an ordinary message and body unmodified without cleanup configuration', () => {
@@ -130,39 +122,30 @@ describe('createGitClient', () => {
 
     createGitClient(directory).commit(message)
 
-    expect(execFileSync(
-      'git', ['log', '-1', '--pretty=%B'], { cwd: directory, encoding: 'utf8' }
-    ).trimEnd()).toBe(message.trimEnd())
+    expect(execFileSync('git', ['log', '-1', '--pretty=%B'], { cwd: directory, encoding: 'utf8' }).trimEnd()).toBe(
+      message.trimEnd()
+    )
   })
 
   test('still runs the commit-msg hook and surfaces its rejection', () => {
     const directory = createRepository()
 
-    writeFileSync(
-      join(directory, '.git', 'hooks', 'commit-msg'),
-      '#!/bin/sh\nexit 1\n'
-    )
+    writeFileSync(join(directory, '.git', 'hooks', 'commit-msg'), '#!/bin/sh\nexit 1\n')
     chmodSync(join(directory, '.git', 'hooks', 'commit-msg'), 0o755)
     writeFileSync(join(directory, 'example.txt'), 'committed')
     execFileSync('git', ['add', 'example.txt'], { cwd: directory })
 
     expect(() => {
       createGitClient(directory).commit('feat: rejected by hook')
-    }).toThrow(
-      'git commit failed'
-    )
+    }).toThrow('git commit failed')
 
-    expect(() => execFileSync(
-      'git', ['rev-parse', '--verify', 'HEAD'], { cwd: directory, encoding: 'utf8' }
-    )).toThrow()
+    expect(() => execFileSync('git', ['rev-parse', '--verify', 'HEAD'], { cwd: directory, encoding: 'utf8' })).toThrow()
   })
 
   test('distinguishes Git failures from an empty index', () => {
     const directory = createDirectory()
 
-    expect(() => createGitClient(directory).hasStagedChanges()).toThrow(
-      'git diff --cached failed'
-    )
+    expect(() => createGitClient(directory).hasStagedChanges()).toThrow('git diff --cached failed')
   })
 })
 
@@ -170,7 +153,13 @@ describe('getCommentString', () => {
   test.each([
     [[], '#'],
     [[['core.commentChar', ';']], ';'],
-    [[['core.commentChar', ';'], ['core.commentString', '//']], '//'],
+    [
+      [
+        ['core.commentChar', ';'],
+        ['core.commentString', '//']
+      ],
+      '//'
+    ],
     [[['core.commentChar', 'auto']], '#']
   ])('reads %j as %j', (settings, expected) => {
     const directory = createRepository()

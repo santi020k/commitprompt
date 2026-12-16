@@ -46,17 +46,16 @@ const PROJECT_SETUP_ACTIONS = [
 
 const isOptionName = (name: string): name is OptionName => Object.hasOwn(OPTION_DEFINITIONS, name)
 
-const parseProjectSetupActions = (
-  value: string
-): ProjectSetupActionId[] => value.split(',').map(name => {
-  const action = PROJECT_SETUP_ACTIONS.find(candidate => candidate === name)
+const parseProjectSetupActions = (value: string): ProjectSetupActionId[] =>
+  value.split(',').map(name => {
+    const action = PROJECT_SETUP_ACTIONS.find(candidate => candidate === name)
 
-  if (action === undefined) {
-    throw new Error(`Unknown project setup action: ${name}`)
-  }
+    if (action === undefined) {
+      throw new Error(`Unknown project setup action: ${name}`)
+    }
 
-  return action
-})
+    return action
+  })
 
 const parseEditor = (value: string | undefined): WorkspaceEditor => {
   if (value !== 'zed' && value !== 'vscode') {
@@ -104,9 +103,7 @@ interface OptionToken {
   value: string | undefined
 }
 
-const getOptionValue = (
-  { inlineValue, rawName, value }: OptionToken
-): string => {
+const getOptionValue = ({ inlineValue, rawName, value }: OptionToken): string => {
   // Reading "--cwd --json" this way means the value was forgotten.
   if (!value || (inlineValue !== true && value.startsWith('--'))) {
     throw new Error(`${rawName} requires a value.`)
@@ -115,11 +112,7 @@ const getOptionValue = (
   return value
 }
 
-const applyOption = (
-  options: CommandOptions,
-  name: OptionName,
-  token: OptionToken
-): void => {
+const applyOption = (options: CommandOptions, name: OptionName, token: OptionToken): void => {
   const applyValue = VALUE_HANDLERS[name]
 
   if (applyValue !== undefined) {
@@ -138,7 +131,7 @@ const applyOption = (
 const PARSER_OPTIONS = Object.fromEntries(
   Object.keys(OPTION_DEFINITIONS).map(name => [
     name,
-    { type: Object.hasOwn(VALUE_HANDLERS, name) ? 'string' as const : 'boolean' as const }
+    { type: Object.hasOwn(VALUE_HANDLERS, name) ? ('string' as const) : ('boolean' as const) }
   ])
 )
 
@@ -177,9 +170,7 @@ export const parseCommandOptions = (
     }
 
     if (!supportedOptions.includes(token.name)) {
-      throw new Error(
-        `The ${commandName} command does not accept ${token.rawName}.`
-      )
+      throw new Error(`The ${commandName} command does not accept ${token.rawName}.`)
     }
 
     applyOption(options, token.name, token)

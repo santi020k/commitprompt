@@ -3,11 +3,7 @@ import type { CommitAnswers, CommitType, Prompt } from './types.js'
 /** Clears a previous optional answer while revising a commit. */
 const CLEAR_ANSWER = '-'
 
-const formatQuestion = (
-  label: string,
-  previous: string,
-  clearable = false
-): string => {
+const formatQuestion = (label: string, previous: string, clearable = false): string => {
   if (!previous) return `${label}: `
 
   const [firstLine = '', ...remainingLines] = previous.split('\n')
@@ -23,13 +19,8 @@ const resolveOptionalAnswer = (answer: string, previous: string): string => {
   return previous && answer === CLEAR_ANSWER ? '' : answer
 }
 
-const askOptional = async (
-  prompt: Prompt,
-  label: string,
-  previous: string
-): Promise<string> => resolveOptionalAnswer(
-  (await prompt.question(formatQuestion(label, previous, true))).trim(), previous
-)
+const askOptional = async (prompt: Prompt, label: string, previous: string): Promise<string> =>
+  resolveOptionalAnswer((await prompt.question(formatQuestion(label, previous, true))).trim(), previous)
 
 const askRequired = async (
   prompt: Prompt,
@@ -38,8 +29,7 @@ const askRequired = async (
   previous: string
 ): Promise<string> => {
   for (;;) {
-    const answer =
-      (await prompt.question(formatQuestion(label, previous))).trim() || previous
+    const answer = (await prompt.question(formatQuestion(label, previous))).trim() || previous
 
     if (answer) return answer
 
@@ -56,9 +46,7 @@ const askYesNo = async (
   for (;;) {
     const hint = defaultValue ? '[Y/n]' : '[y/N]'
 
-    const answer = (
-      await prompt.question(`${question} ${hint} `)
-    ).trim().toLowerCase()
+    const answer = (await prompt.question(`${question} ${hint} `)).trim().toLowerCase()
 
     if (!answer) return defaultValue
 
@@ -70,13 +58,8 @@ const askYesNo = async (
   }
 }
 
-const askMultiline = async (
-  prompt: Prompt,
-  label: string,
-  previous: string
-): Promise<string> => {
-  const firstLine =
-    (await prompt.question(formatQuestion(label, previous, true))).trim()
+const askMultiline = async (prompt: Prompt, label: string, previous: string): Promise<string> => {
+  const firstLine = (await prompt.question(formatQuestion(label, previous, true))).trim()
 
   if (!firstLine || (previous && firstLine === CLEAR_ANSWER)) {
     return resolveOptionalAnswer(firstLine, previous)
@@ -111,16 +94,13 @@ const selectType = async (
   }
 
   for (;;) {
-    const answer =
-      (await prompt.question(formatQuestion('Type', previous))).trim().toLowerCase()
+    const answer = (await prompt.question(formatQuestion('Type', previous))).trim().toLowerCase()
 
     if (!answer && previous) return previous
 
     const numericSelection = Number(answer)
 
-    const numberedType = Number.isInteger(numericSelection) ?
-      types[numericSelection - 1] :
-      undefined
+    const numberedType = Number.isInteger(numericSelection) ? types[numericSelection - 1] : undefined
 
     const selected = numberedType ?? types.find(type => type.value.toLowerCase() === answer)
 
@@ -130,18 +110,12 @@ const selectType = async (
   }
 }
 
-const findScope = (
-  scopes: readonly string[],
-  answer: string
-): string | undefined => {
+const findScope = (scopes: readonly string[], answer: string): string | undefined => {
   const numericSelection = Number(answer)
 
-  const numberedScope = Number.isInteger(numericSelection) ?
-    scopes[numericSelection - 1] :
-    undefined
+  const numberedScope = Number.isInteger(numericSelection) ? scopes[numericSelection - 1] : undefined
 
-  return numberedScope ??
-    scopes.find(scope => scope.toLowerCase() === answer.toLowerCase())
+  return numberedScope ?? scopes.find(scope => scope.toLowerCase() === answer.toLowerCase())
 }
 
 const askScopeChoice = async (
@@ -151,9 +125,7 @@ const askScopeChoice = async (
   previous: string
 ): Promise<string> => {
   for (;;) {
-    const answer = (
-      await prompt.question(formatQuestion('Scope (optional)', previous, true))
-    ).trim()
+    const answer = (await prompt.question(formatQuestion('Scope (optional)', previous, true))).trim()
 
     if (!answer || (previous && answer === CLEAR_ANSWER)) {
       return resolveOptionalAnswer(answer, previous)
@@ -192,9 +164,9 @@ const selectScope = async (
   required: boolean
 ): Promise<string> => {
   if (scopes.length === 0) {
-    return required ?
-      await askRequired(prompt, error, 'Scope', previous) :
-      await askOptional(prompt, 'Scope (optional)', previous)
+    return required
+      ? await askRequired(prompt, error, 'Scope', previous)
+      : await askOptional(prompt, 'Scope (optional)', previous)
   }
 
   log('Select the scope of change:')
@@ -203,9 +175,9 @@ const selectScope = async (
     log(`  ${index + 1}. ${scope}`)
   }
 
-  return required ?
-    await askRequiredScopeChoice(prompt, scopes, error, previous) :
-    await askScopeChoice(prompt, scopes, error, previous)
+  return required
+    ? await askRequiredScopeChoice(prompt, scopes, error, previous)
+    : await askScopeChoice(prompt, scopes, error, previous)
 }
 
 const EMPTY_ANSWERS: CommitAnswers = {
@@ -228,42 +200,26 @@ export const collectCommitAnswers = async (
 ): Promise<CommitAnswers> => {
   const type = await selectType(prompt, types, log, error, previous.type)
 
-  const scope = await selectScope(
-    prompt, scopes, log, error, previous.scope, scopeRequired
-  )
+  const scope = await selectScope(prompt, scopes, log, error, previous.scope, scopeRequired)
 
-  const subject = await askRequired(
-    prompt, error, 'Short imperative description', previous.subject
-  )
+  const subject = await askRequired(prompt, error, 'Short imperative description', previous.subject)
 
-  const body = await askMultiline(
-    prompt, 'Longer description (optional; finish with an empty line)', previous.body
-  )
+  const body = await askMultiline(prompt, 'Longer description (optional; finish with an empty line)', previous.body)
 
-  const isBreaking = await askYesNo(
-    prompt, error, 'Does this include a breaking change?', previous.breaking.length > 0
-  )
+  const isBreaking = await askYesNo(prompt, error, 'Does this include a breaking change?', previous.breaking.length > 0)
 
-  const breaking = isBreaking ?
-    await askRequired(prompt, error, 'Describe the breaking change', previous.breaking) :
-    ''
+  const breaking = isBreaking ? await askRequired(prompt, error, 'Describe the breaking change', previous.breaking) : ''
 
-  const issues = await askOptional(
-    prompt, 'Issue references (optional, e.g. "Closes #123")', previous.issues
-  )
+  const issues = await askOptional(prompt, 'Issue references (optional, e.g. "Closes #123")', previous.issues)
 
   return { body, breaking, issues, scope, subject, type }
 }
 
-export const confirmCommit = (
-  prompt: Prompt,
-  error: (message: string) => void
-): Promise<boolean> => askYesNo(prompt, error, 'Create this commit?')
+export const confirmCommit = (prompt: Prompt, error: (message: string) => void): Promise<boolean> =>
+  askYesNo(prompt, error, 'Create this commit?')
 
-export const confirmRetry = (
-  prompt: Prompt,
-  error: (message: string) => void
-): Promise<boolean> => askYesNo(prompt, error, 'Revise this commit?', true)
+export const confirmRetry = (prompt: Prompt, error: (message: string) => void): Promise<boolean> =>
+  askYesNo(prompt, error, 'Revise this commit?', true)
 
 export type FailedCommitDecision = 'quit' | 'retry' | 'revise'
 
@@ -273,9 +229,7 @@ export const askAfterFailedCommit = async (
   error: (message: string) => void
 ): Promise<FailedCommitDecision> => {
   for (;;) {
-    const answer = (
-      await prompt.question('Retry, edit the message, or quit? [R/e/q] ')
-    ).trim().toLowerCase()
+    const answer = (await prompt.question('Retry, edit the message, or quit? [R/e/q] ')).trim().toLowerCase()
 
     if (!answer || answer === 'r' || answer === 'retry') return 'retry'
 

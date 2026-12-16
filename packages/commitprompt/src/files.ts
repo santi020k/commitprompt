@@ -1,21 +1,10 @@
 import { randomUUID } from 'node:crypto'
-import {
-  access,
-  lstat,
-  mkdir,
-  readFile,
-  realpath,
-  rename,
-  rm,
-  stat,
-  writeFile
-} from 'node:fs/promises'
+import { access, lstat, mkdir, readFile, realpath, rename, rm, stat, writeFile } from 'node:fs/promises'
 import { basename, dirname, join } from 'node:path'
 import process from 'node:process'
 
-const isMissingFileError = (error: unknown): boolean => error instanceof Error &&
-  'code' in error &&
-  error.code === 'ENOENT'
+const isMissingFileError = (error: unknown): boolean =>
+  error instanceof Error && 'code' in error && error.code === 'ENOENT'
 
 export const fileExists = async (path: string): Promise<boolean> => {
   try {
@@ -35,9 +24,7 @@ export const directoryExists = async (path: string): Promise<boolean> => {
   }
 }
 
-export const readOptionalFile = async (
-  path: string
-): Promise<string | undefined> => {
+export const readOptionalFile = async (path: string): Promise<string | undefined> => {
   try {
     return await readFile(path, 'utf8')
   } catch (error) {
@@ -47,10 +34,7 @@ export const readOptionalFile = async (
   }
 }
 
-export const writeFileAtomically = async (
-  path: string,
-  source: string
-): Promise<void> => {
+export const writeFileAtomically = async (path: string, source: string): Promise<void> => {
   let writePath = path
 
   try {
@@ -63,8 +47,7 @@ export const writeFileAtomically = async (
 
   const directory = dirname(writePath)
 
-  const temporaryName =
-    `.${basename(writePath)}.${process.pid}.${randomUUID()}.tmp`
+  const temporaryName = `.${basename(writePath)}.${process.pid}.${randomUUID()}.tmp`
 
   const temporaryPath = join(directory, temporaryName)
 

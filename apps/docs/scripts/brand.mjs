@@ -29,7 +29,8 @@ const tile = ({ radius = 15, scale = 1 } = {}) => {
   ${scale === 1 ? artwork : `<g transform="translate(${offset} ${offset}) scale(${scale})">${artwork}</g>`}`
 }
 
-const icon = options => `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 64 64" role="img" aria-label="Commitprompt">
+const icon =
+  options => `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 64 64" role="img" aria-label="Commitprompt">
   ${tile(options)}
 </svg>
 `
@@ -101,7 +102,10 @@ const themes = {
 
 const banner = ({ background, prompt, ring, text, tip }, { height, letters, markScale, tagline }) => {
   const markY = height / 2 - 32 * markScale
-  const echoes = [1, 2, 3].map(step => `<path opacity="${[0.4, 0.2, 0.09][step - 1]}" transform="translate(${step * 15} 0)" fill="${tip}" stroke="${tip}" stroke-linejoin="round" stroke-width="1.2" d="${promptPath}"/>`)
+  const echoes = [1, 2, 3].map(
+    step =>
+      `<path opacity="${[0.4, 0.2, 0.09][step - 1]}" transform="translate(${step * 15} 0)" fill="${tip}" stroke="${tip}" stroke-linejoin="round" stroke-width="1.2" d="${promptPath}"/>`
+  )
 
   return `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="${height}" viewBox="0 0 1200 ${height}" role="img" aria-label="Commitprompt — Write the commit. Not the syntax.">
   <defs><clipPath id="edges"><rect width="1200" height="${height}" rx="24"/></clipPath></defs>
@@ -121,11 +125,17 @@ const banner = ({ background, prompt, ring, text, tip }, { height, letters, mark
 }
 
 const hero = {
-  height: 360, letters: { scale: 1.2, y: 136 }, markScale: 4.1, tagline: { size: 31, y: 260 }
+  height: 360,
+  letters: { scale: 1.2, y: 136 },
+  markScale: 4.1,
+  tagline: { size: 31, y: 260 }
 }
 
 const workspace = {
-  height: 220, letters: { scale: 0.82, y: 78 }, markScale: 2.9, tagline: { size: 24, y: 164 }
+  height: 220,
+  letters: { scale: 0.82, y: 78 },
+  markScale: 2.9,
+  tagline: { size: 24, y: 164 }
 }
 
 /** Vector files, relative to the repository root. */

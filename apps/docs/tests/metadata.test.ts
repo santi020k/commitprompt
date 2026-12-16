@@ -27,12 +27,16 @@ test('the not-found page remains excluded from indexing', async ({ page }) => {
 test('inline code in the guide stays separated from the words around it', async ({ page }) => {
   await page.goto('/docs/')
 
-  const joined = await page.locator('.docs-content :is(p, li, dd) code').evaluateAll(elements => elements.flatMap(element => {
-    const before = element.previousSibling?.textContent ?? ''
-    const after = element.nextSibling?.textContent ?? ''
+  const joined = await page.locator('.docs-content :is(p, li, dd) code').evaluateAll(elements =>
+    elements.flatMap(element => {
+      const before = element.previousSibling?.textContent ?? ''
+      const after = element.nextSibling?.textContent ?? ''
 
-    return /[\w,;:]$/u.test(before) || /^\w/u.test(after) ? [`${before.slice(-20)}${element.textContent}${after.slice(0, 20)}`] : []
-  }))
+      return /[\w,;:]$/u.test(before) || /^\w/u.test(after)
+        ? [`${before.slice(-20)}${element.textContent}${after.slice(0, 20)}`]
+        : []
+    })
+  )
 
   expect(joined).toEqual([])
 })

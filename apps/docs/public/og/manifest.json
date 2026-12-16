@@ -10,8 +10,8 @@
           "height": 630,
           "output": "og/pages/index.webp",
           "primary": true,
-          "url": "/og/pages/index.webp?v=8faa28236221",
-          "version": "8faa28236221",
+          "url": "/og/pages/index.webp?v=8b0cfd1c14d6",
+          "version": "8b0cfd1c14d6",
           "width": 1200
         },
         {
@@ -19,8 +19,8 @@
           "height": 630,
           "output": "og/pages/index.png",
           "primary": true,
-          "url": "/og/pages/index.png?v=b8de3a682119",
-          "version": "b8de3a682119",
+          "url": "/og/pages/index.png?v=975c52e38b93",
+          "version": "975c52e38b93",
           "width": 1200
         },
         {
@@ -28,8 +28,8 @@
           "height": 630,
           "output": "og.png",
           "primary": false,
-          "url": "/og.png?v=b8de3a682119",
-          "version": "b8de3a682119",
+          "url": "/og.png?v=975c52e38b93",
+          "version": "975c52e38b93",
           "width": 1200
         },
         {
@@ -37,8 +37,8 @@
           "height": 630,
           "output": "og/pages/index.svg",
           "primary": true,
-          "url": "/og/pages/index.svg?v=15d5b13c8582",
-          "version": "15d5b13c8582",
+          "url": "/og/pages/index.svg?v=3c3903dd49f8",
+          "version": "3c3903dd49f8",
           "width": 1200
         },
         {
@@ -46,8 +46,8 @@
           "height": 630,
           "output": "og.svg",
           "primary": false,
-          "url": "/og.svg?v=15d5b13c8582",
-          "version": "15d5b13c8582",
+          "url": "/og.svg?v=3c3903dd49f8",
+          "version": "3c3903dd49f8",
           "width": 1200
         }
       ],
@@ -63,8 +63,8 @@
           "height": 630,
           "output": "og/pages/docs.webp",
           "primary": true,
-          "url": "/og/pages/docs.webp?v=e541b4351bab",
-          "version": "e541b4351bab",
+          "url": "/og/pages/docs.webp?v=2ca23f1fe121",
+          "version": "2ca23f1fe121",
           "width": 1200
         }
       ],

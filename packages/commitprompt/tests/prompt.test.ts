@@ -1,10 +1,6 @@
 import { describe, expect, test, vi } from 'vitest'
 
-import {
-  collectCommitAnswers,
-  confirmCommit,
-  confirmRetry
-} from '../src/prompt.js'
+import { collectCommitAnswers, confirmCommit, confirmRetry } from '../src/prompt.js'
 import type { Prompt } from '../src/types.js'
 
 const createPrompt = (answers: string[]): Prompt => ({
@@ -22,9 +18,9 @@ describe('collectCommitAnswers', () => {
   test('accepts a numbered type and optional values', async () => {
     const prompt = createPrompt(['1', 'cli', 'add prompt', '', 'n', 'Closes #1'])
 
-    await expect(collectCommitAnswers(
-      prompt, [{ description: 'A feature', value: 'feat' }], vi.fn(), vi.fn()
-    )).resolves.toEqual({
+    await expect(
+      collectCommitAnswers(prompt, [{ description: 'A feature', value: 'feat' }], vi.fn(), vi.fn())
+    ).resolves.toEqual({
       body: '',
       breaking: '',
       issues: 'Closes #1',
@@ -50,29 +46,16 @@ describe('collectCommitAnswers', () => {
     ])
     const error = vi.fn()
 
-    const answers = await collectCommitAnswers(
-      prompt, [{ description: 'A bug fix', value: 'fix' }], vi.fn(), error
-    )
+    const answers = await collectCommitAnswers(prompt, [{ description: 'A bug fix', value: 'fix' }], vi.fn(), error)
 
     expect(answers.breaking).toBe('remove the old command')
     expect(error).toHaveBeenCalledTimes(4)
   })
 
   test('collects a multiline body', async () => {
-    const prompt = createPrompt([
-      'feat',
-      '',
-      'add prompt',
-      'First paragraph.',
-      'Second paragraph.',
-      '',
-      'n',
-      ''
-    ])
+    const prompt = createPrompt(['feat', '', 'add prompt', 'First paragraph.', 'Second paragraph.', '', 'n', ''])
 
-    const answers = await collectCommitAnswers(
-      prompt, [{ description: 'A feature', value: 'feat' }], vi.fn(), vi.fn()
-    )
+    const answers = await collectCommitAnswers(prompt, [{ description: 'A feature', value: 'feat' }], vi.fn(), vi.fn())
 
     expect(answers.body).toBe('First paragraph.\nSecond paragraph.')
   })
@@ -81,43 +64,39 @@ describe('collectCommitAnswers', () => {
     const prompt = createPrompt(['feat', '2', 'update docs', '', 'n', ''])
     const log = vi.fn()
 
-    const answers = await collectCommitAnswers(
-      prompt, [{ description: 'A feature', value: 'feat' }], log, vi.fn(), ['cli', 'docs']
-    )
+    const answers = await collectCommitAnswers(prompt, [{ description: 'A feature', value: 'feat' }], log, vi.fn(), [
+      'cli',
+      'docs'
+    ])
 
     expect(answers.scope).toBe('docs')
     expect(log).toHaveBeenCalledWith('Select the scope of change:')
   })
 
   test('accepts an empty configured scope and retries unknown scopes', async () => {
-    const prompt = createPrompt([
-      'feat',
-      'unknown',
-      '',
-      'update project',
-      '',
-      'n',
-      ''
-    ])
+    const prompt = createPrompt(['feat', 'unknown', '', 'update project', '', 'n', ''])
     const error = vi.fn()
 
-    const answers = await collectCommitAnswers(
-      prompt, [{ description: 'A feature', value: 'feat' }], vi.fn(), error, ['cli', 'docs']
-    )
+    const answers = await collectCommitAnswers(prompt, [{ description: 'A feature', value: 'feat' }], vi.fn(), error, [
+      'cli',
+      'docs'
+    ])
 
     expect(answers.scope).toBe('')
-    expect(error).toHaveBeenCalledWith(
-      'Choose 1-2, enter a listed scope, or leave it empty.'
-    )
+    expect(error).toHaveBeenCalledWith('Choose 1-2, enter a listed scope, or leave it empty.')
   })
 
   test.each(['2024', '0', '-1', '1e3'])(
-    'accepts numeric-looking configured types and scopes by name: %s', async value => {
+    'accepts numeric-looking configured types and scopes by name: %s',
+    async value => {
       const prompt = createPrompt([value, value, 'update project', '', 'n', ''])
       const error = vi.fn()
       const answers = await collectCommitAnswers(
         prompt,
-        [{ description: 'A feature', value: 'feat' }, { description: 'Custom type', value }],
+        [
+          { description: 'A feature', value: 'feat' },
+          { description: 'Custom type', value }
+        ],
         vi.fn(),
         error,
         ['cli', value]
@@ -132,7 +111,10 @@ describe('collectCommitAnswers', () => {
   test('keeps numbered selections ahead of ambiguous numeric names', async () => {
     const answers = await collectCommitAnswers(
       createPrompt(['1', '1', 'update project', '', 'n', '']),
-      [{ description: 'A feature', value: 'feat' }, { description: 'Custom type', value: '1' }],
+      [
+        { description: 'A feature', value: 'feat' },
+        { description: 'Custom type', value: '1' }
+      ],
       vi.fn(),
       vi.fn(),
       ['cli', '1']
@@ -143,7 +125,8 @@ describe('collectCommitAnswers', () => {
   })
 
   test.each(['FEATURE', 'feature', 'Feature'])(
-    'selects configured type names case-insensitively and preserves their case: %s', async selection => {
+    'selects configured type names case-insensitively and preserves their case: %s',
+    async selection => {
       const error = vi.fn()
       const answers = await collectCommitAnswers(
         createPrompt([selection, '', 'update project', '', 'n', '']),
@@ -169,19 +152,19 @@ describe('collectCommitAnswers', () => {
   test.each([[['cli', '1']], [[]]])('keeps or clears previous answers with scopes %j', async scopes => {
     const types = [{ description: 'A feature', value: 'feat' }]
 
-    await expect(collectCommitAnswers(
-      createPrompt(['', '', '', '', '', '', '']), types, vi.fn(), vi.fn(), scopes, previous
-    )).resolves.toEqual(previous)
+    await expect(
+      collectCommitAnswers(createPrompt(['', '', '', '', '', '', '']), types, vi.fn(), vi.fn(), scopes, previous)
+    ).resolves.toEqual(previous)
 
-    await expect(collectCommitAnswers(
-      createPrompt(['', '-', '', '-', 'n', '-']), types, vi.fn(), vi.fn(), scopes, previous
-    )).resolves.toEqual({ ...previous, body: '', breaking: '', issues: '', scope: '' })
+    await expect(
+      collectCommitAnswers(createPrompt(['', '-', '', '-', 'n', '-']), types, vi.fn(), vi.fn(), scopes, previous)
+    ).resolves.toEqual({ ...previous, body: '', breaking: '', issues: '', scope: '' })
   })
 
   test('rejects an empty type list', async () => {
-    await expect(collectCommitAnswers(
-      createPrompt([]), [], vi.fn(), vi.fn()
-    )).rejects.toThrow('At least one commit type is required.')
+    await expect(collectCommitAnswers(createPrompt([]), [], vi.fn(), vi.fn())).rejects.toThrow(
+      'At least one commit type is required.'
+    )
   })
 })
 
@@ -205,9 +188,7 @@ describe('a required scope', () => {
     const prompt = createPrompt(['feat', ...answers, 'add prompt', '', 'n', ''])
     const error = vi.fn()
 
-    const result = await collectCommitAnswers(
-      prompt, types, vi.fn(), error, scopes, undefined, true
-    )
+    const result = await collectCommitAnswers(prompt, types, vi.fn(), error, scopes, undefined, true)
 
     expect(result.scope).toBe(expected)
     expect(error).toHaveBeenCalledWith('A value is required.')
@@ -218,9 +199,20 @@ describe('a required scope', () => {
     const prompt = createPrompt(['', '', '', '', '', ''])
 
     const result = await collectCommitAnswers(
-      prompt, types, vi.fn(), vi.fn(), ['cli', 'docs'], {
-        body: '', breaking: '', issues: '', scope: 'docs', subject: 'add prompt', type: 'feat'
-      }, true
+      prompt,
+      types,
+      vi.fn(),
+      vi.fn(),
+      ['cli', 'docs'],
+      {
+        body: '',
+        breaking: '',
+        issues: '',
+        scope: 'docs',
+        subject: 'add prompt',
+        type: 'feat'
+      },
+      true
     )
 
     expect(result.scope).toBe('docs')

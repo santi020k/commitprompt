@@ -30,8 +30,7 @@ describe('findProjectRoot', () => {
     await write('package.json')
     await write('packages/app/package.json')
 
-    await expect(findProjectRoot(join(directory, 'packages/app/src')))
-      .resolves.toBe(join(directory, 'packages/app'))
+    await expect(findProjectRoot(join(directory, 'packages/app/src'))).resolves.toBe(join(directory, 'packages/app'))
   })
 
   test.each([
@@ -43,23 +42,20 @@ describe('findProjectRoot', () => {
     await write(path, source)
     await write('packages/app/package.json')
 
-    await expect(findProjectRoot(join(directory, 'packages/app')))
-      .resolves.toBe(directory)
+    await expect(findProjectRoot(join(directory, 'packages/app'))).resolves.toBe(directory)
   })
 
   test('never searches above the Git repository', async () => {
     await mkdir(join(directory, 'packages/app/.git'))
     await write('package.json')
 
-    await expect(findProjectRoot(join(directory, 'packages/app/src')))
-      .rejects.toThrow('No package.json found in')
+    await expect(findProjectRoot(join(directory, 'packages/app/src'))).rejects.toThrow('No package.json found in')
   })
 
   test('uses only the given directory outside a Git repository', async () => {
     await write('package.json')
 
     await expect(findProjectRoot(directory)).resolves.toBe(directory)
-    await expect(findProjectRoot(join(directory, 'packages/app')))
-      .rejects.toThrow('No package.json found in')
+    await expect(findProjectRoot(join(directory, 'packages/app'))).rejects.toThrow('No package.json found in')
   })
 })

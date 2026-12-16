@@ -4,15 +4,11 @@ import type { Command } from './types.js'
 const getOptionLabel = (name: OptionName): string => {
   const definition = OPTION_DEFINITIONS[name]
 
-  return 'placeholder' in definition ?
-    `--${name} ${definition.placeholder}` :
-    `--${name}`
+  return 'placeholder' in definition ? `--${name} ${definition.placeholder}` : `--${name}`
 }
 
 const getUsage = (command: Command): string => {
-  const options = command.options.map(name => name === 'yes' ?
-    '--yes' :
-    `[${getOptionLabel(name)}]`)
+  const options = command.options.map(name => (name === 'yes' ? '--yes' : `[${getOptionLabel(name)}]`))
 
   return ['commitprompt', command.name, ...options].join(' ')
 }
@@ -20,9 +16,7 @@ const getUsage = (command: Command): string => {
 const formatRows = (rows: readonly (readonly [string, string])[]): string => {
   const width = Math.max(...rows.map(([label]) => label.length))
 
-  return rows
-    .map(([label, description]) => `  ${label.padEnd(width)}  ${description}`)
-    .join('\n')
+  return rows.map(([label, description]) => `  ${label.padEnd(width)}  ${description}`).join('\n')
 }
 
 export const getCommandHelp = (command: Command): string => `${command.summary}.
@@ -32,16 +26,11 @@ Usage:
 
 Options:
 ${formatRows([
-  ...command.options.map(
-    name => [getOptionLabel(name), OPTION_DEFINITIONS[name].description] as const
-  ),
+  ...command.options.map(name => [getOptionLabel(name), OPTION_DEFINITIONS[name].description] as const),
   ['--help', 'Show this help']
 ])}`
 
-export const getGroupHelp = (
-  group: string,
-  commands: readonly Command[]
-): string => `Usage:
+export const getGroupHelp = (group: string, commands: readonly Command[]): string => `Usage:
   commitprompt ${group} <target> [options]
 
 Commands:

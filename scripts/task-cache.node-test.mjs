@@ -1,6 +1,15 @@
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { copyFileSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import {
+  copyFileSync,
+  lstatSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync
+} from 'node:fs'
 import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
@@ -19,7 +28,9 @@ test('shared compiler and lint inputs invalidate actual Turbo task hashes', cont
 
   context.after(() => rmSync(directory, { recursive: true, force: true }))
 
-  const tracked = execFileSync('git', ['ls-files', '-z'], { cwd: root, env: environment, encoding: 'utf8' }).split('\0').filter(Boolean)
+  const tracked = execFileSync('git', ['ls-files', '-z'], { cwd: root, env: environment, encoding: 'utf8' })
+    .split('\0')
+    .filter(Boolean)
 
   for (const file of tracked) {
     if (!lstatSync(join(root, file), { throwIfNoEntry: false })?.isFile()) continue
@@ -38,7 +49,7 @@ test('shared compiler and lint inputs invalidate actual Turbo task hashes', cont
       cwd: directory,
       env: { ...environment, ...extraEnvironment },
       encoding: 'utf8',
-      maxBuffer: 16 * 1024 * 1024,
+      maxBuffer: 16 * 1024 * 1024
     })
 
     const { tasks } = JSON.parse(output)
@@ -53,9 +64,7 @@ test('shared compiler and lint inputs invalidate actual Turbo task hashes', cont
 
   const inputs = [
     ['tsconfig.base.json', ['build', 'typecheck']],
-    ['tsconfig.eslint.json', ['lint']],
-    ['eslint.config.js', ['lint']],
-    ['.cspell.json', ['lint']],
+    ['.cspell.json', ['build', 'typecheck']]
   ]
 
   for (const [file, tasks] of inputs) {
@@ -94,7 +103,6 @@ test('shared compiler and lint inputs invalidate actual Turbo task hashes', cont
   assert.deepEqual(hashes(), before)
 })
 
-
 test('CI cached jobs export the resolved runtime before running tasks', context => {
   const workflow = readFileSync(new URL('../.github/workflows/ci.yml', import.meta.url), 'utf8')
   const directory = mkdtempSync(join(tmpdir(), 'commitprompt-runtime-export-'))
@@ -107,14 +115,20 @@ test('CI cached jobs export the resolved runtime before running tasks', context 
 
     assert.ok(binding, `${name} must export runtime identity`)
 
-    const command = binding.split('        run: |\n')[1].split('      - name:')[0].replace(/^ {10}/gmu, '')
+    const command = binding
+      .split('        run: |\n')[1]
+      .split('      - name:')[0]
+      .replace(/^ {10}/gmu, '')
     const target = join(directory, name)
 
     execFileSync('bash', ['-e', '-c', command], { env: { ...process.env, GITHUB_ENV: target } })
 
     const pnpmVersion = execFileSync('pnpm', ['--version'], { encoding: 'utf8' }).trim()
 
-    assert.equal(readFileSync(target, 'utf8').trim(), `QUALITY_TASK_RUNTIME=${process.version}-${pnpmVersion}-${process.platform}/${process.arch}`)
+    assert.equal(
+      readFileSync(target, 'utf8').trim(),
+      `QUALITY_TASK_RUNTIME=${process.version}-${pnpmVersion}-${process.platform}/${process.arch}`
+    )
 
     assert.ok(job.indexOf('Bind task cache') > job.indexOf('Set up pnpm workspace'))
 

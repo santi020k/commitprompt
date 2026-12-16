@@ -4,17 +4,11 @@ import { resolve } from 'node:path'
 import process from 'node:process'
 import { setTimeout as delay } from 'node:timers/promises'
 
-import {
-  resolveVerificationAttempts,
-  resolveVerificationInitialDelayMs
-} from './release-verification-settings.mjs'
+import { resolveVerificationAttempts, resolveVerificationInitialDelayMs } from './release-verification-settings.mjs'
 
 const repositoryRoot = resolve(import.meta.dirname, '..')
 
-const metadata = JSON.parse(readFileSync(
-  resolve(repositoryRoot, 'packages/commitprompt/package.json'),
-  'utf8'
-))
+const metadata = JSON.parse(readFileSync(resolve(repositoryRoot, 'packages/commitprompt/package.json'), 'utf8'))
 
 const packageName = process.env.PACKAGE_NAME ?? metadata.name
 const expectedVersion = process.env.PACKAGE_VERSION ?? metadata.version
@@ -25,73 +19,48 @@ if (!packageName || !expectedVersion) {
 
 const attempts = resolveVerificationAttempts(process.env.NPM_VERIFY_ATTEMPTS)
 
-const initialDelay = resolveVerificationInitialDelayMs(
-  process.env.NPM_VERIFY_DELAY_MS,
-  attempts
-)
+const initialDelay = resolveVerificationInitialDelayMs(process.env.NPM_VERIFY_DELAY_MS, attempts)
 
 for (let attempt = 1; attempt <= attempts; attempt += 1) {
   try {
-    const publishedVersion = execFileSync(
-      'npm',
-      ['view', `${packageName}@${expectedVersion}`, 'version', '--json'],
-      { encoding: 'utf8' }
-    ).trim()
+    const publishedVersion = execFileSync('npm', ['view', `${packageName}@${expectedVersion}`, 'version', '--json'], {
+      encoding: 'utf8'
+    }).trim()
 
     const parsedVersion = JSON.parse(publishedVersion)
 
     if (parsedVersion !== expectedVersion) {
-      throw new Error(
-        `Expected ${packageName}@${expectedVersion}, received ${parsedVersion}.`
-      )
+      throw new Error(`Expected ${packageName}@${expectedVersion}, received ${parsedVersion}.`)
     }
 
-    const latestVersion = JSON.parse(execFileSync(
-      'npm',
-      ['view', packageName, 'dist-tags.latest', '--json'],
-      { encoding: 'utf8' }
-    ).trim())
-
-    if (latestVersion !== expectedVersion) {
-      throw new Error(
-        `Expected the latest dist-tag to be ${expectedVersion}, ` +
-        `received ${String(latestVersion)}.`
-      )
-    }
-
-    process.stdout.write(
-      `Verified ${packageName}@${expectedVersion} and its latest dist-tag on npm.\n`
+    const latestVersion = JSON.parse(
+      execFileSync('npm', ['view', packageName, 'dist-tags.latest', '--json'], { encoding: 'utf8' }).trim()
     )
 
+    if (latestVersion !== expectedVersion) {
+      throw new Error(`Expected the latest dist-tag to be ${expectedVersion}, received ${String(latestVersion)}.`)
+    }
+
+    process.stdout.write(`Verified ${packageName}@${expectedVersion} and its latest dist-tag on npm.\n`)
+
     break
-  }
-  catch (error) {
+  } catch (error) {
     if (attempt === attempts) throw error
 
     const wait = initialDelay * attempt
 
-    process.stderr.write(
-      `npm has not exposed ${packageName}@${expectedVersion}; ` +
-      `retrying in ${wait}ms.\n`
-    )
+    process.stderr.write(`npm has not exposed ${packageName}@${expectedVersion}; retrying in ${wait}ms.\n`)
 
     await delay(wait)
   }
 }
 
-execFileSync(
-  process.execPath,
-  [resolve(repositoryRoot, 'scripts/check-packed-install.mjs')],
-  {
-    env: {
-      ...process.env,
-      COMMITPROMPT_PACKAGE_SPEC: `${packageName}@${expectedVersion}`
-    },
-    stdio: 'inherit'
-  }
-)
+execFileSync(process.execPath, [resolve(repositoryRoot, 'scripts/check-packed-install.mjs')], {
+  env: {
+    ...process.env,
+    COMMITPROMPT_PACKAGE_SPEC: `${packageName}@${expectedVersion}`
+  },
+  stdio: 'inherit'
+})
 
-process.stdout.write(
-  `Verified installed contents and consumer workflows for ` +
-  `${packageName}@${expectedVersion}.\n`
-)
+process.stdout.write(`Verified installed contents and consumer workflows for ${packageName}@${expectedVersion}.\n`)

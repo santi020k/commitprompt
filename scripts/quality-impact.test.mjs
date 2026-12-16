@@ -7,8 +7,7 @@ import test from 'node:test'
 
 import { gitEnvironment } from './ci-scope.mjs'
 
-const binary = process.env.QUALITY_BINARY
-  ?? (process.env.GITHUB_JOB === 'impact' ? 'quality' : undefined)
+const binary = process.env.QUALITY_BINARY ?? (process.env.GITHUB_JOB === 'impact' ? 'quality' : undefined)
 
 test('Quality selects docs consumers and broadens uncertain inputs', { skip: !binary }, () => {
   const cwd = mkdtempSync(join(tmpdir(), 'commitprompt-impact-'))
@@ -22,7 +21,14 @@ test('Quality selects docs consumers and broadens uncertain inputs', { skip: !bi
   }
 
   const policy = JSON.parse(readFileSync(new URL('../quality-impact.json', import.meta.url), 'utf8'))
-  const plan = base => JSON.parse(execFileSync(binary, ['impact', 'plan', '--base', base, '--head', 'HEAD', '--format', 'json'], { cwd, env, encoding: 'utf8' }))
+  const plan = base =>
+    JSON.parse(
+      execFileSync(binary, ['impact', 'plan', '--base', base, '--head', 'HEAD', '--format', 'json'], {
+        cwd,
+        env,
+        encoding: 'utf8'
+      })
+    )
   const ids = result => result.selected.map(node => node.id).sort()
 
   try {

@@ -12,10 +12,10 @@ export interface PackageManifest {
   [key: string]: unknown
 }
 
-const assertPackageManifest: (
-  value: Record<string, unknown>,
-  path: string
-) => asserts value is PackageManifest = (value, path) => {
+const assertPackageManifest: (value: Record<string, unknown>, path: string) => asserts value is PackageManifest = (
+  value,
+  path
+) => {
   for (const field of ['dependencies', 'devDependencies', 'scripts']) {
     const entry = value[field]
 
@@ -35,14 +35,18 @@ const assertPackageManifest: (
   }
 }
 
-export const parseManifest = (source: string, path: string): PackageManifest => {
-  let value: unknown
-
+const parseJson = (source: string, path: string): unknown => {
   try {
-    value = JSON.parse(source)
-  } catch {
-    throw new Error(`Cannot update invalid package manifest: ${path}`)
+    const value: unknown = JSON.parse(source)
+
+    return value
+  } catch (error) {
+    throw new Error(`Cannot update invalid package manifest: ${path}`, { cause: error })
   }
+}
+
+export const parseManifest = (source: string, path: string): PackageManifest => {
+  const value = parseJson(source, path)
 
   if (!isRecord(value)) {
     throw new TypeError(`Package manifest must contain an object: ${path}`)
@@ -59,14 +63,10 @@ const getIndent = (source: string): string => {
   return match?.[0] ?? '  '
 }
 
-const formatManifest = (
-  manifest: PackageManifest,
-  originalSource: string
-): string => {
+const formatManifest = (manifest: PackageManifest, originalSource: string): string => {
   const newline = originalSource.includes('\r\n') ? '\r\n' : '\n'
 
-  const formatted = JSON.stringify(manifest, undefined, getIndent(originalSource))
-    .replaceAll('\n', newline)
+  const formatted = JSON.stringify(manifest, undefined, getIndent(originalSource)).replaceAll('\n', newline)
 
   return originalSource.endsWith('\n') ? `${formatted}${newline}` : formatted
 }
@@ -75,13 +75,9 @@ export const getUpdatedManifestSource = (
   manifest: PackageManifest,
   originalSource: string,
   changed: boolean
-): string => changed ? formatManifest(manifest, originalSource) : originalSource
+): string => (changed ? formatManifest(manifest, originalSource) : originalSource)
 
-export const setDependency = (
-  manifest: PackageManifest,
-  name: string,
-  version: string
-): boolean => {
+export const setDependency = (manifest: PackageManifest, name: string, version: string): boolean => {
   const developmentVersion = manifest.devDependencies?.[name]
 
   if (developmentVersion !== undefined) return false
@@ -102,11 +98,7 @@ export const setDependency = (
   return true
 }
 
-export const setScript = (
-  manifest: PackageManifest,
-  name: string,
-  command: string
-): boolean => {
+export const setScript = (manifest: PackageManifest, name: string, command: string): boolean => {
   if (manifest.scripts?.[name] === command) return false
 
   manifest.scripts = {
@@ -117,14 +109,11 @@ export const setScript = (
   return true
 }
 
-const isObsoleteDependency = (name: string): boolean => name === 'commitizen' ||
-  name === 'czg' ||
-  name.startsWith('cz-') ||
-  name.startsWith('@commitlint/prompt')
+const isObsoleteDependency = (name: string): boolean =>
+  name === 'commitizen' || name === 'czg' || name.startsWith('cz-') || name.startsWith('@commitlint/prompt')
 
-const isObsoleteScript = (command: string): boolean => command.includes('commitizen') ||
-  command.includes('git-cz') ||
-  /(^|\s)czg(\s|$)/u.test(command)
+const isObsoleteScript = (command: string): boolean =>
+  command.includes('commitizen') || command.includes('git-cz') || /(^|\s)czg(\s|$)/u.test(command)
 
 export const findObsoleteConfiguration = (manifest: PackageManifest): string[] => {
   const dependencies = {

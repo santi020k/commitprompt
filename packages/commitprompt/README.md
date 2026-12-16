@@ -342,10 +342,7 @@ exit-code, and safety contracts.
 The exported formatter and validator remain available for custom integrations:
 
 ```js
-import {
-  createCommitlintValidator,
-  formatCommitMessage
-} from '@santi020k/commitprompt'
+import { createCommitlintValidator, formatCommitMessage } from '@santi020k/commitprompt'
 
 const validator = createCommitlintValidator(process.cwd())
 const message = formatCommitMessage({

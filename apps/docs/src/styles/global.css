@@ -1,6 +1,6 @@
 /* Brand tokens. The "field" is the brand color block: yellow in light, raised ink in dark. */
-:root[data-theme="light"],
-[data-theme="light"] {
+[data-theme="light"],
+:root[data-theme="light"] {
   --canvas: 0 0% 100%;
   --surface: 0 0% 100%;
   --surface-muted: 48 33% 95%;
@@ -22,8 +22,8 @@
   --wordmark-prompt: hsl(43 100% 34.5%);
 }
 
-:root[data-theme="dark"],
-[data-theme="dark"] {
+[data-theme="dark"],
+:root[data-theme="dark"] {
   --canvas: 46 39% 6.5%;
   --surface: 46 18% 10%;
   --surface-muted: 46 15% 12%;
@@ -241,6 +241,11 @@ main:focus {
   overflow-wrap: anywhere;
 }
 
+.ui-code-tabs {
+  max-width: 100%;
+  min-width: 0;
+}
+
 :root .ui-code[data-code-theme="auto"],
 :root .ui-code-tabs {
   --ui-code-bg: hsl(var(--surface-muted));
@@ -272,11 +277,6 @@ main:focus {
   .ui-search-dialog-trigger .ui-search-dialog-trigger__shortcut {
     display: none;
   }
-}
-
-.ui-code-tabs {
-  max-width: 100%;
-  min-width: 0;
 }
 
 @media (prefers-reduced-motion: reduce) {

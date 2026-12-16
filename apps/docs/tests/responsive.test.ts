@@ -21,16 +21,14 @@ for (const viewport of screenSizes) {
         scrollWidth: document.documentElement.scrollWidth
       }))
 
-      expect(dimensions.scrollWidth, `${path} should not overflow the ${
-        viewport.name
-      } viewport`).toBeLessThanOrEqual(dimensions.clientWidth)
+      expect(dimensions.scrollWidth, `${path} should not overflow the ${viewport.name} viewport`).toBeLessThanOrEqual(
+        dimensions.clientWidth
+      )
     }
   })
 }
 
-test('documentation navigation stays compact on narrow screens', async ({
-  page
-}) => {
+test('documentation navigation stays compact on narrow screens', async ({ page }) => {
   await page.setViewportSize({ height: 900, width: 320 })
 
   await page.goto('/docs/')
@@ -40,19 +38,22 @@ test('documentation navigation stays compact on narrow screens', async ({
 
   await expect(sidebar).toBeInViewport()
 
-  const sections = await page.locator('[data-guide-section] h2[id]').evaluateAll(
-    headings => headings.map(heading => `#${heading.id}`)
-  )
+  const sections = await page
+    .locator('[data-guide-section] h2[id]')
+    .evaluateAll(headings => headings.map(heading => `#${heading.id}`))
 
-  expect(await navigation.getByRole('link').evaluateAll(
-    links => links.map(link => link.getAttribute('href'))
-  )).toEqual(sections)
+  expect(await navigation.getByRole('link').evaluateAll(links => links.map(link => link.getAttribute('href')))).toEqual(
+    sections
+  )
 
   await expect(navigation).toHaveCSS('overflow-x', 'auto')
 
   await expect(navigation.getByRole('link', { name: 'Installation', exact: true })).toBeVisible()
 
-  await expect(navigation.getByRole('link', { name: 'Upgrading from v1' })).toHaveAttribute('href', '#upgrading-from-version-1')
+  await expect(navigation.getByRole('link', { name: 'Upgrading from v1' })).toHaveAttribute(
+    'href',
+    '#upgrading-from-version-1'
+  )
 
   const box = await sidebar.boundingBox()
 

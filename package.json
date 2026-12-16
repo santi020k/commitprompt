@@ -3,57 +3,60 @@
   "version": "0.0.0",
   "private": true,
   "description": "A focused, package-manager-neutral prompt for Conventional Commits.",
+  "license": "MIT",
   "type": "module",
   "scripts": {
-    "dev": "pnpm --filter commitprompt-docs dev",
     "build": "turbo run build",
-    "typecheck": "turbo run typecheck",
-    "test": "turbo run test",
-    "test:coverage": "turbo run test:coverage",
-    "lint": "pnpm run lint:repo && turbo run lint",
-    "lint:repo": "eslint . --cache --no-warn-ignored --max-warnings=0",
-    "lint:fix": "pnpm run lint:repo:fix && turbo run lint:fix",
-    "lint:repo:fix": "eslint . --cache --fix --no-warn-ignored --max-warnings=0",
-    "lint:commits": "commitlint --from=origin/main --to=HEAD",
-    "lint:spell": "cspell \"**\" --gitignore --cache --show-suggestions --show-context",
-    "lint:knip": "knip",
+    "changeset": "changeset",
     "check:exports": "turbo run check:exports",
     "check:packed-install": "node --test scripts/binary-invocation.test.mjs scripts/verify-published-package.test.mjs && node scripts/check-packed-install.mjs",
-    "validate": "pnpm run test:ci && pnpm run build && pnpm run typecheck && pnpm run test:coverage && pnpm run lint && pnpm run lint:spell && pnpm run lint:knip && pnpm run check:exports && pnpm run check:packed-install",
+    "clean": "turbo run clean && rm -rf node_modules",
+    "commit": "commitprompt",
+    "dev": "pnpm --filter commitprompt-docs dev",
+    "docs:build": "turbo run build --filter=commitprompt-docs",
+    "docs:deploy": "pnpm run docs:build && wrangler pages deploy apps/docs/dist --project-name=commitprompt --branch=main",
+    "docs:dev": "pnpm --filter commitprompt-docs dev",
+    "docs:preview": "pnpm --filter commitprompt-docs preview",
+    "hooks:install": "quality hooks install",
+    "lint": "pnpm run lint:repo && turbo run lint",
+    "lint:commits": "commitlint --from=origin/main --to=HEAD",
+    "lint:fix": "pawl fix",
+    "lint:knip": "knip",
+    "lint:repo": "pawl check",
+    "lint:spell": "cspell \"**\" --gitignore --cache --show-suggestions --show-context",
     "ok": "pnpm install --frozen-lockfile && pnpm run validate",
-    "changeset": "changeset",
-    "version-packages": "changeset version && pnpm install --lockfile-only",
+    "pre-commit": "lint-staged",
+    "pre-push": "pnpm run validate",
     "publish-packages": "pnpm run validate && changeset publish && pnpm run verify:published",
     "publish-packages:ci": "pnpm --filter commitprompt-docs exec playwright install --with-deps chromium && pnpm run publish-packages",
     "release": "pnpm run publish-packages",
+    "test": "turbo run test",
+    "test:ci": "node --test scripts/ci-scope.test.mjs scripts/docs-artifact.test.mjs scripts/quality-impact.test.mjs scripts/task-cache.node-test.mjs scripts/release-metadata.node-test.mjs scripts/commitlint-alignment.node-test.mjs scripts/check-trusted-publishing.node-test.mjs",
+    "test:coverage": "turbo run test:coverage",
+    "typecheck": "turbo run typecheck",
+    "validate": "pnpm run test:ci && pnpm run build && pnpm run typecheck && pnpm run test:coverage && pnpm run lint && pnpm run lint:spell && pnpm run lint:knip && pnpm run check:exports && pnpm run check:packed-install",
     "verify:published": "node scripts/verify-published-package.mjs",
-    "docs:dev": "pnpm --filter commitprompt-docs dev",
-    "docs:build": "turbo run build --filter=commitprompt-docs",
-    "docs:preview": "pnpm --filter commitprompt-docs preview",
-    "docs:deploy": "pnpm run docs:build && wrangler pages deploy apps/docs/dist --project-name=commitprompt --branch=main",
-    "clean": "turbo run clean && rm -rf node_modules",
-    "hooks:install": "quality hooks install",
-    "pre-commit": "lint-staged",
-    "pre-push": "pnpm run validate",
-    "commit": "commitprompt",
-    "test:ci": "node --test scripts/ci-scope.test.mjs scripts/docs-artifact.test.mjs scripts/quality-impact.test.mjs scripts/task-cache.node-test.mjs scripts/toolchain-security.node-test.mjs scripts/release-metadata.node-test.mjs scripts/commitlint-alignment.node-test.mjs scripts/check-trusted-publishing.node-test.mjs"
+    "version-packages": "changeset version && pnpm install --lockfile-only"
+  },
+  "lint-staged": {
+    "*": [
+      "cspell --no-must-find-files"
+    ],
+    "*.{astro,css,html,js,json,jsonc,md,mjs,ts,yaml,yml}": [
+      "pawl fix --max-warnings 0"
+    ]
   },
   "devDependencies": {
+    "@biomejs/biome": "catalog:",
     "@changesets/changelog-github": "catalog:",
     "@changesets/cli": "catalog:",
     "@commitlint/cli": "catalog:",
     "@commitlint/config-conventional": "catalog:",
     "@santi020k/commitprompt": "workspace:*",
-    "@santi020k/eslint-config-astro": "catalog:",
-    "@santi020k/eslint-config-basic": "catalog:",
-    "@santi020k/eslint-config-extensions": "catalog:",
-    "@santi020k/eslint-config-formats": "catalog:",
-    "@santi020k/eslint-config-libraries": "catalog:",
-    "@santi020k/eslint-config-testing": "catalog:",
-    "@santi020k/eslint-config-tools": "catalog:",
+    "@santi020k/pawl": "catalog:",
+    "@santi020k/pawl-policy": "catalog:",
     "@types/node": "catalog:",
     "cspell": "catalog:",
-    "eslint": "catalog:",
     "knip": "catalog:",
     "lint-staged": "catalog:",
     "turbo": "catalog:",
@@ -61,20 +64,8 @@
     "wrangler": "catalog:",
     "yarn": "catalog:"
   },
-  "lint-staged": {
-    "*": [
-      "cspell --no-must-find-files"
-    ],
-    "*.{astro,js,mjs,ts}": [
-      "eslint --fix --no-warn-ignored --max-warnings=0"
-    ],
-    "*.{json,jsonc,md,yml,yaml}": [
-      "eslint --fix --no-warn-ignored --max-warnings=0"
-    ]
-  },
+  "packageManager": "pnpm@10.34.10",
   "engines": {
     "node": ">=22.23.4"
-  },
-  "packageManager": "pnpm@10.34.10",
-  "license": "MIT"
+  }
 }

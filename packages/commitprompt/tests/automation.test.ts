@@ -46,15 +46,15 @@ describe('runAutomation', () => {
     }
     validator = {
       getScopes: vi.fn(() => Promise.resolve([])),
-      getTypes: vi.fn(() => Promise.resolve([
-        { description: 'A feature', value: 'feat' }
-      ])),
+      getTypes: vi.fn(() => Promise.resolve([{ description: 'A feature', value: 'feat' }])),
       isScopeRequired: vi.fn(() => Promise.resolve(false)),
-      validate: vi.fn(() => Promise.resolve({
-        errors: [],
-        valid: true,
-        warnings: []
-      }))
+      validate: vi.fn(() =>
+        Promise.resolve({
+          errors: [],
+          valid: true,
+          warnings: []
+        })
+      )
     }
     mocks.createGitClient.mockReturnValue(git)
     mocks.createValidator.mockReturnValue(validator)
@@ -65,15 +65,11 @@ describe('runAutomation', () => {
 
     await expect(runAutomation(options)).resolves.toBe(0)
     expect(mocks.createValidator).not.toHaveBeenCalled()
-    expect(options.log).toHaveBeenCalledWith(
-      'feat(cli): accept structured input'
-    )
+    expect(options.log).toHaveBeenCalledWith('feat(cli): accept structured input')
   })
 
   test('returns model instructions with repository-aware types', async () => {
-    validator.getTypes = vi.fn(() => Promise.resolve([
-      { description: 'A release', value: 'release' }
-    ]))
+    validator.getTypes = vi.fn(() => Promise.resolve([{ description: 'A release', value: 'release' }]))
     const options = {
       ...createOptions(),
       command: 'instructions' as const,
@@ -85,12 +81,8 @@ describe('runAutomation', () => {
     expect(mocks.createValidator).toHaveBeenCalledWith('/project')
     expect(validator.getScopes).toHaveBeenCalledOnce()
     expect(validator.getTypes).toHaveBeenCalledOnce()
-    expect(options.log).toHaveBeenCalledWith(
-      expect.stringContaining('Use one of these types: release.')
-    )
-    expect(options.log).not.toHaveBeenCalledWith(
-      expect.stringContaining('feat')
-    )
+    expect(options.log).toHaveBeenCalledWith(expect.stringContaining('Use one of these types: release.'))
+    expect(options.log).not.toHaveBeenCalledWith(expect.stringContaining('feat'))
   })
 
   test('returns plain model instructions', async () => {
@@ -103,18 +95,18 @@ describe('runAutomation', () => {
     await expect(runAutomation(options)).resolves.toBe(0)
     expect(validator.getScopes).toHaveBeenCalledOnce()
     expect(validator.getTypes).toHaveBeenCalledOnce()
-    expect(options.log).toHaveBeenCalledWith(
-      expect.stringContaining('Use one of these types: feat.')
-    )
+    expect(options.log).toHaveBeenCalledWith(expect.stringContaining('Use one of these types: feat.'))
   })
 
   test('reports formatted output as JSON', async () => {
     const options = { ...createOptions(), json: true }
 
     await expect(runAutomation(options)).resolves.toBe(0)
-    expect(options.log).toHaveBeenCalledWith(JSON.stringify({
-      message: 'feat(cli): accept structured input'
-    }))
+    expect(options.log).toHaveBeenCalledWith(
+      JSON.stringify({
+        message: 'feat(cli): accept structured input'
+      })
+    )
   })
 
   test('accepts input without optional fields', async () => {
@@ -190,22 +182,24 @@ describe('runAutomation', () => {
     }
 
     await expect(runAutomation(options)).resolves.toBe(0)
-    expect(validator.validate).toHaveBeenCalledWith(
-      'feat: accept structured input'
+    expect(validator.validate).toHaveBeenCalledWith('feat: accept structured input')
+    expect(options.log).toHaveBeenCalledWith(
+      JSON.stringify({
+        errors: [],
+        valid: true,
+        warnings: []
+      })
     )
-    expect(options.log).toHaveBeenCalledWith(JSON.stringify({
-      errors: [],
-      valid: true,
-      warnings: []
-    }))
   })
 
   test('returns a failure status for invalid messages', async () => {
-    validator.validate = vi.fn(() => Promise.resolve({
-      errors: ['type-enum: type must be one of [feat]'],
-      valid: false,
-      warnings: []
-    }))
+    validator.validate = vi.fn(() =>
+      Promise.resolve({
+        errors: ['type-enum: type must be one of [feat]'],
+        valid: false,
+        warnings: []
+      })
+    )
     const options = {
       ...createOptions(),
       command: 'validate' as const,
@@ -214,19 +208,23 @@ describe('runAutomation', () => {
     }
 
     await expect(runAutomation(options)).resolves.toBe(1)
-    expect(options.log).toHaveBeenCalledWith(JSON.stringify({
-      errors: ['type-enum: type must be one of [feat]'],
-      valid: false,
-      warnings: []
-    }))
+    expect(options.log).toHaveBeenCalledWith(
+      JSON.stringify({
+        errors: ['type-enum: type must be one of [feat]'],
+        valid: false,
+        warnings: []
+      })
+    )
   })
 
   test('explains how to correct a blocked commit message', async () => {
-    validator.validate = vi.fn(() => Promise.resolve({
-      errors: ['type-enum: type must be one of [feat]'],
-      valid: false,
-      warnings: []
-    }))
+    validator.validate = vi.fn(() =>
+      Promise.resolve({
+        errors: ['type-enum: type must be one of [feat]'],
+        valid: false,
+        warnings: []
+      })
+    )
     const options = {
       ...createOptions(),
       command: 'validate' as const,
@@ -234,20 +232,18 @@ describe('runAutomation', () => {
     }
 
     await expect(runAutomation(options)).resolves.toBe(1)
-    expect(options.error).toHaveBeenCalledWith(
-      'Commit blocked: the message does not satisfy this repository\'s rules.'
-    )
-    expect(options.error).toHaveBeenCalledWith(
-      expect.stringContaining('Correct the message in Zed or VS Code')
-    )
+    expect(options.error).toHaveBeenCalledWith("Commit blocked: the message does not satisfy this repository's rules.")
+    expect(options.error).toHaveBeenCalledWith(expect.stringContaining('Correct the message in Zed or VS Code'))
   })
 
   test('prints plain validation warnings and success', async () => {
-    validator.validate = vi.fn(() => Promise.resolve({
-      errors: [],
-      valid: true,
-      warnings: ['body-max-line-length: body is long']
-    }))
+    validator.validate = vi.fn(() =>
+      Promise.resolve({
+        errors: [],
+        valid: true,
+        warnings: ['body-max-line-length: body is long']
+      })
+    )
     const options = {
       ...createOptions(),
       command: 'validate' as const,
@@ -255,25 +251,24 @@ describe('runAutomation', () => {
     }
 
     await expect(runAutomation(options)).resolves.toBe(0)
-    expect(options.error).toHaveBeenCalledWith(
-      'warning: body-max-line-length: body is long'
-    )
+    expect(options.error).toHaveBeenCalledWith('warning: body-max-line-length: body is long')
     expect(options.log).toHaveBeenCalledWith('Commit message is valid.')
   })
 
-  test.each([undefined, '', ' \n\t'])('reports missing validation input without loading configuration: %j', async input => {
-    const options = {
-      ...createOptions(),
-      command: 'validate' as const,
-      input
-    }
+  test.each([undefined, '', ' \n\t'])(
+    'reports missing validation input without loading configuration: %j',
+    async input => {
+      const options = {
+        ...createOptions(),
+        command: 'validate' as const,
+        input
+      }
 
-    await expect(runAutomation(options)).resolves.toBe(1)
-    expect(options.error).toHaveBeenCalledWith(
-      'This command requires input from stdin or --input <path>.'
-    )
-    expect(mocks.createValidator).not.toHaveBeenCalled()
-  })
+      await expect(runAutomation(options)).resolves.toBe(1)
+      expect(options.error).toHaveBeenCalledWith('This command requires input from stdin or --input <path>.')
+      expect(mocks.createValidator).not.toHaveBeenCalled()
+    }
+  )
 
   test('lists repository-aware commit types', async () => {
     const options = {
@@ -284,9 +279,11 @@ describe('runAutomation', () => {
     }
 
     await expect(runAutomation(options)).resolves.toBe(0)
-    expect(options.log).toHaveBeenCalledWith(JSON.stringify({
-      types: [{ description: 'A feature', value: 'feat' }]
-    }))
+    expect(options.log).toHaveBeenCalledWith(
+      JSON.stringify({
+        types: [{ description: 'A feature', value: 'feat' }]
+      })
+    )
   })
 
   test('lists repository-aware commit types as text', async () => {
@@ -310,9 +307,11 @@ describe('runAutomation', () => {
     }
 
     await expect(runAutomation(options)).resolves.toBe(0)
-    expect(options.log).toHaveBeenCalledWith(JSON.stringify({
-      scopes: ['cli', 'docs']
-    }))
+    expect(options.log).toHaveBeenCalledWith(
+      JSON.stringify({
+        scopes: ['cli', 'docs']
+      })
+    )
   })
 
   test('adds repository scopes to model instructions', async () => {
@@ -325,9 +324,7 @@ describe('runAutomation', () => {
 
     await expect(runAutomation(options)).resolves.toBe(0)
     expect(options.log).toHaveBeenCalledWith(
-      expect.stringContaining(
-        'Use one of these scopes when a scope is appropriate: cli, docs.'
-      )
+      expect.stringContaining('Use one of these scopes when a scope is appropriate: cli, docs.')
     )
   })
 
@@ -340,9 +337,11 @@ describe('runAutomation', () => {
 
     await expect(runAutomation(options)).resolves.toBe(1)
     expect(git.commit).not.toHaveBeenCalled()
-    expect(options.error).toHaveBeenCalledWith(JSON.stringify({
-      error: 'Non-interactive commits require --yes to confirm the Git operation.'
-    }))
+    expect(options.error).toHaveBeenCalledWith(
+      JSON.stringify({
+        error: 'Non-interactive commits require --yes to confirm the Git operation.'
+      })
+    )
   })
 
   test('validates and commits structured input after confirmation', async () => {
@@ -354,30 +353,30 @@ describe('runAutomation', () => {
     }
 
     await expect(runAutomation(options)).resolves.toBe(0)
-    expect(validator.validate).toHaveBeenCalledWith(
-      'feat(cli): accept structured input'
-    )
+    expect(validator.validate).toHaveBeenCalledWith('feat(cli): accept structured input')
     expect(git.hasStagedChanges).toHaveBeenCalledOnce()
-    expect(git.commit).toHaveBeenCalledWith(
-      'feat(cli): accept structured input'
+    expect(git.commit).toHaveBeenCalledWith('feat(cli): accept structured input')
+    expect(options.log).toHaveBeenCalledWith(
+      JSON.stringify({
+        committed: true,
+        message: 'feat(cli): accept structured input',
+        validation: {
+          errors: [],
+          valid: true,
+          warnings: []
+        }
+      })
     )
-    expect(options.log).toHaveBeenCalledWith(JSON.stringify({
-      committed: true,
-      message: 'feat(cli): accept structured input',
-      validation: {
-        errors: [],
-        valid: true,
-        warnings: []
-      }
-    }))
   })
 
   test('does not commit invalid structured input', async () => {
-    validator.validate = vi.fn(() => Promise.resolve({
-      errors: ['subject-case: subject must be lower-case'],
-      valid: false,
-      warnings: []
-    }))
+    validator.validate = vi.fn(() =>
+      Promise.resolve({
+        errors: ['subject-case: subject must be lower-case'],
+        valid: false,
+        warnings: []
+      })
+    )
     const options = {
       ...createOptions(),
       command: 'commit' as const,
@@ -391,11 +390,13 @@ describe('runAutomation', () => {
   })
 
   test('prints plain validation errors before stopping a commit', async () => {
-    validator.validate = vi.fn(() => Promise.resolve({
-      errors: ['subject-case: subject must be lower-case'],
-      valid: false,
-      warnings: []
-    }))
+    validator.validate = vi.fn(() =>
+      Promise.resolve({
+        errors: ['subject-case: subject must be lower-case'],
+        valid: false,
+        warnings: []
+      })
+    )
     const options = {
       ...createOptions(),
       command: 'commit' as const,
@@ -403,12 +404,8 @@ describe('runAutomation', () => {
     }
 
     await expect(runAutomation(options)).resolves.toBe(1)
-    expect(options.error).toHaveBeenCalledWith(
-      'error: subject-case: subject must be lower-case'
-    )
-    expect(options.error).toHaveBeenCalledWith(
-      expect.stringContaining('Commit blocked')
-    )
+    expect(options.error).toHaveBeenCalledWith('error: subject-case: subject must be lower-case')
+    expect(options.error).toHaveBeenCalledWith(expect.stringContaining('Commit blocked'))
   })
 
   test('stops an automated commit when nothing is staged', async () => {
@@ -422,9 +419,11 @@ describe('runAutomation', () => {
 
     await expect(runAutomation(options)).resolves.toBe(1)
     expect(git.commit).not.toHaveBeenCalled()
-    expect(options.error).toHaveBeenCalledWith(JSON.stringify({
-      error: 'No staged changes. Stage the files you want to commit first.'
-    }))
+    expect(options.error).toHaveBeenCalledWith(
+      JSON.stringify({
+        error: 'No staged changes. Stage the files you want to commit first.'
+      })
+    )
   })
 
   test('reports a successful automated commit as text', async () => {
@@ -435,9 +434,7 @@ describe('runAutomation', () => {
     }
 
     await expect(runAutomation(options)).resolves.toBe(0)
-    expect(options.log).toHaveBeenCalledWith(
-      'Created commit:\nfeat(cli): accept structured input'
-    )
+    expect(options.log).toHaveBeenCalledWith('Created commit:\nfeat(cli): accept structured input')
   })
 
   test.each([
@@ -447,9 +444,7 @@ describe('runAutomation', () => {
     const options = { ...createOptions(), input }
 
     await expect(runAutomation(options)).resolves.toBe(1)
-    expect(options.error).toHaveBeenCalledWith(
-      `Input field "${field}" must not be empty.`
-    )
+    expect(options.error).toHaveBeenCalledWith(`Input field "${field}" must not be empty.`)
   })
 
   test('ignores Git comments only when asked to', async () => {
@@ -473,8 +468,10 @@ describe('runAutomation', () => {
     }
 
     await expect(runAutomation(options)).resolves.toBe(0)
-    expect(options.log).toHaveBeenCalledWith(expect.stringContaining(
-      '<type>(<scope>): <description>. Use one of these types: feat. Use one of these scopes: cli, docs.'
-    ))
+    expect(options.log).toHaveBeenCalledWith(
+      expect.stringContaining(
+        '<type>(<scope>): <description>. Use one of these types: feat. Use one of these scopes: cli, docs.'
+      )
+    )
   })
 })

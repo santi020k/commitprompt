@@ -34,9 +34,7 @@ export interface SetupWorkspaceEditorsResult {
 
 const isWorkspaceEditor = (value: string): value is WorkspaceEditor => value === 'vscode' || value === 'zed'
 
-const getSelectedEditors = (
-  editors: readonly string[]
-): ReadonlySet<WorkspaceEditor> => {
+const getSelectedEditors = (editors: readonly string[]): ReadonlySet<WorkspaceEditor> => {
   if (editors.length === 0) {
     throw new Error('Workspace editor setup requires at least one editor.')
   }
@@ -52,7 +50,7 @@ const getSelectedEditors = (
 
 interface WorkspaceEditorSetup {
   editor: WorkspaceEditor
-  run: (check: boolean) => Promise<{ changed: boolean, settingsPath: string }>
+  run: (check: boolean) => Promise<{ changed: boolean; settingsPath: string }>
 }
 
 const createEditorSetups = (
@@ -74,14 +72,16 @@ const createEditorSetups = (
   if (selectedEditors.has('zed')) {
     const settingsPath = join(cwd, '.zed', 'settings.json')
 
-    const zedInstructions =
-      `${ZED_INSTRUCTION_START_MARKER}\n${instructions}\n${ZED_INSTRUCTION_END_MARKER}`
+    const zedInstructions = `${ZED_INSTRUCTION_START_MARKER}\n${instructions}\n${ZED_INSTRUCTION_END_MARKER}`
 
     setups.push({
       editor: 'zed',
-      run: check => setupZed({
-        check, instructions: zedInstructions, settingsPath
-      })
+      run: check =>
+        setupZed({
+          check,
+          instructions: zedInstructions,
+          settingsPath
+        })
     })
   }
 

@@ -37,9 +37,7 @@ const loadSections = async (): Promise<readonly SearchSection[]> => {
 
   const guide = new DOMParser().parseFromString(await response.text(), 'text/html')
 
-  return [...guide.querySelectorAll('[data-guide-section]')]
-    .map(readSection)
-    .filter(section => section !== undefined)
+  return [...guide.querySelectorAll('[data-guide-section]')].map(readSection).filter(section => section !== undefined)
 }
 
 // The guide itself is the index, so search never drifts from the published text.
@@ -76,9 +74,8 @@ export const searchGuide: LumenSearchProvider = async (query): Promise<LumenSear
     return terms.every(term => content.includes(term))
   })
 
-  const titleMatches = (section: SearchSection): number => terms.filter(
-    term => section.title.toLowerCase().includes(term)
-  ).length
+  const titleMatches = (section: SearchSection): number =>
+    terms.filter(term => section.title.toLowerCase().includes(term)).length
 
   return matches
     .toSorted((first, second) => titleMatches(second) - titleMatches(first))

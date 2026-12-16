@@ -3,10 +3,8 @@ interface GuardedSectionRange {
   start: number
 }
 
-const hasRepeatedMarker = (
-  source: string,
-  marker: string
-): boolean => source.indexOf(marker) !== source.lastIndexOf(marker)
+const hasRepeatedMarker = (source: string, marker: string): boolean =>
+  source.indexOf(marker) !== source.lastIndexOf(marker)
 
 /** Locates a managed section, rejecting incomplete, reversed, or repeated markers. */
 export const findGuardedSection = (
@@ -39,10 +37,13 @@ export const replaceGuardedSection = (
   if (source === undefined || source.trim().length === 0) return `${section}\n`
 
   const range = findGuardedSection(
-    source, startMarker, endMarker, `Cannot update an incomplete guarded section: ${startMarker}`
+    source,
+    startMarker,
+    endMarker,
+    `Cannot update an incomplete guarded section: ${startMarker}`
   )
 
-  return range === undefined ?
-    `${source.trimEnd()}\n\n${section}\n` :
-    `${source.slice(0, range.start)}${section}${source.slice(range.end)}`
+  return range === undefined
+    ? `${source.trimEnd()}\n\n${section}\n`
+    : `${source.slice(0, range.start)}${section}${source.slice(range.end)}`
 }

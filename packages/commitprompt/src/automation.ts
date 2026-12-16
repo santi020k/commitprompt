@@ -3,11 +3,7 @@ import { getCommitMessageInstructions } from './editor.js'
 import { createGitClient, getCommentString } from './git.js'
 import { getErrorMessage, isRecord } from './guards.js'
 import { formatCommitMessage } from './message.js'
-import type {
-  CommitAnswers,
-  MessageValidation,
-  RunAutomationOptions
-} from './types.js'
+import type { CommitAnswers, MessageValidation, RunAutomationOptions } from './types.js'
 import { createCommitlintValidator } from './validator.js'
 
 const INPUT_FIELDS: ReadonlySet<string> = new Set<keyof CommitAnswers>([
@@ -24,8 +20,8 @@ const parseCommitAnswers = (input: string): CommitAnswers => {
 
   try {
     value = JSON.parse(input)
-  } catch {
-    throw new Error('Input must be a valid JSON object.')
+  } catch (error) {
+    throw new Error('Input must be a valid JSON object.', { cause: error })
   }
 
   if (!isRecord(value)) {
@@ -36,8 +32,7 @@ const parseCommitAnswers = (input: string): CommitAnswers => {
 
   if (unknownFields.length > 0) {
     throw new Error(
-      `Unknown input field: ${unknownFields.join(', ')}. ` +
-      `Supported fields: ${[...INPUT_FIELDS].join(', ')}.`
+      `Unknown input field: ${unknownFields.join(', ')}. Supported fields: ${[...INPUT_FIELDS].join(', ')}.`
     )
   }
 
@@ -51,7 +46,7 @@ const parseCommitAnswers = (input: string): CommitAnswers => {
     return answer
   }
 
-  const getOptional = (key: keyof CommitAnswers): string => value[key] === undefined ? '' : getRequired(key)
+  const getOptional = (key: keyof CommitAnswers): string => (value[key] === undefined ? '' : getRequired(key))
 
   const answers: CommitAnswers = {
     body: getOptional('body'),
@@ -97,11 +92,11 @@ const printValidation = (
     return
   }
 
-  error('Commit blocked: the message does not satisfy this repository\'s rules.')
+  error("Commit blocked: the message does not satisfy this repository's rules.")
 
   error(
     'Correct the message in Zed or VS Code and retry. ' +
-    'Run commitprompt validate --input <path> to verify it first; never bypass Git hooks.'
+      'Run commitprompt validate --input <path> to verify it first; never bypass Git hooks.'
   )
 }
 
@@ -113,20 +108,13 @@ const requireInput = (input: string | undefined): string => {
   return input
 }
 
-type NormalizedAutomationOptions = Omit<
-  RunAutomationOptions,
-  'confirm' | 'json' | 'stripComments'
-> & {
+type NormalizedAutomationOptions = Omit<RunAutomationOptions, 'confirm' | 'json' | 'stripComments'> & {
   confirm: boolean
   json: boolean
   stripComments: boolean
 }
 
-const runInstructions = async ({
-  cwd,
-  json,
-  log
-}: NormalizedAutomationOptions): Promise<number> => {
+const runInstructions = async ({ cwd, json, log }: NormalizedAutomationOptions): Promise<number> => {
   const validator = createCommitlintValidator(cwd)
 
   const [scopes, types, scopeRequired] = await Promise.all([
@@ -142,11 +130,7 @@ const runInstructions = async ({
   return 0
 }
 
-const runScopes = async ({
-  cwd,
-  json,
-  log
-}: NormalizedAutomationOptions): Promise<number> => {
+const runScopes = async ({ cwd, json, log }: NormalizedAutomationOptions): Promise<number> => {
   const scopes = await createCommitlintValidator(cwd).getScopes()
 
   log(json ? JSON.stringify({ scopes }) : scopes.join('\n'))
@@ -154,18 +138,10 @@ const runScopes = async ({
   return 0
 }
 
-const runTypes = async ({
-  cwd,
-  json,
-  log
-}: NormalizedAutomationOptions): Promise<number> => {
+const runTypes = async ({ cwd, json, log }: NormalizedAutomationOptions): Promise<number> => {
   const types = await createCommitlintValidator(cwd).getTypes()
 
-  log(json ?
-    JSON.stringify({ types }) :
-    types
-      .map(type => `${type.value}\t${type.description}`)
-      .join('\n'))
+  log(json ? JSON.stringify({ types }) : types.map(type => `${type.value}\t${type.description}`).join('\n'))
 
   return 0
 }
@@ -180,9 +156,7 @@ const runValidation = async ({
 }: NormalizedAutomationOptions): Promise<number> => {
   const source = requireInput(input).trimEnd()
 
-  const message = stripComments ?
-    stripGitComments(source, getCommentString(cwd)) :
-    source
+  const message = stripComments ? stripGitComments(source, getCommentString(cwd)) : source
 
   const validator = createCommitlintValidator(cwd)
   const validation = await validator.validate(message)
@@ -192,15 +166,10 @@ const runValidation = async ({
   return validation.valid ? 0 : 1
 }
 
-const getFormattedMessage = (
-  input: string | undefined
-): string => formatCommitMessage(parseCommitAnswers(requireInput(input)))
+const getFormattedMessage = (input: string | undefined): string =>
+  formatCommitMessage(parseCommitAnswers(requireInput(input)))
 
-const runFormat = ({
-  input,
-  json,
-  log
-}: NormalizedAutomationOptions): number => {
+const runFormat = ({ input, json, log }: NormalizedAutomationOptions): number => {
   const message = getFormattedMessage(input)
 
   log(json ? JSON.stringify({ message }) : message)
@@ -208,18 +177,9 @@ const runFormat = ({
   return 0
 }
 
-const runCommit = async ({
-  confirm,
-  cwd,
-  error,
-  input,
-  json,
-  log
-}: NormalizedAutomationOptions): Promise<number> => {
+const runCommit = async ({ confirm, cwd, error, input, json, log }: NormalizedAutomationOptions): Promise<number> => {
   if (!confirm) {
-    throw new Error(
-      'Non-interactive commits require --yes to confirm the Git operation.'
-    )
+    throw new Error('Non-interactive commits require --yes to confirm the Git operation.')
   }
 
   const message = getFormattedMessage(input)
@@ -243,16 +203,12 @@ const runCommit = async ({
 
   git.commit(message)
 
-  log(json ?
-    JSON.stringify({ committed: true, message, validation }) :
-    `Created commit:\n${message}`)
+  log(json ? JSON.stringify({ committed: true, message, validation }) : `Created commit:\n${message}`)
 
   return 0
 }
 
-const runAutomationAction = async (
-  options: NormalizedAutomationOptions
-): Promise<number> => {
+const runAutomationAction = async (options: NormalizedAutomationOptions): Promise<number> => {
   switch (options.command) {
     case 'commit': {
       return await runCommit(options)

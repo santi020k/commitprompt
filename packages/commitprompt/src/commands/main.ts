@@ -14,10 +14,7 @@ const SETUP_GROUP = 'setup'
 const commands: readonly Command[] = [...automationCommands, ...setupCommands]
 const isHelpFlag = (value: string | undefined): boolean => value === '--help' || value === '-h'
 
-const runCommand = async (
-  command: Command,
-  values: string[]
-): Promise<number> => {
+const runCommand = async (command: Command, values: string[]): Promise<number> => {
   if (values.some(isHelpFlag)) {
     writeOutput(getCommandHelp(command))
 
@@ -28,7 +25,7 @@ const runCommand = async (
     const options = parseCommandOptions(command.name, command.options, values)
 
     // A mistyped path would otherwise fall back to the default rules.
-    if (!await directoryExists(options.cwd)) {
+    if (!(await directoryExists(options.cwd))) {
       throw new Error(`Directory not found: ${options.cwd}`)
     }
 
@@ -52,15 +49,11 @@ const runSetupGroup = async (values: string[]): Promise<number> => {
     return 0
   }
 
-  const command = setupCommands.find(
-    candidate => candidate.name === `${SETUP_GROUP} ${String(target)}`
-  )
+  const command = setupCommands.find(candidate => candidate.name === `${SETUP_GROUP} ${String(target)}`)
 
   if (command !== undefined) return await runCommand(command, options)
 
-  writeError(
-    `${target === undefined ? 'Missing setup target.' : `Unknown setup target: ${target}`}\n\n${help}`
-  )
+  writeError(`${target === undefined ? 'Missing setup target.' : `Unknown setup target: ${target}`}\n\n${help}`)
 
   return 1
 }

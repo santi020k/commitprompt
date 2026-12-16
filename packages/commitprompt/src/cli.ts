@@ -6,18 +6,8 @@ import { createGitClient } from './git.js'
 import { getErrorMessage } from './guards.js'
 import { formatCommitMessage } from './message.js'
 import { writeError, writeOutput } from './output.js'
-import {
-  askAfterFailedCommit,
-  collectCommitAnswers,
-  confirmCommit,
-  confirmRetry
-} from './prompt.js'
-import type {
-  CommitAnswers,
-  MessageValidation,
-  Prompt,
-  RunCommitFlowOptions
-} from './types.js'
+import { askAfterFailedCommit, collectCommitAnswers, confirmCommit, confirmRetry } from './prompt.js'
+import type { CommitAnswers, MessageValidation, Prompt, RunCommitFlowOptions } from './types.js'
 import { createCommitlintValidator } from './validator.js'
 
 type ValidationDecision = 'continue' | 'retry' | 'stop'
@@ -35,7 +25,7 @@ const getValidationDecision = async (
     error(`error: ${validationError}`)
   }
 
-  return await confirmRetry(prompt, error) ? 'retry' : 'stop'
+  return (await confirmRetry(prompt, error)) ? 'retry' : 'stop'
 }
 
 /**
@@ -46,7 +36,7 @@ const confirmAndCommit = async (
   message: string,
   { error, git, log, prompt }: Pick<RunCommitFlowOptions, 'error' | 'git' | 'log' | 'prompt'>
 ): Promise<number | undefined> => {
-  if (!await confirmCommit(prompt, error)) {
+  if (!(await confirmCommit(prompt, error))) {
     log('Commit cancelled.')
 
     return 0
@@ -93,9 +83,7 @@ export const runCommitFlow = async ({
     let answers: CommitAnswers | undefined
 
     for (;;) {
-      answers = await collectCommitAnswers(
-        prompt, types, log, error, scopes, answers, scopeRequired
-      )
+      answers = await collectCommitAnswers(prompt, types, log, error, scopes, answers, scopeRequired)
 
       const message = formatCommitMessage(answers)
 

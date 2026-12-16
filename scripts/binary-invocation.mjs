@@ -5,10 +5,7 @@ const quoteCommandArgument = value => `"${value.replaceAll('"', '""')}"`
 export const getBinaryInvocation = (
   binary,
   arguments_,
-  {
-    commandInterpreter = process.env.ComSpec ?? 'cmd.exe',
-    platform = process.platform
-  } = {}
+  { commandInterpreter = process.env.ComSpec ?? 'cmd.exe', platform = process.platform } = {}
 ) => {
   if (platform !== 'win32') {
     return {
@@ -18,9 +15,7 @@ export const getBinaryInvocation = (
     }
   }
 
-  const commandLine = [binary, ...arguments_]
-    .map(quoteCommandArgument)
-    .join(' ')
+  const commandLine = [binary, ...arguments_].map(quoteCommandArgument).join(' ')
 
   return {
     arguments_: ['/d', '/s', '/c', `"${commandLine}"`],
@@ -37,10 +32,7 @@ export const getPnpmInvocation = (
     pnpmCliPath = process.env.npm_execpath
   } = {}
 ) => {
-  if (
-    !pnpmCliPath
-    || !packageManagerUserAgent?.startsWith('pnpm/')
-  ) {
+  if (!pnpmCliPath || !packageManagerUserAgent?.startsWith('pnpm/')) {
     return { arguments_, command: 'pnpm' }
   }
 

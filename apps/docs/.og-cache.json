@@ -4,43 +4,43 @@
     "og/pages/index.webp": {
       "baseDirectory": "public",
       "digest": "e0032d190e4acb48257cc7b9aecb92bdebcb1d108a074b0a4fc7dd0e6337c9e9",
-      "fingerprint": "8faa2823622187d03f6fd717d171f743b67f1bb3fbc078bca6e2cd2427ddb9cf",
+      "fingerprint": "8b0cfd1c14d62f5aa62b960010d6dae1ed4f02b65a882fc831b0fb9f03097208",
       "output": "og/pages/index.webp"
     },
     "og/pages/index.png": {
       "baseDirectory": "public",
       "digest": "86683eef1ce39c9d6b42760e8df0da5fb6f7739c43774ad7b1eeabb67b5a6885",
-      "fingerprint": "b8de3a682119d44741e836102b262e0bd70420d6d47db27ac700e8d343dbb21b",
+      "fingerprint": "975c52e38b93912e73561fef0bb8cc29741f49df75baf0df9589fdb78363683a",
       "output": "og/pages/index.png"
     },
     "og.png": {
       "baseDirectory": "public",
       "digest": "86683eef1ce39c9d6b42760e8df0da5fb6f7739c43774ad7b1eeabb67b5a6885",
-      "fingerprint": "b8de3a682119d44741e836102b262e0bd70420d6d47db27ac700e8d343dbb21b",
+      "fingerprint": "975c52e38b93912e73561fef0bb8cc29741f49df75baf0df9589fdb78363683a",
       "output": "og.png"
     },
     "og/pages/index.svg": {
       "baseDirectory": "public",
       "digest": "9c1560044002543328ca2774375fc8624950016e5b7c01b4695f4c50e3184f5b",
-      "fingerprint": "15d5b13c85822f689d1e318def9ebd8123ce140c762673f6366b6bc345e1e826",
+      "fingerprint": "3c3903dd49f87941ce0968228788f0118f79fe194a3d3423b4618f117cf0c8a7",
       "output": "og/pages/index.svg"
     },
     "og.svg": {
       "baseDirectory": "public",
       "digest": "9c1560044002543328ca2774375fc8624950016e5b7c01b4695f4c50e3184f5b",
-      "fingerprint": "15d5b13c85822f689d1e318def9ebd8123ce140c762673f6366b6bc345e1e826",
+      "fingerprint": "3c3903dd49f87941ce0968228788f0118f79fe194a3d3423b4618f117cf0c8a7",
       "output": "og.svg"
     },
     "og/pages/docs.webp": {
       "baseDirectory": "public",
       "digest": "dccd223637fd2d2c5ba57cd5bf6adbbe7648ae5a36ebcf3f38adbc9eee4ed69b",
-      "fingerprint": "e541b4351bab1662b212b94bb3a0f14e6ff3605c17becc67c90869b4313480bb",
+      "fingerprint": "2ca23f1fe121befaab9a8e200c798d07ff6424b8216f78d47314506d751da9e7",
       "output": "og/pages/docs.webp"
     },
     "og/pages/404.webp": {
       "baseDirectory": "public",
       "digest": "5cca519029311048e36bf814b6e1024281fb5de44a874a4a7bf6b087c8c0a784",
-      "fingerprint": "c4547952e5ce7f5b0c99cbc7a3facab2e2e92021ee25842f4b4f6d9635f65a57",
+      "fingerprint": "79dcab383f15cbb16a08a78a157edacc44812b36353049e16b733526eca0b2b1",
       "output": "og/pages/404.webp"
     }
   },

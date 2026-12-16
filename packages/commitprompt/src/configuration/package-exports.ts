@@ -1,30 +1,24 @@
-import {
-  existsSync,
-  readFileSync
-} from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import {
-  fileURLToPath,
-  pathToFileURL
-} from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 
 import { isRecord } from '../guards.js'
 
 import { isUnknownArray } from './guards.js'
 
-const decodePercentEncoding = (value: string): string => value.replace(
-  /%([0-9a-f]{2})/giu,
-  (_match: string, hexadecimal: string) => String.fromCharCode(
-    Number.parseInt(hexadecimal, 16)
+const decodePercentEncoding = (value: string): string =>
+  value.replace(/%([0-9a-f]{2})/giu, (_match: string, hexadecimal: string) =>
+    String.fromCharCode(Number.parseInt(hexadecimal, 16))
   )
-)
 
 const isReservedSegment = (segment: string): boolean => ['.', '..', 'node_modules'].includes(segment.toLowerCase())
 
-const isValidExportTarget = (target: string): boolean => target.startsWith('./') &&
-  !target.slice(2).split(/[\\/]/u).some(
-    segment => isReservedSegment(decodePercentEncoding(segment))
-  )
+const isValidExportTarget = (target: string): boolean =>
+  target.startsWith('./') &&
+  !target
+    .slice(2)
+    .split(/[\\/]/u)
+    .some(segment => isReservedSegment(decodePercentEncoding(segment)))
 
 const getArrayExport = (
   targets: unknown[],
@@ -65,14 +59,10 @@ export const getConditionalExport = (value: unknown): string | null | undefined 
   return undefined
 }
 
-export const getPackageParts = (
-  specifier: string
-): { name: string, subpath: string } => {
+export const getPackageParts = (specifier: string): { name: string; subpath: string } => {
   const segments = specifier.split('/')
 
-  const name = specifier.startsWith('@') ?
-    segments.slice(0, 2).join('/') :
-    segments[0] ?? specifier
+  const name = specifier.startsWith('@') ? segments.slice(0, 2).join('/') : (segments[0] ?? specifier)
 
   return {
     name,
@@ -80,8 +70,8 @@ export const getPackageParts = (
   }
 }
 
-const isValidPatternMatch = (match: string): boolean => !/%(?:2f|5c)/iu.test(match) &&
-  !decodePercentEncoding(match).split(/[\\/]/u).some(isReservedSegment)
+const isValidPatternMatch = (match: string): boolean =>
+  !/%(?:2f|5c)/iu.test(match) && !decodePercentEncoding(match).split(/[\\/]/u).some(isReservedSegment)
 
 const substitutePatternMatch = (value: unknown, match: string): unknown => {
   if (typeof value === 'string') return value.replaceAll('*', () => match)
@@ -93,9 +83,7 @@ const substitutePatternMatch = (value: unknown, match: string): unknown => {
   if (!isRecord(value)) return value
 
   return Object.fromEntries(
-    Object.entries(value).map(
-      ([condition, target]) => [condition, substitutePatternMatch(target, match)]
-    )
+    Object.entries(value).map(([condition, target]) => [condition, substitutePatternMatch(target, match)])
   )
 }
 
@@ -106,18 +94,10 @@ interface ExportPatternMatch {
   value: unknown
 }
 
-const matchExportPattern = (
-  key: string,
-  value: unknown,
-  requested: string
-): ExportPatternMatch | undefined => {
+const matchExportPattern = (key: string, value: unknown, requested: string): ExportPatternMatch | undefined => {
   const asteriskIndex = key.indexOf('*')
 
-  if (
-    !key.startsWith('./') ||
-    asteriskIndex === -1 ||
-    key.includes('*', asteriskIndex + 1)
-  ) {
+  if (!key.startsWith('./') || asteriskIndex === -1 || key.includes('*', asteriskIndex + 1)) {
     return undefined
   }
 
@@ -134,20 +114,17 @@ const matchExportPattern = (
 
   const match = requested.slice(prefix.length, requested.length - trailer.length)
 
-  return isValidPatternMatch(match) ?
-    {
-      baseLength: asteriskIndex + 1,
-      keyLength: key.length,
-      match,
-      value
-    } :
-    undefined
+  return isValidPatternMatch(match)
+    ? {
+        baseLength: asteriskIndex + 1,
+        keyLength: key.length,
+        match,
+        value
+      }
+    : undefined
 }
 
-export const getPatternExport = (
-  exports: Record<string, unknown>,
-  requested: string
-): unknown => {
+export const getPatternExport = (exports: Record<string, unknown>, requested: string): unknown => {
   let best: ExportPatternMatch | undefined
 
   for (const [key, value] of Object.entries(exports)) {
@@ -157,40 +134,28 @@ export const getPatternExport = (
       candidate !== undefined &&
       (best === undefined ||
         candidate.baseLength > best.baseLength ||
-        (candidate.baseLength === best.baseLength &&
-          candidate.keyLength > best.keyLength))
+        (candidate.baseLength === best.baseLength && candidate.keyLength > best.keyLength))
     ) {
       best = candidate
     }
   }
 
-  return best === undefined ?
-    undefined :
-    substitutePatternMatch(best.value, best.match)
+  return best === undefined ? undefined : substitutePatternMatch(best.value, best.match)
 }
 
-export const getPackageExport = (
-  manifest: Record<string, unknown>,
-  subpath: string
-): unknown => {
+export const getPackageExport = (manifest: Record<string, unknown>, subpath: string): unknown => {
   if (subpath.length === 0) {
-    return isRecord(manifest.exports) && '.' in manifest.exports ?
-      manifest.exports['.'] :
-      manifest.exports
+    return isRecord(manifest.exports) && '.' in manifest.exports ? manifest.exports['.'] : manifest.exports
   }
 
   if (!isRecord(manifest.exports)) return undefined
 
   const requested = `./${subpath}`
 
-  return requested in manifest.exports ?
-    manifest.exports[requested] :
-    getPatternExport(manifest.exports, requested)
+  return requested in manifest.exports ? manifest.exports[requested] : getPatternExport(manifest.exports, requested)
 }
 
-export const getPackageFallback = (
-  manifest: Record<string, unknown>
-): string => {
+export const getPackageFallback = (manifest: Record<string, unknown>): string => {
   if (typeof manifest.module === 'string') return manifest.module
 
   return typeof manifest.main === 'string' ? manifest.main : 'index.js'
@@ -205,20 +170,16 @@ export const resolvePackageEntry = (
 
   if (!isRecord(parsed)) return undefined
 
-  const exportedPath = getConditionalExport(
-    getPackageExport(parsed, subpath)
-  )
+  const exportedPath = getConditionalExport(getPackageExport(parsed, subpath))
 
-  if (
-    typeof exportedPath !== 'string' &&
-    (parsed.exports !== undefined || subpath.length > 0)
-  ) {
+  if (typeof exportedPath !== 'string' && (parsed.exports !== undefined || subpath.length > 0)) {
     return undefined
   }
 
-  const resolved = typeof exportedPath === 'string' ?
-    fileURLToPath(new URL(exportedPath, pathToFileURL(`${packageDirectory}/`))) :
-    join(packageDirectory, getPackageFallback(parsed))
+  const resolved =
+    typeof exportedPath === 'string'
+      ? fileURLToPath(new URL(exportedPath, pathToFileURL(`${packageDirectory}/`)))
+      : join(packageDirectory, getPackageFallback(parsed))
 
   return existsSync(resolved) ? resolved : undefined
 }

@@ -37,28 +37,35 @@ const pages = [
   })
 ]
 
-const cards = createCards(pages, page => ({
-  badge: page.badge,
-  description: page.description,
-  title: page.title,
-  variant: page.variant
-}), {
-  output: page => page.image.output,
-  route: page => page.robots?.index === false ?
-    undefined :
-    {
-      alt: page.image.alt,
-      description: page.description,
-      pathname: page.pathname,
-      title: page.title
-    }
-}).map((card, index) => index === 0 ?
+const cards = createCards(
+  pages,
+  page => ({
+    badge: page.badge,
+    description: page.description,
+    title: page.title,
+    variant: page.variant
+  }),
   {
-    ...card,
-    formatAliases: { png: ['og.png'], svg: ['og.svg'] },
-    formats: ['png', 'svg']
-  } :
-  card)
+    output: page => page.image.output,
+    route: page =>
+      page.robots?.index === false
+        ? undefined
+        : {
+            alt: page.image.alt,
+            description: page.description,
+            pathname: page.pathname,
+            title: page.title
+          }
+  }
+).map((card, index) =>
+  index === 0
+    ? {
+        ...card,
+        formatAliases: { png: ['og.png'], svg: ['og.svg'] },
+        formats: ['png', 'svg']
+      }
+    : card
+)
 
 export default definePresetConfig({
   cards,

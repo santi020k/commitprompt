@@ -16,14 +16,15 @@ export const getCommitMessageInstructions = (
     'Use Conventional Commits.',
     `Format the subject as <type>(<${scopeRequired ? 'scope' : 'optional scope'}>): <description>.`,
     `Use one of these types: ${supportedTypes}.`,
-    scopes.length > 0 ?
-      `Use one of these scopes${scopeRequired ? '' : ' when a scope is appropriate'}: ${scopes.join(', ')}.` :
-      '',
+    scopes.length > 0
+      ? `Use one of these scopes${scopeRequired ? '' : ' when a scope is appropriate'}: ${scopes.join(', ')}.`
+      : '',
     'Write a concise, imperative, lowercase description without a trailing period.',
     'Add a body or footer only when it provides useful context.',
     'Return only the commit message.'
-  ].filter(Boolean).join(' ')
+  ]
+    .filter(Boolean)
+    .join(' ')
 }
 
-export const COMMIT_MESSAGE_INSTRUCTIONS =
-  getCommitMessageInstructions(DEFAULT_COMMIT_TYPES)
+export const COMMIT_MESSAGE_INSTRUCTIONS = getCommitMessageInstructions(DEFAULT_COMMIT_TYPES)

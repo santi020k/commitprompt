@@ -35,14 +35,7 @@ interface Props {
   title: string
 }
 
-const {
-  description,
-  noindex = false,
-  socialImage,
-  structuredData,
-  title,
-  socialImageAlt = title
-} = Astro.props
+const { description, noindex = false, socialImage, structuredData, title, socialImageAlt = title } = Astro.props
 
 const isDocs = Astro.url.pathname.startsWith('/docs')
 const canonicalUrl = new URL(Astro.url.pathname, Astro.site)

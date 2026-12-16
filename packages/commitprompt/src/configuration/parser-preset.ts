@@ -10,17 +10,12 @@ interface ParserFactoryResult {
 }
 
 type ParserFactory = (
-  callback: (
-    error: unknown,
-    result?: ParserFactoryResult
-  ) => void
+  callback: (error: unknown, result?: ParserFactoryResult) => void
 ) => ParserFactoryResult | Promise<ParserFactoryResult> | undefined
 
-const toError = (value: unknown): Error => value instanceof Error ? value : new Error(String(value))
+const toError = (value: unknown): Error => (value instanceof Error ? value : new Error(String(value)))
 
-const isParserFactory = (
-  value: unknown
-): value is ParserFactory => typeof value === 'function'
+const isParserFactory = (value: unknown): value is ParserFactory => typeof value === 'function'
 
 export const loadConfiguredParserPreset = async (
   parserPreset: UserConfig['parserPreset'],
@@ -38,53 +33,43 @@ export const loadConfiguredParserPreset = async (
   }
 }
 
-export const applyParserPreset = (
-  configuration: UserConfig,
-  parserPreset: UserConfig['parserPreset']
-): UserConfig => parserPreset === undefined ?
-  configuration :
-  {
-    ...configuration,
-    parserPreset
-  }
+export const applyParserPreset = (configuration: UserConfig, parserPreset: UserConfig['parserPreset']): UserConfig =>
+  parserPreset === undefined
+    ? configuration
+    : {
+        ...configuration,
+        parserPreset
+      }
 
-export const executeParserFactory = async (
-  factory: ParserFactory
-): Promise<unknown> => await new Promise((resolve, reject) => {
-  const callback = (
-    error: unknown,
-    result?: ParserFactoryResult
-  ): void => {
-    if (error) {
+export const executeParserFactory = async (factory: ParserFactory): Promise<unknown> =>
+  await new Promise((resolve, reject) => {
+    const callback = (error: unknown, result?: ParserFactoryResult): void => {
+      if (error) {
+        reject(toError(error))
+
+        return
+      }
+
+      resolve(result?.parserOpts)
+    }
+
+    try {
+      const result = factory(callback)
+
+      if (result !== undefined) {
+        Promise.resolve(result)
+          .then(value => value.parserOpts ?? value.parser)
+          .then(resolve)
+          .catch((error: unknown) => {
+            reject(toError(error))
+          })
+      }
+    } catch (error) {
       reject(toError(error))
-
-      return
     }
+  })
 
-    resolve(result?.parserOpts)
-  }
-
-  try {
-    const result = factory(callback)
-
-    if (result !== undefined) {
-      Promise.resolve(result)
-        .then(value => value.parserOpts ?? value.parser)
-        .then(resolve)
-        .catch((error: unknown) => {
-          reject(toError(error))
-
-          return undefined
-        })
-    }
-  } catch (error) {
-    reject(toError(error))
-  }
-})
-
-export const loadParserOptions = async (
-  pending: UserConfig['parserPreset']
-): Promise<ParserPreset | undefined> => {
+export const loadParserOptions = async (pending: UserConfig['parserPreset']): Promise<ParserPreset | undefined> => {
   const parserPreset = await pending
 
   if (!isRecord(parserPreset)) return undefined
@@ -99,10 +84,7 @@ export const loadParserOptions = async (
     parserOptions = await executeParserFactory(parserOptions)
   }
 
-  if (
-    isRecord(parserOptions) &&
-    isRecord(parserOptions.parserOpts)
-  ) {
+  if (isRecord(parserOptions) && isRecord(parserOptions.parserOpts)) {
     const { parserOpts, ...overrides } = parserOptions
 
     return {

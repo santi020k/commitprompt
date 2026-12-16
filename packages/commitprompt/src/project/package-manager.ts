@@ -5,17 +5,10 @@ import { fileExists } from '../files.js'
 import type { PackageManifest } from './manifest.js'
 import type { PackageManager } from './types.js'
 
-export const detectPackageManager = async (
-  cwd: string,
-  manifest: PackageManifest
-): Promise<PackageManager> => {
+export const detectPackageManager = async (cwd: string, manifest: PackageManifest): Promise<PackageManager> => {
   const declaredManager = manifest.packageManager?.split('@')[0]
 
-  if (
-    declaredManager === 'npm' ||
-    declaredManager === 'pnpm' ||
-    declaredManager === 'yarn'
-  ) {
+  if (declaredManager === 'npm' || declaredManager === 'pnpm' || declaredManager === 'yarn') {
     return declaredManager
   }
 

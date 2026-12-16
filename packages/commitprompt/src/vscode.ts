@@ -2,21 +2,14 @@ import { homedir } from 'node:os'
 import { posix, win32 } from 'node:path'
 import process from 'node:process'
 
-import {
-  applyEdits,
-  modify
-} from 'jsonc-parser'
+import { applyEdits, modify } from 'jsonc-parser'
 
-import {
-  COMMIT_MESSAGE_INSTRUCTIONS,
-  REPOSITORY_INSTRUCTION_PREFIX
-} from './editor.js'
+import { COMMIT_MESSAGE_INSTRUCTIONS, REPOSITORY_INSTRUCTION_PREFIX } from './editor.js'
 import { writeFileAtomically } from './files.js'
 import { isRecord } from './guards.js'
 import { parseSettings, readSettings } from './settings.js'
 
-const COMMIT_INSTRUCTIONS_SETTING =
-  'github.copilot.chat.commitMessageGeneration.instructions'
+const COMMIT_INSTRUCTIONS_SETTING = 'github.copilot.chat.commitMessageGeneration.instructions'
 
 interface VSCodeInstruction {
   file?: string
@@ -46,25 +39,17 @@ export const resolveVSCodeSettingsPath = ({
   platform = process.platform
 }: ResolveVSCodeSettingsPathOptions = {}): string => {
   if (platform === 'win32') {
-    return win32.join(
-      env.APPDATA ?? win32.join(homeDirectory, 'AppData', 'Roaming'), 'Code', 'User', 'settings.json'
-    )
+    return win32.join(env.APPDATA ?? win32.join(homeDirectory, 'AppData', 'Roaming'), 'Code', 'User', 'settings.json')
   }
 
   if (platform === 'darwin') {
-    return posix.join(
-      homeDirectory, 'Library', 'Application Support', 'Code', 'User', 'settings.json'
-    )
+    return posix.join(homeDirectory, 'Library', 'Application Support', 'Code', 'User', 'settings.json')
   }
 
-  return posix.join(
-    env.XDG_CONFIG_HOME ?? posix.join(homeDirectory, '.config'), 'Code', 'User', 'settings.json'
-  )
+  return posix.join(env.XDG_CONFIG_HOME ?? posix.join(homeDirectory, '.config'), 'Code', 'User', 'settings.json')
 }
 
-const isValidVSCodeInstruction = (
-  value: unknown
-): value is VSCodeInstruction => {
+const isValidVSCodeInstruction = (value: unknown): value is VSCodeInstruction => {
   if (!isRecord(value)) return false
 
   if ('text' in value && typeof value.text !== 'string') return false
@@ -74,23 +59,17 @@ const isValidVSCodeInstruction = (
   return true
 }
 
-const getExistingInstructions = (
-  source: string
-): VSCodeInstruction[] | undefined => {
+const getExistingInstructions = (source: string): VSCodeInstruction[] | undefined => {
   const settings = parseSettings(source, 'VS Code', {
     allowTrailingComma: true
   })
 
-  const existingInstructions = isRecord(settings) ?
-    settings[COMMIT_INSTRUCTIONS_SETTING] :
-    undefined
+  const existingInstructions = isRecord(settings) ? settings[COMMIT_INSTRUCTIONS_SETTING] : undefined
 
   if (existingInstructions === undefined) return undefined
 
   if (!Array.isArray(existingInstructions)) {
-    throw new TypeError(
-      `${COMMIT_INSTRUCTIONS_SETTING} must be an array in VS Code settings.`
-    )
+    throw new TypeError(`${COMMIT_INSTRUCTIONS_SETTING} must be an array in VS Code settings.`)
   }
 
   const validatedInstructions: VSCodeInstruction[] = []
@@ -108,14 +87,10 @@ const getExistingInstructions = (
   return validatedInstructions
 }
 
-const isRepositoryInstruction = (
-  instruction: VSCodeInstruction,
-  instructions: string
-): boolean => instruction.text === instructions ||
-  (
-    instructions.startsWith(REPOSITORY_INSTRUCTION_PREFIX) &&
-    instruction.text?.startsWith(REPOSITORY_INSTRUCTION_PREFIX) === true
-  )
+const isRepositoryInstruction = (instruction: VSCodeInstruction, instructions: string): boolean =>
+  instruction.text === instructions ||
+  (instructions.startsWith(REPOSITORY_INSTRUCTION_PREFIX) &&
+    instruction.text?.startsWith(REPOSITORY_INSTRUCTION_PREFIX) === true)
 
 const getInstructionEditPath = (
   existingInstructions: VSCodeInstruction[] | undefined,
@@ -125,10 +100,7 @@ const getInstructionEditPath = (
     return [COMMIT_INSTRUCTIONS_SETTING]
   }
 
-  return [
-    COMMIT_INSTRUCTIONS_SETTING,
-    existingIndex === -1 ? existingInstructions.length : existingIndex
-  ]
+  return [COMMIT_INSTRUCTIONS_SETTING, existingIndex === -1 ? existingInstructions.length : existingIndex]
 }
 
 const createInstructionEdits = (
@@ -136,23 +108,16 @@ const createInstructionEdits = (
   existingInstructions: VSCodeInstruction[] | undefined,
   instructions: string
 ) => {
-  const existingIndex = existingInstructions?.findIndex(
-    instruction => isRepositoryInstruction(instruction, instructions)
-  ) ?? -1
+  const existingIndex =
+    existingInstructions?.findIndex(candidate => isRepositoryInstruction(candidate, instructions)) ?? -1
 
-  if (existingInstructions?.[existingIndex]?.text === instructions) {
-    return undefined
-  }
+  if (existingInstructions?.[existingIndex]?.text === instructions) return
 
   const instruction = { text: instructions }
 
-  const editPath = getInstructionEditPath(
-    existingInstructions, existingIndex
-  )
+  const editPath = getInstructionEditPath(existingInstructions, existingIndex)
 
-  const editValue = existingInstructions === undefined ?
-    [instruction] :
-    instruction
+  const editValue = existingInstructions === undefined ? [instruction] : instruction
 
   return modify(source, editPath, editValue, {
     formattingOptions: {
@@ -164,19 +129,14 @@ const createInstructionEdits = (
   })
 }
 
-export const setupVSCode = async (
-  options: SetupVSCodeOptions = {}
-): Promise<SetupVSCodeResult> => {
-  const settingsPath = options.settingsPath ??
-    resolveVSCodeSettingsPath(options)
+export const setupVSCode = async (options: SetupVSCodeOptions = {}): Promise<SetupVSCodeResult> => {
+  const settingsPath = options.settingsPath ?? resolveVSCodeSettingsPath(options)
 
   const source = await readSettings(settingsPath)
   const existingInstructions = getExistingInstructions(source)
   const instructions = options.instructions ?? COMMIT_MESSAGE_INSTRUCTIONS
 
-  const edits = createInstructionEdits(
-    source, existingInstructions, instructions
-  )
+  const edits = createInstructionEdits(source, existingInstructions, instructions)
 
   if (edits === undefined) return { changed: false, settingsPath }
 

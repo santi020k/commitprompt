@@ -27,7 +27,7 @@ test('every web manifest icon is served', async ({ page, request }) => {
   await page.goto('/')
 
   const href = await page.locator('link[rel="manifest"]').getAttribute('href')
-  const manifest = await (await request.get(href ?? '')).json() as { icons: { src: string }[] }
+  const manifest = (await (await request.get(href ?? '')).json()) as { icons: { src: string }[] }
 
   expect(manifest.icons.length).toBeGreaterThan(0)
 

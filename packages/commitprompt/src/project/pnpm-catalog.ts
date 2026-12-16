@@ -14,19 +14,10 @@ export interface PnpmCatalogConfiguration {
   specifier: string
 }
 
-const shouldConfigurePnpmCatalog = (
-  manifest: PackageManifest,
-  packageManager: PackageManager
-): boolean => {
-  const existingSpecifier =
-    manifest.devDependencies?.[PACKAGE_NAME] ??
-    manifest.dependencies?.[PACKAGE_NAME]
+const shouldConfigurePnpmCatalog = (manifest: PackageManifest, packageManager: PackageManager): boolean => {
+  const existingSpecifier = manifest.devDependencies?.[PACKAGE_NAME] ?? manifest.dependencies?.[PACKAGE_NAME]
 
-  return packageManager === 'pnpm' &&
-    (
-      existingSpecifier === undefined ||
-      existingSpecifier === 'catalog:'
-    )
+  return packageManager === 'pnpm' && (existingSpecifier === undefined || existingSpecifier === 'catalog:')
 }
 
 const insertCatalogEntry = (
@@ -55,15 +46,14 @@ const insertCatalogEntry = (
 
 const assertCatalogEntries = (entries: Pair[], path: string): void => {
   for (const { key, value } of entries) {
-    if (!isScalar(key) || typeof key.value !== 'string' ||
-      !isScalar(value) || typeof value.value !== 'string') {
+    if (!isScalar(key) || typeof key.value !== 'string' || !isScalar(value) || typeof value.value !== 'string') {
       throw new Error(`Invalid pnpm catalog: expected dependency names and versions as strings: ${path}`)
     }
   }
 }
 
-const isEmptyCatalog = (catalog: unknown): catalog is Scalar<null> => isScalar(catalog) && catalog.value === null &&
-  catalog.range?.[0] === catalog.range?.[1]
+const isEmptyCatalog = (catalog: unknown): catalog is Scalar<null> =>
+  isScalar(catalog) && catalog.value === null && catalog.range?.[0] === catalog.range?.[1]
 
 const readPnpmCatalog = (source: string, path: string): YAMLMap | Scalar<null> | undefined => {
   const document = parseDocument(source)
@@ -99,11 +89,7 @@ const readPnpmCatalog = (source: string, path: string): YAMLMap | Scalar<null> |
   throw new Error(`Invalid pnpm catalog: expected a dependency mapping: ${path}`)
 }
 
-const analyzePnpmCatalog = (
-  source: string,
-  path: string,
-  specifier: string
-): PnpmCatalogConfiguration => {
+const analyzePnpmCatalog = (source: string, path: string, specifier: string): PnpmCatalogConfiguration => {
   const catalog = readPnpmCatalog(source, path)
 
   if (catalog === undefined) return { specifier }

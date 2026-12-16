@@ -12,13 +12,18 @@ for (const theme of ['dark', 'light'] as const) {
 
     await page.getByRole('tab', { exact: true, name: 'npm' }).click()
 
-    await page.getByRole('navigation', { name: 'Primary navigation' }).getByRole('link', { exact: true, name: 'Docs' }).click()
+    await page
+      .getByRole('navigation', { name: 'Primary navigation' })
+      .getByRole('link', { exact: true, name: 'Docs' })
+      .click()
 
     await expect(page).toHaveURL(/\/docs\/$/)
 
     await expect(page.locator('html')).toHaveAttribute('data-theme', theme)
 
-    await expect(page.getByRole('navigation', { name: 'Primary navigation' }).getByRole('link', { exact: true, name: 'Docs' })).toHaveAttribute('aria-current', 'page')
+    await expect(
+      page.getByRole('navigation', { name: 'Primary navigation' }).getByRole('link', { exact: true, name: 'Docs' })
+    ).toHaveAttribute('aria-current', 'page')
 
     expect(await page.evaluate(() => '__commitpromptNavigationProbe' in window)).toBe(true)
 
@@ -69,7 +74,9 @@ test('install tabs support keyboard selection and copy the selected command', as
 
   await panel.getByRole('button', { name: 'Copy code to clipboard' }).click()
 
-  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe('yarn add --dev @santi020k/commitprompt')
+  await expect
+    .poll(() => page.evaluate(() => navigator.clipboard.readText()))
+    .toBe('yarn add --dev @santi020k/commitprompt')
 })
 
 test('documentation deep links update navigation and remain below the header', async ({ page }) => {
@@ -77,11 +84,13 @@ test('documentation deep links update navigation and remain below the header', a
 
   const navigation = page.getByRole('navigation', { exact: true, name: 'Documentation' })
 
-  await expect.poll(async () => {
-    const target = await page.locator('#automation-ai').boundingBox()
+  await expect
+    .poll(async () => {
+      const target = await page.locator('#automation-ai').boundingBox()
 
-    return target !== null && target.y >= 111 && target.y <= 113
-  }).toBe(true)
+      return target !== null && target.y >= 111 && target.y <= 113
+    })
+    .toBe(true)
 
   await expect(navigation.getByRole('link', { name: 'Automation and AI' })).toHaveAttribute('aria-current', 'location')
 
@@ -91,14 +100,19 @@ test('documentation deep links update navigation and remain below the header', a
 
   await expect(page.getByRole('progressbar', { name: 'Reading progress' })).toHaveAttribute('aria-valuenow', /[1-9]\d*/)
 
-  await expect.poll(async () => {
-    const target = await page.locator('#git-hooks').boundingBox()
-    const header = await page.locator('.site-header').boundingBox()
+  await expect
+    .poll(async () => {
+      const target = await page.locator('#git-hooks').boundingBox()
+      const header = await page.locator('.site-header').boundingBox()
 
-    return target !== null && header !== null && target.y >= header.y + header.height && target.y <= 113
-  }).toBe(true)
+      return target !== null && header !== null && target.y >= header.y + header.height && target.y <= 113
+    })
+    .toBe(true)
 
-  await expect(navigation.getByRole('link', { name: 'Git hooks', exact: true })).toHaveAttribute('aria-current', 'location')
+  await expect(navigation.getByRole('link', { name: 'Git hooks', exact: true })).toHaveAttribute(
+    'aria-current',
+    'location'
+  )
 })
 
 test('reduced motion shows the finished mark and a visible focus ring', async ({ page }) => {

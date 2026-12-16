@@ -1,14 +1,14 @@
 export type PackageManager = 'npm' | 'pnpm' | 'yarn'
 
 export type ProjectSetupActionId =
-  | 'agent-skill' |
-  'agents-instructions' |
-  'claude-skill' |
-  'commit-script' |
-  'copilot-instructions' |
-  'dependency' |
-  'husky-hook' |
-  'quality-hook'
+  | 'agent-skill'
+  | 'agents-instructions'
+  | 'claude-skill'
+  | 'commit-script'
+  | 'copilot-instructions'
+  | 'dependency'
+  | 'husky-hook'
+  | 'quality-hook'
 
 export interface ProjectSetupAction {
   changed: boolean

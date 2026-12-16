@@ -59,10 +59,19 @@ The comparison uses the merge base, includes deleted paths and both sides of ren
 committed, staged, unstaged, and untracked paths unless `CI_HEAD_SHA` selects an explicit commit.
 Git environment overrides cannot redirect that comparison. Uncertain history means full validation.
 
-The rollout updates vulnerable Storybook, Zod, Undici, and URI parser dependencies within their
+The rollout updates vulnerable Zod, Undici, and URI parser dependencies within their
 existing major versions. Remove the scoped overrides when upstream ranges resolve patched versions.
 Rollback is a corrective PR restoring full checks; never bypass release validation or replace
 published version tags.
+
+## Linting and formatting
+
+[Pawl](https://pawl.santi020k.com) lints and formats the repository with Biome, using the
+shared policy and the exceptions in `pawl.config.ts`. Quality runs it as a required task.
+
+- `pnpm run lint:repo` checks the repository, and `pnpm run lint:fix` applies safe fixes.
+- Run `pnpm exec pawl sync` after changing `pawl.config.ts`, and commit `biome.json`.
+- `astro check` and Astro Doctor cover what Biome cannot see in Astro files.
 
 ## Documentation design
 
@@ -159,23 +168,16 @@ a corrective PR restoring build-and-deploy, retaining all required checks.
 
 ### Shared cache inputs and security qualification
 
-Turbo hashes the shared compiler, ESLint and spelling configuration explicitly.
+Turbo hashes the shared compiler and spelling configuration explicitly. Pawl always runs.
 The resolved CI runtime identity also invalidates task hashes across Node/pnpm changes.
 The docs build hashes `PUBLIC_SITE_URL`, including downstream browser consumers.
 Actual Turbo regression fixtures verify configuration/environment invalidation
 and preserve cache hits for unrelated root README changes.
 
-Release tooling uses Astro 7.4.12, scoped glob 14.0.6/minimatch 11.0.9 fixes and
-import-x 4.18.1 compatibility. Root/docs development needs Node 22.23.4; the
-published CLI engine contract is unchanged. Actual Markdown-toolchain glob and
-shared ESLint boundary tests qualify these overrides. A scoped package extension
-provides astro2tsx 0.1.2 with runtime 1.11.3 to match its core dependency; this
-prevents an incompatible bundler runtime satisfying the missing peer. Remove
-the overrides/extension when upstream dependencies declare compatible fixes.
+Scoped `pnpm-workspace.yaml` overrides keep transitive dependencies on patched versions.
+Remove each one when the upstream range resolves a fixed version. Root and docs development
+needs Node 22.23.4; the published CLI engine contract is unchanged.
 
-See [glob migration notes](https://github.com/isaacs/node-glob/blob/main/changelog.md),
-[minimatch migration notes](https://github.com/isaacs/minimatch/blob/main/changelog.md)
-and [import-x releases](https://github.com/un-ts/eslint-plugin-import-x/blob/master/CHANGELOG.md).
 The live dependency audit reported zero vulnerabilities on 2026-11-23. This is a
 time-specific registry result, not evidence that the previously reported picomatch
 advisory received a fix. Release audits remain fresh and blocking; no suppression

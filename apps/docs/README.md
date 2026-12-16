@@ -31,15 +31,15 @@ the [package guide](../../packages/commitprompt/README.md), where command behavi
 
 ## Source map
 
-| Area                       | Responsibility                    |
-| -------------------------- | --------------------------------- |
-| [src/pages](src/pages)     | Landing page and documentation.   |
-| [src/layouts](src/layouts) | Shared page shell and metadata.   |
-| [src/components](src/components) | Brand mark and live commit composer. |
-| [src/lib](src/lib) | Commit preview, guide search, and metadata helpers. |
-| [src/styles](src/styles) | Semantic tokens and page styles. |
-| [scripts](scripts)         | Brand and social image generation. |
-| [tests](tests)             | Browser and accessibility checks. |
+| Area                             | Responsibility                                      |
+| -------------------------------- | --------------------------------------------------- |
+| [src/pages](src/pages)           | Landing page and documentation.                     |
+| [src/layouts](src/layouts)       | Shared page shell and metadata.                     |
+| [src/components](src/components) | Brand mark and live commit composer.                |
+| [src/lib](src/lib)               | Commit preview, guide search, and metadata helpers. |
+| [src/styles](src/styles)         | Semantic tokens and page styles.                    |
+| [scripts](scripts)               | Brand and social image generation.                  |
+| [tests](tests)                   | Browser and accessibility checks.                   |
 
 ## Verify documentation
 
@@ -61,14 +61,14 @@ Use the ink tile (`#17140a`) for icons. The ring is yellow (`#ffd51f`) and the c
 Run from the repository root after its documented setup. Use the Node.js and pnpm versions
 declared in the root [package.json](../../package.json).
 
-| Task                            | Command                                         |
-| ------------------------------- | ----------------------------------------------- |
-| Start local development         | `pnpm --filter commitprompt-docs run dev`       |
-| Build or compile this workspace | `pnpm --filter commitprompt-docs run build`     |
+| Task                            | Command                                              |
+| ------------------------------- | ---------------------------------------------------- |
+| Start local development         | `pnpm --filter commitprompt-docs run dev`            |
+| Build or compile this workspace | `pnpm --filter commitprompt-docs run build`          |
 | Regenerate brand artwork        | `pnpm --filter commitprompt-docs run generate:brand` |
-| Lint this workspace             | `pnpm --filter commitprompt-docs run lint`      |
-| Check types                     | `pnpm --filter commitprompt-docs run typecheck` |
-| Run workspace tests             | `pnpm --filter commitprompt-docs run test`      |
+| Lint this workspace             | `pnpm --filter commitprompt-docs run lint`           |
+| Check types                     | `pnpm --filter commitprompt-docs run typecheck`      |
+| Run workspace tests             | `pnpm --filter commitprompt-docs run test`           |
 
 ## Resources
 

@@ -15,7 +15,7 @@ const getActionStatus = (changed: boolean, preview: boolean): string => {
   return preview ? 'would update' : 'updated'
 }
 
-const getExitCode = ({ check }: CommandOptions, drift: boolean): number => check && drift ? 1 : 0
+const getExitCode = ({ check }: CommandOptions, drift: boolean): number => (check && drift ? 1 : 0)
 
 const runProjectSetup = async (options: CommandOptions): Promise<number> => {
   const result = await setupProject({
@@ -74,7 +74,7 @@ const runEditorSetup = async (options: CommandOptions): Promise<number> => {
 const createGlobalEditorCommand = (
   name: string,
   label: string,
-  setup: () => Promise<{ changed: boolean, settingsPath: string }>
+  setup: () => Promise<{ changed: boolean; settingsPath: string }>
 ): Command => ({
   name,
   options: [],
@@ -82,9 +82,9 @@ const createGlobalEditorCommand = (
     const { changed, settingsPath } = await setup()
 
     writeOutput(
-      changed ?
-        `Configured ${label} commit generation in ${settingsPath}` :
-        `${label} commit generation is already configured in ${settingsPath}`
+      changed
+        ? `Configured ${label} commit generation in ${settingsPath}`
+        : `${label} commit generation is already configured in ${settingsPath}`
     )
 
     return 0

@@ -2,10 +2,7 @@ import { spawnSync } from 'node:child_process'
 
 import type { CreateGitClientOptions, GitClient } from './types.js'
 
-const getFailureMessage = (
-  command: string,
-  stderr: Buffer | string | null | undefined
-): string => {
+const getFailureMessage = (command: string, stderr: Buffer | string | null | undefined): string => {
   const detail = stderr?.toString().trim()
 
   return detail ? `${command} failed: ${detail}` : `${command} failed.`
@@ -15,33 +12,30 @@ const DEFAULT_COMMENT_STRING = '#'
 
 /** Reads the configured prefix of the comment lines that Git adds to messages. */
 export const getCommentString = (cwd: string): string => {
-  const result = spawnSync(
-    'git', ['config', '--get-regexp', String.raw`^core\.comment(char|string)$`], {
-      cwd,
-      encoding: 'utf8'
-    }
-  )
+  const result = spawnSync('git', ['config', '--get-regexp', String.raw`^core\.comment(char|string)$`], {
+    cwd,
+    encoding: 'utf8'
+  })
 
   if (result.error || result.status !== 0) return DEFAULT_COMMENT_STRING
 
   // The two settings are aliases, so the last one wins.
-  const value = result.stdout.trimEnd().split('\n').at(-1)?.replace(/^\S+ ?/u, '')
+  const value = result.stdout
+    .trimEnd()
+    .split('\n')
+    .at(-1)
+    ?.replace(/^\S+ ?/u, '')
 
   return !value || value === 'auto' ? DEFAULT_COMMENT_STRING : value
 }
 
-export const createGitClient = (
-  cwd: string,
-  { silent = false }: CreateGitClientOptions = {}
-): GitClient => ({
+export const createGitClient = (cwd: string, { silent = false }: CreateGitClientOptions = {}): GitClient => ({
   commit: message => {
     const result = spawnSync('git', ['commit', '--cleanup=verbatim', '--file=-'], {
       cwd,
       encoding: 'utf8',
       input: message,
-      stdio: silent ?
-        ['pipe', 'pipe', 'pipe'] :
-        ['pipe', 'inherit', 'inherit']
+      stdio: silent ? ['pipe', 'pipe', 'pipe'] : ['pipe', 'inherit', 'inherit']
     })
 
     if (result.error) throw result.error

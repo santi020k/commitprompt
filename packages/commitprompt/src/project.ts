@@ -1,6 +1,7 @@
 import { chmod, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
-
+import { writeFileAtomically } from './files.js'
+import { getInstalledPackageVersion } from './package-metadata.js'
 import { PACKAGE_NAME } from './project/constants.js'
 import { analyzeHuskyHook, configureHuskyManifest } from './project/husky-hook.js'
 import { analyzeInstructionFiles } from './project/instruction-files.js'
@@ -25,8 +26,6 @@ import type {
   ProjectSetupOptions,
   ProjectSetupResult
 } from './project/types.js'
-import { writeFileAtomically } from './files.js'
-import { getInstalledPackageVersion } from './package-metadata.js'
 
 const COMMIT_SCRIPT = 'commitprompt'
 
@@ -54,9 +53,7 @@ const configureManifest = (
   const actions: ProjectSetupAction[] = []
 
   if (selectedActions.has('dependency')) {
-    const dependencyChanged = setDependency(
-      manifest, PACKAGE_NAME, dependencySpecifier
-    )
+    const dependencyChanged = setDependency(manifest, PACKAGE_NAME, dependencySpecifier)
 
     actions.push({
       changed: dependencyChanged,
@@ -129,21 +126,12 @@ const applyProjectSetup = async (
 ): Promise<void> => {
   if (!shouldWrite) return
 
-  await writeProjectFiles(
-    manifestPath, originalManifestSource, updatedManifestSource, files
-  )
+  await writeProjectFiles(manifestPath, originalManifestSource, updatedManifestSource, files)
 }
 
-const isAppliedChange = (
-  check: boolean,
-  dryRun: boolean,
-  drift: boolean
-): boolean => !check && !dryRun && drift
+const isAppliedChange = (check: boolean, dryRun: boolean, drift: boolean): boolean => !check && !dryRun && drift
 
-const reportCatalogChange = (
-  actions: ProjectSetupAction[],
-  configuration: PnpmCatalogConfiguration
-): void => {
+const reportCatalogChange = (actions: ProjectSetupAction[], configuration: PnpmCatalogConfiguration): void => {
   if (configuration.source === undefined || configuration.path === undefined) return
 
   const dependencyAction = actions.find(action => action.id === 'dependency')
@@ -168,32 +156,30 @@ export const setupProject = async ({
   const originalManifest = parseManifest(originalManifestSource, manifestPath)
   const manifest = structuredClone(originalManifest)
   const packageManager = await detectPackageManager(root, manifest)
-  const version = packageVersion ?? await getInstalledPackageVersion()
+  const version = packageVersion ?? (await getInstalledPackageVersion())
   const selectedActions = getSelectedActions(selectedActionIds)
 
-  const catalogConfiguration = selectedActions.has('dependency') ?
-    await configurePnpmCatalog(root, manifest, packageManager, version) :
-    { specifier: `^${version}` }
+  const catalogConfiguration = selectedActions.has('dependency')
+    ? await configurePnpmCatalog(root, manifest, packageManager, version)
+    : { specifier: `^${version}` }
 
   const manifestConfiguration = configureManifest(
-    manifest, catalogConfiguration.specifier, manifestPath, selectedActions
+    manifest,
+    catalogConfiguration.specifier,
+    manifestPath,
+    selectedActions
   )
 
-  const manifestChanged = manifestConfiguration.hookChanged ||
-    manifestConfiguration.actions.some(action => action.changed)
+  const manifestChanged =
+    manifestConfiguration.hookChanged || manifestConfiguration.actions.some(action => action.changed)
 
   reportCatalogChange(manifestConfiguration.actions, catalogConfiguration)
 
-  const instructionConfiguration =
-    await analyzeInstructionFiles(root, selectedActions)
+  const instructionConfiguration = await analyzeInstructionFiles(root, selectedActions)
 
-  const hookConfiguration = await analyzeQualityHook(
-    root, packageManager, selectedActions
-  )
+  const hookConfiguration = await analyzeQualityHook(root, packageManager, selectedActions)
 
-  const huskyHookConfiguration = await analyzeHuskyHook(
-    root, manifestConfiguration.hookChanged, selectedActions
-  )
+  const huskyHookConfiguration = await analyzeHuskyHook(root, manifestConfiguration.hookChanged, selectedActions)
 
   const actions = [...manifestConfiguration.actions]
   const pendingFiles = [...instructionConfiguration.files]
@@ -211,13 +197,9 @@ export const setupProject = async ({
 
   actions.push(...instructionConfiguration.actions)
 
-  const updatedManifestSource = getUpdatedManifestSource(
-    manifest, originalManifestSource, manifestChanged
-  )
+  const updatedManifestSource = getUpdatedManifestSource(manifest, originalManifestSource, manifestChanged)
 
-  await applyProjectSetup(
-    !check && !dryRun, manifestPath, originalManifestSource, updatedManifestSource, pendingFiles
-  )
+  await applyProjectSetup(!check && !dryRun, manifestPath, originalManifestSource, updatedManifestSource, pendingFiles)
 
   const drift = actions.some(action => action.changed)
 

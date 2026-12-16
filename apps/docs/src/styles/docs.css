@@ -104,10 +104,6 @@
   overflow-wrap: anywhere;
 }
 
-.docs-content .ui-callout .ui-code--inline {
-  background: hsl(var(--canvas) / 0.65);
-}
-
 .usage-grid {
   display: grid;
   margin-block: 1.75rem;
@@ -139,6 +135,10 @@
   padding: 0;
   background: transparent;
   font-weight: 700;
+}
+
+.docs-content .ui-callout .ui-code--inline {
+  background: hsl(var(--canvas) / 0.65);
 }
 
 .api-list dd {

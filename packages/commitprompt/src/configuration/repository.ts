@@ -4,10 +4,7 @@ import { pathToFileURL } from 'node:url'
 import { validateConfig } from '@commitlint/config-validator'
 import type { UserConfig } from '@commitlint/types'
 import type { Loader } from 'cosmiconfig'
-import {
-  cosmiconfig,
-  defaultLoaders
-} from 'cosmiconfig'
+import { cosmiconfig, defaultLoaders } from 'cosmiconfig'
 
 import { unwrapDefault } from './modules.js'
 import { resolveConfiguration } from './resolve-value.js'
@@ -53,9 +50,7 @@ const loadCommonJsTypeScript: Loader = async path => {
   return await imported
 }
 
-export const loadRepositoryConfiguration = async (
-  cwd: string
-): Promise<LoadedRepositoryConfiguration> => {
+export const loadRepositoryConfiguration = async (cwd: string): Promise<LoadedRepositoryConfiguration> => {
   const explorer = cosmiconfig(CONFIGURATION_NAME, {
     loaders: {
       '.cjs': defaultLoaders['.cjs'],

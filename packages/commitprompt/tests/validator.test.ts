@@ -57,7 +57,9 @@ describe('createCommitlintValidator', () => {
     })
     expect(mocks.loadConfiguration).toHaveBeenCalledExactlyOnceWith('/project')
     expect(mocks.lint).toHaveBeenCalledWith(
-      'feat: add validation', { 'type-empty': [2, 'never'] }, expect.objectContaining({
+      'feat: add validation',
+      { 'type-empty': [2, 'never'] },
+      expect.objectContaining({
         parserOpts: {
           headerPattern: /^(.*)$/
         }
@@ -86,9 +88,7 @@ describe('createCommitlintValidator', () => {
       warnings: [{ message: 'subject is long', name: 'subject-max-length' }]
     })
 
-    await expect(
-      createCommitlintValidator('/project').validate('invalid')
-    ).resolves.toEqual({
+    await expect(createCommitlintValidator('/project').validate('invalid')).resolves.toEqual({
       errors: ['type-empty: type may not be empty'],
       valid: false,
       warnings: ['subject-max-length: subject is long']
@@ -114,14 +114,9 @@ describe('createCommitlintValidator', () => {
     await validator.validate('feat: use defaults')
     await expect(validator.getTypes()).resolves.toEqual(DEFAULT_COMMIT_TYPES)
 
-    const ruleNames = Object.keys(
-      mocks.lint.mock.calls[0]?.[1] as Record<string, unknown>
-    )
+    const ruleNames = Object.keys(mocks.lint.mock.calls[0]?.[1] as Record<string, unknown>)
 
-    expect(ruleNames).toEqual(expect.arrayContaining([
-      'subject-empty',
-      'type-enum'
-    ]))
+    expect(ruleNames).toEqual(expect.arrayContaining(['subject-empty', 'type-enum']))
   })
 
   test('retains non-rule settings when supplying built-in rules', async () => {
@@ -141,12 +136,16 @@ describe('createCommitlintValidator', () => {
 
     await createCommitlintValidator('/project').validate('feat: use defaults')
 
-    expect(mocks.lint).toHaveBeenCalledWith('feat: use defaults', conventionalConfig.rules, expect.objectContaining({
-      defaultIgnores: false,
-      helpUrl: 'https://example.com/commit-help',
-      ignores: [ignore],
-      parserOpts: { headerPattern: /^default$/ }
-    }))
+    expect(mocks.lint).toHaveBeenCalledWith(
+      'feat: use defaults',
+      conventionalConfig.rules,
+      expect.objectContaining({
+        defaultIgnores: false,
+        helpUrl: 'https://example.com/commit-help',
+        ignores: [ignore],
+        parserOpts: { headerPattern: /^default$/ }
+      })
+    )
   })
 
   test('derives prompt types from the repository type-enum rule', async () => {
@@ -164,9 +163,7 @@ describe('createCommitlintValidator', () => {
       }
     })
 
-    await expect(
-      createCommitlintValidator('/project').getTypes()
-    ).resolves.toEqual([
+    await expect(createCommitlintValidator('/project').getTypes()).resolves.toEqual([
       { description: 'A bug fix', value: 'fix' },
       { description: 'A repository-defined change', value: 'release' }
     ])
@@ -186,26 +183,12 @@ describe('createCommitlintValidator', () => {
         'type-enum': [
           2,
           'always',
-          [
-            'build',
-            'chore',
-            'ci',
-            'docs',
-            'feat',
-            'fix',
-            'perf',
-            'refactor',
-            'revert',
-            'style',
-            'test'
-          ]
+          ['build', 'chore', 'ci', 'docs', 'feat', 'fix', 'perf', 'refactor', 'revert', 'style', 'test']
         ]
       }
     })
 
-    await expect(
-      createCommitlintValidator('/project').getTypes()
-    ).resolves.toEqual(DEFAULT_COMMIT_TYPES)
+    await expect(createCommitlintValidator('/project').getTypes()).resolves.toEqual(DEFAULT_COMMIT_TYPES)
   })
 
   test('excludes types forbidden by a never rule', async () => {
@@ -245,18 +228,13 @@ describe('createCommitlintValidator', () => {
       }
     })
 
-    await expect(
-      createCommitlintValidator('/project').getScopes()
-    ).resolves.toEqual(['cli', 'docs'])
+    await expect(createCommitlintValidator('/project').getScopes()).resolves.toEqual(['cli', 'docs'])
   })
 
   test.each([
     [0, 'always'],
     [2, 'never']
-  ] as const)('does not suggest scopes for a %s %s rule', async (
-    severity,
-    condition
-  ) => {
+  ] as const)('does not suggest scopes for a %s %s rule', async (severity, condition) => {
     mocks.loadConfiguration.mockResolvedValue({
       defaultIgnores: true,
       extends: [],
@@ -271,9 +249,7 @@ describe('createCommitlintValidator', () => {
       }
     })
 
-    await expect(
-      createCommitlintValidator('/project').getScopes()
-    ).resolves.toEqual([])
+    await expect(createCommitlintValidator('/project').getScopes()).resolves.toEqual([])
   })
 
   describe('repository prompt settings', () => {
@@ -337,9 +313,7 @@ describe('createCommitlintValidator', () => {
     ])('reads scope-empty %j as required: %j', async (rule, expected) => {
       configure({ rules: { 'type-empty': [2, 'never'], ...(rule ? { 'scope-empty': rule } : {}) } })
 
-      await expect(
-        createCommitlintValidator('/project').isScopeRequired()
-      ).resolves.toBe(expected)
+      await expect(createCommitlintValidator('/project').isScopeRequired()).resolves.toBe(expected)
     })
   })
 })

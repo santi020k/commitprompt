@@ -28,9 +28,8 @@ const readStandardInput = async (): Promise<string> => {
 
 const isFileInput = (inputPath: string | undefined): inputPath is string => inputPath !== undefined && inputPath !== '-'
 
-const readInput = async (inputPath: string | undefined): Promise<string> => isFileInput(inputPath) ?
-  await readFile(inputPath, 'utf8') :
-  await readStandardInput()
+const readInput = async (inputPath: string | undefined): Promise<string> =>
+  isFileInput(inputPath) ? await readFile(inputPath, 'utf8') : await readStandardInput()
 
 const createAutomationCommand = (
   name: AutomationCommand,
@@ -42,9 +41,7 @@ const createAutomationCommand = (
   run: async ({ confirm, cwd, inputPath, json }: CommandOptions) => {
     // Reject before reading stdin so an unconfirmed commit never waits for input.
     if (name === 'commit' && !confirm) {
-      throw new Error(
-        'Non-interactive commits require --yes to confirm the Git operation.'
-      )
+      throw new Error('Non-interactive commits require --yes to confirm the Git operation.')
     }
 
     return await runAutomation({
@@ -63,22 +60,10 @@ const createAutomationCommand = (
 })
 
 export const automationCommands: readonly Command[] = [
-  createAutomationCommand(
-    'instructions', 'Print commit-generation instructions for this repository', ['json', 'cwd']
-  ),
-  createAutomationCommand(
-    'scopes', 'List the configured commit scopes', ['json', 'cwd']
-  ),
-  createAutomationCommand(
-    'types', 'List the allowed commit types', ['json', 'cwd']
-  ),
-  createAutomationCommand(
-    'format', 'Format structured JSON as a commit message', ['json', 'input']
-  ),
-  createAutomationCommand(
-    'validate', 'Validate a complete commit message', ['json', 'input', 'cwd']
-  ),
-  createAutomationCommand(
-    'commit', 'Format, validate, and commit staged changes', ['yes', 'json', 'input', 'cwd']
-  )
+  createAutomationCommand('instructions', 'Print commit-generation instructions for this repository', ['json', 'cwd']),
+  createAutomationCommand('scopes', 'List the configured commit scopes', ['json', 'cwd']),
+  createAutomationCommand('types', 'List the allowed commit types', ['json', 'cwd']),
+  createAutomationCommand('format', 'Format structured JSON as a commit message', ['json', 'input']),
+  createAutomationCommand('validate', 'Validate a complete commit message', ['json', 'input', 'cwd']),
+  createAutomationCommand('commit', 'Format, validate, and commit staged changes', ['yes', 'json', 'input', 'cwd'])
 ]

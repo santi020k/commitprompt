@@ -9,9 +9,7 @@ import { parseManifest } from './manifest.js'
  * Outside a repository only the directory itself is returned, so setup never
  * adopts an unrelated parent project.
  */
-const getCandidateDirectories = async (
-  startDirectory: string
-): Promise<string[]> => {
+const getCandidateDirectories = async (startDirectory: string): Promise<string[]> => {
   const candidates: string[] = []
   let directory = startDirectory
 
@@ -28,10 +26,7 @@ const getCandidateDirectories = async (
   }
 }
 
-const isWorkspaceRoot = async (
-  directory: string,
-  manifestSource: string
-): Promise<boolean> => {
+const isWorkspaceRoot = async (directory: string, manifestSource: string): Promise<boolean> => {
   if (await fileExists(join(directory, 'pnpm-workspace.yaml'))) return true
 
   const manifest = parseManifest(manifestSource, join(directory, 'package.json'))
@@ -58,9 +53,7 @@ export const findProjectRoot = async (cwd: string): Promise<string> => {
   }
 
   if (nearestPackage === undefined) {
-    throw new Error(
-      `No package.json found in ${startDirectory} or its parent directories within the Git repository.`
-    )
+    throw new Error(`No package.json found in ${startDirectory} or its parent directories within the Git repository.`)
   }
 
   return nearestPackage

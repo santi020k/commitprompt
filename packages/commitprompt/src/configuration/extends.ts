@@ -15,12 +15,7 @@ export const normalizeExtendedConfigurationName = (name: string): string => {
     return `${name}/commitlint-config`
   }
 
-  if (
-    name.startsWith('.') ||
-    isAbsolute(name) ||
-    name.startsWith('@') ||
-    name.startsWith('commitlint-config-')
-  ) {
+  if (name.startsWith('.') || isAbsolute(name) || name.startsWith('@') || name.startsWith('commitlint-config-')) {
     return name
   }
 
@@ -36,11 +31,7 @@ export const mergeRecords = (
   for (const [key, value] of Object.entries(override)) {
     const existing = merged[key]
 
-    if (
-      key === 'plugins' &&
-      isUnknownArray(existing) &&
-      isUnknownArray(value)
-    ) {
+    if (key === 'plugins' && isUnknownArray(existing) && isUnknownArray(value)) {
       merged[key] = [...existing, ...value]
     } else if (isRecord(existing) && isRecord(value)) {
       merged[key] = mergeRecords(existing, value)
@@ -52,11 +43,7 @@ export const mergeRecords = (
   return merged
 }
 
-const mergeConfigurations = (
-  base: UserConfig,
-  override: UserConfig,
-  source: string
-): UserConfig => {
+const mergeConfigurations = (base: UserConfig, override: UserConfig, source: string): UserConfig => {
   const merged = mergeRecords(base, override)
 
   validateConfig(source, merged)
@@ -64,9 +51,7 @@ const mergeConfigurations = (
   return merged
 }
 
-export const normalizeExtends = (
-  value: UserConfig['extends']
-): string[] => {
+export const normalizeExtends = (value: UserConfig['extends']): string[] => {
   if (Array.isArray(value)) return value
 
   return typeof value === 'string' ? [value] : []
@@ -88,9 +73,7 @@ export const resolveConfigurationExtends = async (
       throw new Error(`Circular Commitlint configuration extends: ${name}`)
     }
 
-    const value = await resolveConfiguration(
-      await importModule(normalized, cwd)
-    )
+    const value = await resolveConfiguration(await importModule(normalized, cwd))
 
     validateConfig(resolved, value)
 
@@ -98,12 +81,13 @@ export const resolveConfigurationExtends = async (
 
     nextAncestors.add(resolved)
 
-    const parserPreset = await loadConfiguredParserPreset(
-      value.parserPreset, dirname(resolved)
-    )
+    const parserPreset = await loadConfiguredParserPreset(value.parserPreset, dirname(resolved))
 
     const extended = await resolveConfigurationExtends(
-      applyParserPreset(value, parserPreset), dirname(resolved), pluginDirectories, nextAncestors
+      applyParserPreset(value, parserPreset),
+      dirname(resolved),
+      pluginDirectories,
+      nextAncestors
     )
 
     merged = mergeConfigurations(merged, extended, resolved)

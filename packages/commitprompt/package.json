@@ -1,20 +1,40 @@
 {
   "name": "@santi020k/commitprompt",
   "version": "2.0.0",
-  "publishConfig": {
-    "access": "public",
-    "provenance": true
-  },
   "description": "A focused, package-manager-neutral prompt for Conventional Commits.",
-  "type": "module",
+  "keywords": [
+    "commit",
+    "commitlint",
+    "conventional-commits",
+    "git",
+    "prompt"
+  ],
+  "homepage": "https://commitprompt.santi020k.com",
+  "bugs": {
+    "url": "https://github.com/santi020k/commitprompt/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/santi020k/commitprompt.git",
+    "directory": "packages/commitprompt"
+  },
+  "license": "MIT",
+  "author": {
+    "name": "Santiago Molina",
+    "url": "https://santi020k.com"
+  },
   "sideEffects": false,
-  "main": "./dist/src/index.js",
-  "types": "./dist/src/index.d.ts",
+  "type": "module",
   "exports": {
     ".": {
       "types": "./dist/src/index.d.ts",
       "default": "./dist/src/index.js"
     }
+  },
+  "main": "./dist/src/index.js",
+  "types": "./dist/src/index.d.ts",
+  "bin": {
+    "commitprompt": "./dist/bin/commitprompt.js"
   },
   "files": [
     "dist/**/*.js",
@@ -26,24 +46,19 @@
     "AI.md",
     "LICENSE"
   ],
-  "bin": {
-    "commitprompt": "./dist/bin/commitprompt.js"
-  },
   "scripts": {
     "build": "node scripts/clean.mjs dist && tsc --project tsconfig.json && node scripts/bundle-runtime.mjs",
+    "check:exports": "publint",
+    "clean": "node scripts/clean.mjs dist coverage",
     "dev": "tsc --project tsconfig.json --watch",
-    "typecheck": "tsc --noEmit && tsc --project tests/tsconfig.json",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
     "test:watch": "vitest",
-    "lint": "eslint src tests bin scripts --cache --no-warn-ignored --max-warnings=0",
-    "lint:fix": "eslint src tests bin scripts --cache --fix --no-warn-ignored --max-warnings=0",
-    "check:exports": "publint",
-    "clean": "node scripts/clean.mjs dist coverage"
+    "typecheck": "tsc --noEmit && tsc --project tests/tsconfig.json"
   },
   "dependencies": {
-    "@commitlint/config-validator": "catalog:",
     "@commitlint/config-conventional": "catalog:",
+    "@commitlint/config-validator": "catalog:",
     "@commitlint/execute-rule": "catalog:",
     "@commitlint/types": "catalog:",
     "cosmiconfig": "catalog:",
@@ -55,7 +70,6 @@
     "@types/node": "catalog:",
     "@vitest/coverage-v8": "catalog:",
     "esbuild": "catalog:",
-    "eslint": "catalog:",
     "publint": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:"
@@ -63,25 +77,8 @@
   "engines": {
     "node": ">=22.18.0"
   },
-  "repository": {
-    "type": "git",
-    "url": "https://github.com/santi020k/commitprompt.git",
-    "directory": "packages/commitprompt"
-  },
-  "homepage": "https://commitprompt.santi020k.com",
-  "bugs": {
-    "url": "https://github.com/santi020k/commitprompt/issues"
-  },
-  "keywords": [
-    "commit",
-    "commitlint",
-    "conventional-commits",
-    "git",
-    "prompt"
-  ],
-  "author": {
-    "name": "Santiago Molina",
-    "url": "https://santi020k.com"
-  },
-  "license": "MIT"
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  }
 }

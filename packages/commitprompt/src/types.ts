@@ -8,8 +8,7 @@ export interface CommitAnswers {
 }
 
 /** Commit fields accepted from callers. Only the type and subject are required. */
-export type CommitMessageInput =
-  Partial<CommitAnswers> & Pick<CommitAnswers, 'subject' | 'type'>
+export type CommitMessageInput = Partial<CommitAnswers> & Pick<CommitAnswers, 'subject' | 'type'>
 
 export interface CommitType {
   description: string
@@ -57,13 +56,7 @@ export interface RunCommitFlowOptions {
   validator: MessageValidator
 }
 
-export type AutomationCommand =
-  | 'commit' |
-  'format' |
-  'instructions' |
-  'scopes' |
-  'types' |
-  'validate'
+export type AutomationCommand = 'commit' | 'format' | 'instructions' | 'scopes' | 'types' | 'validate'
 
 export interface RunAutomationOptions {
   command: AutomationCommand

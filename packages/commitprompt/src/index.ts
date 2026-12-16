@@ -4,7 +4,6 @@ export { DEFAULT_COMMIT_TYPES } from './constants.js'
 export { COMMIT_MESSAGE_INSTRUCTIONS } from './editor.js'
 export { createGitClient } from './git.js'
 export { formatCommitMessage } from './message.js'
-export { setupProject } from './project.js'
 export type {
   PackageManager,
   ProjectSetupAction,
@@ -12,6 +11,7 @@ export type {
   ProjectSetupOptions,
   ProjectSetupResult
 } from './project/types.js'
+export { setupProject } from './project.js'
 export type {
   AutomationCommand,
   CommitAnswers,

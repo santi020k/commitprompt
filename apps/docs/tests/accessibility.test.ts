@@ -11,9 +11,7 @@ const themes = ['dark', 'light'] as const
 
 for (const theme of themes) {
   for (const pageUnderTest of pages) {
-    test(`${pageUnderTest.name} has no ${theme} theme accessibility violations`, async ({
-      page
-    }) => {
+    test(`${pageUnderTest.name} has no ${theme} theme accessibility violations`, async ({ page }) => {
       await page.emulateMedia({ colorScheme: theme })
 
       await page.goto(pageUnderTest.path)
@@ -21,14 +19,7 @@ for (const theme of themes) {
       await expect(page.locator('html')).toHaveAttribute('data-theme', theme)
 
       const results = await new AxeBuilder({ page })
-        .withTags([
-          'best-practice',
-          'wcag2a',
-          'wcag2aa',
-          'wcag21a',
-          'wcag21aa',
-          'wcag22aa'
-        ])
+        .withTags(['best-practice', 'wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
         .analyze()
 
       expect(results.violations).toEqual([])

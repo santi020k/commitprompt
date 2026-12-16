@@ -9,11 +9,7 @@ import {
   PROJECT_INSTRUCTION_SECTION
 } from '../instructions.js'
 
-import type {
-  PendingFile,
-  ProjectSetupAction,
-  ProjectSetupActionId
-} from './types.js'
+import type { PendingFile, ProjectSetupAction, ProjectSetupActionId } from './types.js'
 
 export const analyzeInstructionFiles = async (
   cwd: string,
@@ -51,11 +47,9 @@ export const analyzeInstructionFiles = async (
 
     const original = await readOptionalFile(target.path)
 
-    const updated = target.skill ?
-      AGENT_SKILL_TEMPLATE :
-      replaceGuardedSection(
-        original, PROJECT_INSTRUCTION_SECTION, INSTRUCTION_START_MARKER, INSTRUCTION_END_MARKER
-      )
+    const updated = target.skill
+      ? AGENT_SKILL_TEMPLATE
+      : replaceGuardedSection(original, PROJECT_INSTRUCTION_SECTION, INSTRUCTION_START_MARKER, INSTRUCTION_END_MARKER)
 
     const changed = updated !== original
 

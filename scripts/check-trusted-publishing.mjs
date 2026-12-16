@@ -20,7 +20,7 @@ export const checkTrustedPublishing = async ({ packageName, environment, request
 
   const identity = await request(identityUrl.href, {
     headers: { Accept: 'application/json', Authorization: `Bearer ${requestToken}` },
-    signal: AbortSignal.timeout(30_000),
+    signal: AbortSignal.timeout(30_000)
   })
 
   if (!identity.ok) throw new Error(`GitHub refused to issue an OIDC token (HTTP ${identity.status}).`)
@@ -34,13 +34,13 @@ export const checkTrustedPublishing = async ({ packageName, environment, request
   const exchange = await request(`${registry}/-/npm/v1/oidc/token/exchange/package/${escapedName}`, {
     method: 'POST',
     headers: { Accept: 'application/json', Authorization: `Bearer ${value}` },
-    signal: AbortSignal.timeout(30_000),
+    signal: AbortSignal.timeout(30_000)
   })
 
   if (!exchange.ok) {
     throw new Error(
       `npm rejected the trusted publisher for ${packageName} (HTTP ${exchange.status}). ` +
-      'Check the repository, release.yml workflow, and release environment in the npm package settings.'
+        'Check the repository, release.yml workflow, and release environment in the npm package settings.'
     )
   }
 

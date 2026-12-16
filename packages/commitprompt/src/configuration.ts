@@ -1,34 +1,20 @@
 import { dirname } from 'node:path'
 
 import executeRule from '@commitlint/execute-rule'
-import type {
-  ParserPreset,
-  QualifiedConfig,
-  QualifiedRules,
-  UserConfig
-} from '@commitlint/types'
+import type { ParserPreset, QualifiedConfig, QualifiedRules, UserConfig } from '@commitlint/types'
 
 import { normalizeExtends, resolveConfigurationExtends } from './configuration/extends.js'
 import { resolveModule } from './configuration/modules.js'
-import {
-  applyParserPreset,
-  loadConfiguredParserPreset,
-  loadParserOptions
-} from './configuration/parser-preset.js'
+import { applyParserPreset, loadConfiguredParserPreset, loadParserOptions } from './configuration/parser-preset.js'
 import { loadPlugins } from './configuration/plugins.js'
 import { loadRepositoryConfiguration } from './configuration/repository.js'
 
 const DEFAULT_FORMATTER = '@commitlint/format'
 
-const DEFAULT_HELP_URL =
-  'https://github.com/conventional-changelog/commitlint/#what-is-commitlint'
+const DEFAULT_HELP_URL = 'https://github.com/conventional-changelog/commitlint/#what-is-commitlint'
 
-const executeRules = async (
-  configured: UserConfig['rules']
-): Promise<QualifiedRules> => {
-  const executed = await Promise.all(
-    Object.entries(configured ?? {}).map(entry => executeRule(entry))
-  )
+const executeRules = async (configured: UserConfig['rules']): Promise<QualifiedRules> => {
+  const executed = await Promise.all(Object.entries(configured ?? {}).map(entry => executeRule(entry)))
 
   const rules: QualifiedRules = {}
 
@@ -48,37 +34,32 @@ export const loadBundledParserPreset = async (
   packageName: string,
   parserPreset: UserConfig['parserPreset']
 ): Promise<ParserPreset | undefined> => {
-  const packageEntry = resolveModule(
-    packageName, import.meta.dirname
-  )
+  const packageEntry = resolveModule(packageName, import.meta.dirname)
 
-  return await loadParserOptions(
-    await loadConfiguredParserPreset(parserPreset, dirname(packageEntry))
-  )
+  return await loadParserOptions(await loadConfiguredParserPreset(parserPreset, dirname(packageEntry)))
 }
 
-export const loadCommitlintConfiguration = async (
-  cwd: string
-): Promise<QualifiedConfig> => {
+export const loadCommitlintConfiguration = async (cwd: string): Promise<QualifiedConfig> => {
   const loaded = await loadRepositoryConfiguration(cwd)
 
-  const baseDirectory = loaded.filepath === undefined ?
-    cwd :
-    dirname(loaded.filepath)
+  const baseDirectory = loaded.filepath === undefined ? cwd : dirname(loaded.filepath)
 
-  const parserPreset = await loadConfiguredParserPreset(
-    loaded.config.parserPreset, baseDirectory
-  )
+  const parserPreset = await loadConfiguredParserPreset(loaded.config.parserPreset, baseDirectory)
 
   const pluginDirectories = new Map<string, string>()
 
   const extended = await resolveConfigurationExtends(
-    applyParserPreset({
-      extends: [],
-      plugins: [],
-      rules: {},
-      ...loaded.config
-    }, parserPreset), baseDirectory, pluginDirectories
+    applyParserPreset(
+      {
+        extends: [],
+        plugins: [],
+        rules: {},
+        ...loaded.config
+      },
+      parserPreset
+    ),
+    baseDirectory,
+    pluginDirectories
   )
 
   return {
@@ -88,9 +69,7 @@ export const loadCommitlintConfiguration = async (
     helpUrl: extended.helpUrl ?? DEFAULT_HELP_URL,
     ignores: extended.ignores,
     parserPreset: await loadParserOptions(extended.parserPreset),
-    plugins: await loadPlugins(
-      extended.plugins, baseDirectory, pluginDirectories
-    ),
+    plugins: await loadPlugins(extended.plugins, baseDirectory, pluginDirectories),
     prompt: extended.prompt ?? {},
     rules: await executeRules(extended.rules)
   }

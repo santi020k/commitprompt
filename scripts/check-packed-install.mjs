@@ -1,25 +1,11 @@
-import {
-  execFileSync,
-  spawn,
-  spawnSync
-} from 'node:child_process'
-import {
-  existsSync,
-  mkdirSync,
-  mkdtempSync,
-  readFileSync,
-  unlinkSync,
-  writeFileSync
-} from 'node:fs'
+import { execFileSync, spawn, spawnSync } from 'node:child_process'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { delimiter, isAbsolute, join, resolve } from 'node:path'
 import process from 'node:process'
 
-import {
-  getBinaryInvocation,
-  getPnpmInvocation
-} from './binary-invocation.mjs'
+import { getBinaryInvocation, getPnpmInvocation } from './binary-invocation.mjs'
 
 const repositoryRoot = resolve(import.meta.dirname, '..')
 const packageDirectory = join(repositoryRoot, 'packages/commitprompt')
@@ -34,23 +20,20 @@ const consumerEnvironment = Object.fromEntries(
   Object.entries(process.env).filter(([key]) => !gitLocalEnvironmentNames.has(key))
 )
 
-const executeGitSync = (arguments_, options) => execFileSync('git', arguments_, {
-  ...options,
-  env: consumerEnvironment
-})
+const executeGitSync = (arguments_, options) =>
+  execFileSync('git', arguments_, {
+    ...options,
+    env: consumerEnvironment
+  })
 
 const executeBinarySync = (binary, arguments_, options) => {
   const invocation = getBinaryInvocation(binary, arguments_)
 
-  return execFileSync(
-    invocation.command,
-    invocation.arguments_,
-    {
-      env: consumerEnvironment,
-      ...options,
-      windowsVerbatimArguments: invocation.windowsVerbatimArguments
-    }
-  )
+  return execFileSync(invocation.command, invocation.arguments_, {
+    env: consumerEnvironment,
+    ...options,
+    windowsVerbatimArguments: invocation.windowsVerbatimArguments
+  })
 }
 
 const executePnpmSync = (arguments_, options) => {
@@ -77,29 +60,24 @@ const resolveWindowsCommand = command => {
 }
 
 const cleanPackageManagerEnvironment = Object.fromEntries(
-  Object.entries(consumerEnvironment).filter(
-    ([key]) => !/^npm_(?:config|package)_/iu.test(key)
-  )
+  Object.entries(consumerEnvironment).filter(([key]) => !/^npm_(?:config|package)_/iu.test(key))
 )
 
 const installPackage = packageManager => {
-  const packageInvocation = packageManager.name === 'pnpm' ?
-    getPnpmInvocation(packageManager.args) :
-    {
-      arguments_: packageManager.args,
-      command: packageManager.command
-    }
+  const packageInvocation =
+    packageManager.name === 'pnpm'
+      ? getPnpmInvocation(packageManager.args)
+      : {
+          arguments_: packageManager.args,
+          command: packageManager.command
+        }
 
-  const invocation = getBinaryInvocation(
-    packageInvocation.command, packageInvocation.arguments_
-  )
+  const invocation = getBinaryInvocation(packageInvocation.command, packageInvocation.arguments_)
 
   const install = spawnSync(invocation.command, invocation.arguments_, {
     cwd: packageManager.consumerDirectory,
     encoding: 'utf8',
-    env: packageManager.name === 'pnpm' ?
-      consumerEnvironment :
-      cleanPackageManagerEnvironment,
+    env: packageManager.name === 'pnpm' ? consumerEnvironment : cleanPackageManagerEnvironment,
     windowsVerbatimArguments: invocation.windowsVerbatimArguments
   })
 
@@ -110,55 +88,36 @@ const installPackage = packageManager => {
   if (install.error !== undefined) throw install.error
 
   if (install.status !== 0) {
-    throw new Error(
-      `${packageManager.name} installation exited with ` +
-      `${String(install.status)}.`
-    )
+    throw new Error(`${packageManager.name} installation exited with ${String(install.status)}.`)
   }
 
   if (/\b(?:warn|warning)\b/iu.test(output)) {
-    throw new Error(
-      `${packageManager.name} installation reported a warning:\n${output}`
-    )
+    throw new Error(`${packageManager.name} installation reported a warning:\n${output}`)
   }
 }
 
 const createLocalPackageSpecifier = () => {
-  const packOutput = executePnpmSync(
-    ['pack', '--json', '--pack-destination', temporaryDirectory],
-    {
-      cwd: packageDirectory,
-      encoding: 'utf8'
-    }
-  )
+  const packOutput = executePnpmSync(['pack', '--json', '--pack-destination', temporaryDirectory], {
+    cwd: packageDirectory,
+    encoding: 'utf8'
+  })
 
   const packResult = JSON.parse(packOutput)
 
-  const tarballName = Array.isArray(packResult) ?
-    packResult[0]?.filename :
-    packResult.filename
+  const tarballName = Array.isArray(packResult) ? packResult[0]?.filename : packResult.filename
 
   if (!tarballName) {
     throw new Error('pnpm pack did not return a tarball filename.')
   }
 
-  return isAbsolute(tarballName) ?
-    tarballName :
-    join(temporaryDirectory, tarballName)
+  return isAbsolute(tarballName) ? tarballName : join(temporaryDirectory, tarballName)
 }
 
-const packageSpecifier = process.env.COMMITPROMPT_PACKAGE_SPEC ??
-  createLocalPackageSpecifier()
+const packageSpecifier = process.env.COMMITPROMPT_PACKAGE_SPEC ?? createLocalPackageSpecifier()
 
 const packageManagers = [
   {
-    args: [
-      'install',
-      '--ignore-scripts',
-      '--no-audit',
-      '--no-fund',
-      packageSpecifier
-    ],
+    args: ['install', '--ignore-scripts', '--no-audit', '--no-fund', packageSpecifier],
     command: resolveWindowsCommand('npm'),
     name: 'npm'
   },
@@ -184,55 +143,47 @@ const verifyInstalledCommands = (binary, consumerDirectory, name) => {
     type: 'feat'
   })
 
-  const formatted = JSON.parse(executeBinarySync(
-    binary,
-    ['format', '--json'],
-    {
+  const formatted = JSON.parse(
+    executeBinarySync(binary, ['format', '--json'], {
       cwd: consumerDirectory,
       encoding: 'utf8',
       input: structuredInput
-    }
-  ))
+    })
+  )
 
   if (formatted.message !== 'feat(cli): verify automation') {
     throw new Error(`${name} returned unexpected structured output.`)
   }
 
-  const instructions = JSON.parse(executeBinarySync(
-    binary,
-    ['instructions', '--json'],
-    {
+  const instructions = JSON.parse(
+    executeBinarySync(binary, ['instructions', '--json'], {
       cwd: consumerDirectory,
       encoding: 'utf8'
-    }
-  ))
+    })
+  )
 
   if (!instructions.instructions.includes('Use Conventional Commits')) {
     throw new Error(`${name} returned unexpected generation instructions.`)
   }
 
-  const validation = JSON.parse(executeBinarySync(
-    binary,
-    ['validate', '--json'],
-    {
+  const validation = JSON.parse(
+    executeBinarySync(binary, ['validate', '--json'], {
       cwd: consumerDirectory,
       encoding: 'utf8',
       input: 'feat: verify installed validation'
-    }
-  ))
+    })
+  )
 
   if (validation.valid !== true) {
     throw new Error(`${name} rejected a valid installed message.`)
   }
 
-  const projectPreview = JSON.parse(executeBinarySync(
-    binary,
-    ['setup', 'project', '--dry-run', '--json'],
-    {
+  const projectPreview = JSON.parse(
+    executeBinarySync(binary, ['setup', 'project', '--dry-run', '--json'], {
       cwd: consumerDirectory,
       encoding: 'utf8'
-    }
-  ))
+    })
+  )
 
   if (projectPreview.drift !== true || projectPreview.changed !== false) {
     throw new Error(`${name} returned an unexpected project setup preview.`)
@@ -245,22 +196,15 @@ const verifyInstalledMetadata = (metadata, name) => {
   }
 
   if (metadata.dependencies?.['@commitlint/load'] !== undefined) {
-    throw new Error(
-      `${name} installed the TypeScript-dependent Commitlint loader.`
-    )
+    throw new Error(`${name} installed the TypeScript-dependent Commitlint loader.`)
   }
 
   if (metadata.dependencies?.['@commitlint/lint'] !== undefined) {
     throw new Error(`${name} installed the unbundled Commitlint lint engine.`)
   }
 
-  if (
-    metadata.dependencies?.typescript !== undefined ||
-    metadata.optionalDependencies?.typescript !== undefined
-  ) {
-    throw new Error(
-      `${name} installed TypeScript in the runtime dependency surface.`
-    )
+  if (metadata.dependencies?.typescript !== undefined || metadata.optionalDependencies?.typescript !== undefined) {
+    throw new Error(`${name} installed TypeScript in the runtime dependency surface.`)
   }
 }
 
@@ -271,7 +215,7 @@ const verifyCommitlintAlignment = (metadata, thirdPartyLicenses, name) => {
   if (engine === undefined || preset !== engine) {
     throw new Error(
       `${name} installed Commitlint preset ${String(preset)} with bundled ` +
-      `engine ${String(engine)}; both must use the same exact version.`
+        `engine ${String(engine)}; both must use the same exact version.`
     )
   }
 }
@@ -289,65 +233,49 @@ const verifyNoStaleArtifacts = (installedPackageDirectory, name) => {
   }
 }
 
-const verifyNativeTypeScriptConfiguration = (
-  binary,
-  consumerDirectory,
-  name
-) => {
-  for (const dependencyPath of [
-    'node_modules/typescript',
-    'node_modules/@types/node'
-  ]) {
+const verifyNativeTypeScriptConfiguration = (binary, consumerDirectory, name) => {
+  for (const dependencyPath of ['node_modules/typescript', 'node_modules/@types/node']) {
     if (existsSync(join(consumerDirectory, dependencyPath))) {
-      throw new Error(
-        `${name} installed unexpected runtime tooling at ${dependencyPath}.`
-      )
+      throw new Error(`${name} installed unexpected runtime tooling at ${dependencyPath}.`)
     }
   }
 
-  const configurationPath = join(
-    consumerDirectory, 'commitlint.config.ts'
-  )
+  const configurationPath = join(consumerDirectory, 'commitlint.config.ts')
 
-  writeFileSync(configurationPath, `const types: string[] = ['fix', 'release']
+  writeFileSync(
+    configurationPath,
+    `const types: string[] = ['fix', 'release']
 
 export default {
   rules: {
     'type-enum': [2, 'always', types]
   }
 }
-`)
+`
+  )
 
   try {
-    const configuredTypes = JSON.parse(executeBinarySync(
-      binary,
-      ['types', '--json'],
-      {
+    const configuredTypes = JSON.parse(
+      executeBinarySync(binary, ['types', '--json'], {
         cwd: consumerDirectory,
         encoding: 'utf8'
-      }
-    ))
+      })
+    )
 
     if (configuredTypes.types.map(type => type.value).join(',') !== 'fix,release') {
-      throw new Error(
-        `${name} did not load its native TypeScript Commitlint configuration.`
-      )
+      throw new Error(`${name} did not load its native TypeScript Commitlint configuration.`)
     }
 
-    const validation = JSON.parse(executeBinarySync(
-      binary,
-      ['validate', '--json'],
-      {
+    const validation = JSON.parse(
+      executeBinarySync(binary, ['validate', '--json'], {
         cwd: consumerDirectory,
         encoding: 'utf8',
         input: 'release: verify native TypeScript configuration'
-      }
-    ))
+      })
+    )
 
     if (validation.valid !== true) {
-      throw new Error(
-        `${name} did not enforce its native TypeScript configuration.`
-      )
+      throw new Error(`${name} did not enforce its native TypeScript configuration.`)
     }
   } finally {
     unlinkSync(configurationPath)
@@ -355,49 +283,29 @@ export default {
 }
 
 const verifyConsumer = (consumerDirectory, name) => {
-  const installedPackageDirectory = join(
-    consumerDirectory,
-    'node_modules/@santi020k/commitprompt'
-  )
+  const installedPackageDirectory = join(consumerDirectory, 'node_modules/@santi020k/commitprompt')
 
-  const installedMetadata = JSON.parse(readFileSync(
-    join(installedPackageDirectory, 'package.json'),
-    'utf8'
-  ))
+  const installedMetadata = JSON.parse(readFileSync(join(installedPackageDirectory, 'package.json'), 'utf8'))
 
   verifyInstalledMetadata(installedMetadata, name)
 
   verifyNoStaleArtifacts(installedPackageDirectory, name)
 
-  const thirdPartyLicenses = readFileSync(
-    join(installedPackageDirectory, 'dist/THIRD_PARTY_LICENSES.txt'),
-    'utf8'
-  )
+  const thirdPartyLicenses = readFileSync(join(installedPackageDirectory, 'dist/THIRD_PARTY_LICENSES.txt'), 'utf8')
 
   for (const bundledDependency of ['@commitlint/lint@', 'es-toolkit@']) {
     if (!thirdPartyLicenses.includes(bundledDependency)) {
-      throw new Error(
-        `${name} omitted the ${bundledDependency} bundled license notice.`
-      )
+      throw new Error(`${name} omitted the ${bundledDependency} bundled license notice.`)
     }
   }
 
   verifyCommitlintAlignment(installedMetadata, thirdPartyLicenses, name)
 
-  readFileSync(
-    join(installedPackageDirectory, 'dist/src/index.js.map'),
-    'utf8'
-  )
+  readFileSync(join(installedPackageDirectory, 'dist/src/index.js.map'), 'utf8')
 
-  readFileSync(
-    join(installedPackageDirectory, 'dist/src/index.d.ts.map'),
-    'utf8'
-  )
+  readFileSync(join(installedPackageDirectory, 'dist/src/index.d.ts.map'), 'utf8')
 
-  const agentGuide = readFileSync(
-    join(installedPackageDirectory, 'AI.md'),
-    'utf8'
-  )
+  const agentGuide = readFileSync(join(installedPackageDirectory, 'AI.md'), 'utf8')
 
   if (!agentGuide.includes('commitprompt types --json')) {
     throw new Error(`${name} did not install the AI agent guide.`)
@@ -523,7 +431,7 @@ const interactions = [
   { answer: 'y\n', prompt: 'Create this commit? [y/N] ' }
 ]
 
-await new Promise((resolve, reject) => {
+await new Promise((complete, reject) => {
   const invocation = getBinaryInvocation(integrationBinary, [])
 
   const child = spawn(invocation.command, invocation.arguments_, {
@@ -573,14 +481,11 @@ await new Promise((resolve, reject) => {
       return
     }
 
-    resolve()
+    complete()
   })
 })
 
-const subject = executeGitSync(
-  ['log', '-1', '--pretty=%s'],
-  { cwd: integrationConsumer, encoding: 'utf8' }
-).trim()
+const subject = executeGitSync(['log', '-1', '--pretty=%s'], { cwd: integrationConsumer, encoding: 'utf8' }).trim()
 
 if (subject !== 'feat: verify installed cli') {
   throw new Error(`Installed CLI created an unexpected commit: ${subject}`)
@@ -599,34 +504,25 @@ const automationInput = JSON.stringify({
   type: 'test'
 })
 
-const automationOutput = executeBinarySync(
-  integrationBinary,
-  ['commit', '--yes', '--json'],
-  {
-    cwd: integrationConsumer,
-    encoding: 'utf8',
-    input: automationInput
-  }
-)
+const automationOutput = executeBinarySync(integrationBinary, ['commit', '--yes', '--json'], {
+  cwd: integrationConsumer,
+  encoding: 'utf8',
+  input: automationInput
+})
 
 const automationResult = JSON.parse(automationOutput)
 
-if (
-  automationResult.committed !== true
-  || automationResult.message !== 'test(cli): verify non-interactive commit'
-) {
+if (automationResult.committed !== true || automationResult.message !== 'test(cli): verify non-interactive commit') {
   throw new Error('Installed CLI returned an unexpected automation result.')
 }
 
-const automationSubject = executeGitSync(
-  ['log', '-1', '--pretty=%s'],
-  { cwd: integrationConsumer, encoding: 'utf8' }
-).trim()
+const automationSubject = executeGitSync(['log', '-1', '--pretty=%s'], {
+  cwd: integrationConsumer,
+  encoding: 'utf8'
+}).trim()
 
 if (automationSubject !== 'test(cli): verify non-interactive commit') {
-  throw new Error(
-    `Installed CLI created an unexpected automated commit: ${automationSubject}`
-  )
+  throw new Error(`Installed CLI created an unexpected automated commit: ${automationSubject}`)
 }
 
 writeFileSync(
@@ -643,19 +539,15 @@ writeFileSync(
   ].join('\n')
 )
 
-const conventionalTypes = JSON.parse(executeBinarySync(
-  integrationBinary,
-  ['types', '--json'],
-  {
+const conventionalTypes = JSON.parse(
+  executeBinarySync(integrationBinary, ['types', '--json'], {
     cwd: integrationConsumer,
     encoding: 'utf8'
-  }
-))
+  })
+)
 
 if (conventionalTypes.types[0]?.value !== 'feat') {
-  throw new Error(
-    'Installed CLI did not preserve the curated conventional type order.'
-  )
+  throw new Error('Installed CLI did not preserve the curated conventional type order.')
 }
 
 writeFileSync(
@@ -692,14 +584,12 @@ executeBinarySync(
   }
 )
 
-const configuredScopes = JSON.parse(executeBinarySync(
-  integrationBinary,
-  ['scopes', '--json'],
-  {
+const configuredScopes = JSON.parse(
+  executeBinarySync(integrationBinary, ['scopes', '--json'], {
     cwd: integrationConsumer,
     encoding: 'utf8'
-  }
-))
+  })
+)
 
 if (configuredScopes.scopes.join(',') !== 'cli,docs') {
   throw new Error('Installed CLI returned unexpected repository scopes.')
@@ -733,53 +623,45 @@ writeFileSync(
 `
 )
 
-const editorSetup = JSON.parse(executeBinarySync(
-  integrationBinary,
-  ['setup', 'editors', '--json'],
-  {
+const editorSetup = JSON.parse(
+  executeBinarySync(integrationBinary, ['setup', 'editors', '--json'], {
     cwd: integrationConsumer,
     encoding: 'utf8'
-  }
-))
+  })
+)
 
 if (editorSetup.changed !== true || editorSetup.drift !== true) {
   throw new Error('Installed CLI did not configure workspace editors.')
 }
 
-const editorCheck = JSON.parse(executeBinarySync(
-  integrationBinary,
-  ['setup', 'editors', '--check', '--json'],
-  {
+const editorCheck = JSON.parse(
+  executeBinarySync(integrationBinary, ['setup', 'editors', '--check', '--json'], {
     cwd: integrationConsumer,
     encoding: 'utf8'
-  }
-))
+  })
+)
 
 if (editorCheck.drift !== false) {
   throw new Error('Installed workspace editor setup was not idempotent.')
 }
 
-const projectSetup = JSON.parse(executeBinarySync(
-  integrationBinary,
-  ['setup', 'project', '--json'],
-  {
+const projectSetup = JSON.parse(
+  executeBinarySync(integrationBinary, ['setup', 'project', '--json'], {
     cwd: integrationConsumer,
     encoding: 'utf8'
-  }
-))
+  })
+)
 
 if (projectSetup.changed !== true) {
   throw new Error('Installed CLI did not configure the consumer repository.')
 }
 
-const projectCheck = JSON.parse(executeBinarySync(
-  integrationBinary,
-  ['setup', 'project', '--check', '--json'],
-  {
+const projectCheck = JSON.parse(
+  executeBinarySync(integrationBinary, ['setup', 'project', '--check', '--json'], {
     cwd: integrationConsumer,
     encoding: 'utf8'
-  }
-))
+  })
+)
 
 if (projectCheck.drift !== false) {
   throw new Error('Installed project setup was not idempotent.')
@@ -803,9 +685,7 @@ executeBinarySync(integrationBinary, ['setup', 'project', '--only', 'quality-hoo
   encoding: 'utf8'
 })
 
-const hookConfiguration = parse(readFileSync(
-  join(integrationConsumer, 'quality.yml'), 'utf8'
-))
+const hookConfiguration = parse(readFileSync(join(integrationConsumer, 'quality.yml'), 'utf8'))
 
 const hookSteps = hookConfiguration?.hooks?.['commit-msg']?.steps
 
@@ -813,15 +693,13 @@ if (!Array.isArray(hookSteps)) {
   throw new Error('Generated Quality configuration omitted commit-msg steps.')
 }
 
-const hookStep = hookSteps.find(
-  step => step?.name === 'Validate commit message with Commitprompt'
-)
+const hookStep = hookSteps.find(step => step?.name === 'Validate commit message with Commitprompt')
 
 if (
-  typeof hookStep?.command !== 'string'
-  || !Array.isArray(hookStep.args)
-  || !hookStep.args.every(argument => typeof argument === 'string')
-  || hookStep.pass_hook_args !== true
+  typeof hookStep?.command !== 'string' ||
+  !Array.isArray(hookStep.args) ||
+  !hookStep.args.every(argument => typeof argument === 'string') ||
+  hookStep.pass_hook_args !== true
 ) {
   throw new Error('Generated Quality commit-msg step has an invalid contract.')
 }
@@ -831,29 +709,23 @@ const hookEnvironment = {
   PATH: `${join(integrationConsumer, 'node_modules/.bin')}${process.platform === 'win32' ? ';' : ':'}${process.env.PATH ?? ''}`
 }
 
-executeBinarySync(
-  resolveWindowsCommand(hookStep.command),
-  [...hookStep.args, validMessagePath],
-  {
-    cwd: integrationConsumer,
-    env: hookEnvironment,
-    stdio: 'inherit'
-  }
-)
+executeBinarySync(resolveWindowsCommand(hookStep.command), [...hookStep.args, validMessagePath], {
+  cwd: integrationConsumer,
+  env: hookEnvironment,
+  stdio: 'inherit'
+})
 
-const invalidHookInvocation = getBinaryInvocation(
-  resolveWindowsCommand(hookStep.command),
-  [...hookStep.args, invalidMessagePath]
-)
+const invalidHookInvocation = getBinaryInvocation(resolveWindowsCommand(hookStep.command), [
+  ...hookStep.args,
+  invalidMessagePath
+])
 
-const invalidHook = spawnSync(
-  invalidHookInvocation.command, invalidHookInvocation.arguments_, {
-    cwd: integrationConsumer,
-    encoding: 'utf8',
-    env: hookEnvironment,
-    windowsVerbatimArguments: invalidHookInvocation.windowsVerbatimArguments
-  }
-)
+const invalidHook = spawnSync(invalidHookInvocation.command, invalidHookInvocation.arguments_, {
+  cwd: integrationConsumer,
+  encoding: 'utf8',
+  env: hookEnvironment,
+  windowsVerbatimArguments: invalidHookInvocation.windowsVerbatimArguments
+})
 
 if (invalidHook.error !== undefined) throw invalidHook.error
 
@@ -865,6 +737,4 @@ if (!`${invalidHook.stdout}\n${invalidHook.stderr}`.includes('Commit blocked')) 
   throw new Error('Generated consumer hook omitted blocked-commit diagnostics.')
 }
 
-process.stdout.write(
-  'Packed package installation passed for npm, pnpm, and Yarn.\n'
-)
+process.stdout.write('Packed package installation passed for npm, pnpm, and Yarn.\n')

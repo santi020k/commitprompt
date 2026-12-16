@@ -5,11 +5,7 @@ import { replaceGuardedSection } from '../guarded-section.js'
 
 import type { PackageManifest } from './manifest.js'
 import { setDependency, setScript } from './manifest.js'
-import type {
-  HookConfiguration,
-  ProjectSetupAction,
-  ProjectSetupActionId
-} from './types.js'
+import type { HookConfiguration, ProjectSetupAction, ProjectSetupActionId } from './types.js'
 
 const HUSKY_VERSION = '^9.1.7'
 const HOOK_COMMAND = 'commitprompt validate --input "$1"'
@@ -21,31 +17,24 @@ const ensurePrepareScript = (manifest: PackageManifest): boolean => {
   const existing = manifest.scripts?.prepare
 
   if (existing !== undefined) {
-    const updated = existing.replace(
-      /(^|&&)(\s*)husky install(?=\s*(?:&&|$))/gu, '$1$2husky'
-    )
+    const updated = existing.replace(/(^|&&)(\s*)husky install(?=\s*(?:&&|$))/gu, '$1$2husky')
 
     if (updated !== existing) return setScript(manifest, 'prepare', updated)
 
     if (/(^|&&)\s*husky(?:\s|$)/u.test(existing)) return false
   }
 
-  return setScript(
-    manifest, 'prepare', existing === undefined ? 'husky' : `${existing} && husky`
-  )
+  return setScript(manifest, 'prepare', existing === undefined ? 'husky' : `${existing} && husky`)
 }
 
-const KNOWN_COMMITLINT_INVOCATION =
-  /(?:(?:pnpm\s+exec|npx|yarn)\s+)?commitlint\s+--edit\s+(?:"\$1"|'\$1'|\$1)/gu
+const KNOWN_COMMITLINT_INVOCATION = /(?:(?:pnpm\s+exec|npx|yarn)\s+)?commitlint\s+--edit\s+(?:"\$1"|'\$1'|\$1)/gu
 
 const updateHook = (source: string | undefined): string => {
   // Replace only the obsolete validator command. Using `true` preserves any
   // surrounding `&&`, `if`, or multiline shell structure in an existing hook.
   const withoutKnownValidator = source?.replace(KNOWN_COMMITLINT_INVOCATION, 'true')
 
-  return replaceGuardedSection(
-    withoutKnownValidator, HOOK_SECTION, HOOK_START_MARKER, HOOK_END_MARKER
-  )
+  return replaceGuardedSection(withoutKnownValidator, HOOK_SECTION, HOOK_START_MARKER, HOOK_END_MARKER)
 }
 
 export const configureHuskyManifest = (manifest: PackageManifest): boolean => {

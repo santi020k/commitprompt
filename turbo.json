@@ -2,7 +2,7 @@
   "$schema": "https://turbo.build/schema.json",
   "agentGuidance": false,
   "globalEnv": ["QUALITY_TASK_RUNTIME"],
-  "globalDependencies": ["tsconfig.base.json", "tsconfig.eslint.json", "eslint.config.js", ".cspell.json"],
+  "globalDependencies": ["tsconfig.base.json", ".cspell.json"],
   "tasks": {
     "commitprompt-docs#build": {
       "dependsOn": ["^build"],
@@ -53,10 +53,6 @@
       "dependsOn": ["^build"],
       "outputLogs": "errors-only"
     },
-    "lint:fix": {
-      "dependsOn": ["^build"],
-      "outputLogs": "errors-only"
-    },
     "check:exports": {
       "dependsOn": ["build"],
       "outputLogs": "errors-only"
@@ -65,7 +61,7 @@
       "cache": false
     },
     "//#lint:repo": {
-      "dependsOn": ["^build"],
+      "cache": false,
       "outputLogs": "errors-only"
     },
     "//#lint:spell": {
