@@ -142,6 +142,19 @@ const PARSER_OPTIONS = Object.fromEntries(
   ])
 )
 
+const tokenize = (values: string[]) => parseArgs({
+  allowPositionals: true,
+  args: values,
+  options: PARSER_OPTIONS,
+  strict: false,
+  tokens: true
+}).tokens
+
+/** Finds a help option, without mistaking an option value such as `--input -h` for one. */
+export const isHelpRequested = (values: string[]): boolean => tokenize(values).some(
+  token => token.kind === 'option' && (token.rawName === '--help' || token.rawName === '-h')
+)
+
 export const parseCommandOptions = (
   commandName: string,
   supportedOptions: readonly OptionName[],
@@ -157,15 +170,7 @@ export const parseCommandOptions = (
     json: false
   }
 
-  const { tokens } = parseArgs({
-    allowPositionals: true,
-    args: values,
-    options: PARSER_OPTIONS,
-    strict: false,
-    tokens: true
-  })
-
-  for (const token of tokens) {
+  for (const token of tokenize(values)) {
     if (token.kind === 'option-terminator') continue
 
     if (token.kind === 'positional') {

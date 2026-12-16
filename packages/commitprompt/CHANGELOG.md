@@ -22,11 +22,15 @@ Simplify the CLI, automation input, and programmatic API.
 
 ### Patch Changes
 
-- Ignore Git comments and the `git commit --verbose` diff when `validate --input` reads a commit message file. Long staged paths and diff lines no longer block valid commits. Custom `core.commentChar` and `core.commentString` values are respected, and standard input is still validated exactly as sent. Run `commitprompt setup project --only quality-hook` again to update an npm Quality hook.
+- Ignore Git comments and the `git commit --verbose` diff when `validate --input` reads a commit message file. Long staged paths and diff lines no longer block valid commits. Custom `core.commentChar` and `core.commentString` values are respected, and standard input is still validated exactly as sent. Comment lines stay in the checked message when Git keeps them, such as with `commit.cleanup=whitespace`, and a message with only comments is rejected. Run `commitprompt setup project --only quality-hook` again to update an npm Quality hook.
 
 - Offer to retry, edit, or quit when Git or a hook rejects an interactive commit, instead of discarding the answers.
 
 - Require a scope in the prompt and in AI instructions when the repository enables `scope-empty` as an error. `createCommitlintValidator()` now returns `isScopeRequired()`, and `runCommitFlow()` accepts `scopeRequired`.
+
+- Keep `husky install` in the `prepare` script when the repository stays on Husky 8 or earlier, where `husky` alone does not install hooks.
+
+- Stop `setup project` instead of overwriting `package.json` when another setup run changed it.
 
 - Show the type descriptions from a repository's Commitlint `prompt` settings.
 

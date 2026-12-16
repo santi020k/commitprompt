@@ -225,7 +225,33 @@ export const runAutomation = async ({ command, cwd, input }) => {
     }
 
     expect(manifest.devDependencies.husky).toBe('^8.0.0')
-    expect(manifest.scripts.prepare).toBe('node scripts/prepare.mjs && husky')
+    expect(manifest.scripts.prepare).toBe('node scripts/prepare.mjs && husky install')
+  })
+
+  test.each([
+    ['^8.0.0', undefined, 'husky install'],
+    ['^8.0.0', 'tsc', 'tsc && husky install'],
+    ['^9.0.0', 'tsc && husky install', 'tsc && husky'],
+    ['catalog:', 'husky install', 'husky install'],
+    [undefined, 'husky install', 'husky']
+  ])('keeps the prepare command compatible with Husky %s: %s', async (husky, prepare, expected) => {
+    const directory = await createProject({
+      devDependencies: { husky },
+      name: 'consumer',
+      scripts: { prepare }
+    })
+
+    const options = { actions: ['husky-hook'] as const, cwd: directory, packageVersion: '1.2.3' }
+
+    await setupProject({ ...options, actions: [...options.actions] })
+
+    const manifest = JSON.parse(
+      await readFile(join(directory, 'package.json'), 'utf8')
+    ) as { scripts: Record<string, string> }
+
+    expect(manifest.scripts.prepare).toBe(expected)
+    await expect(setupProject({ ...options, actions: [...options.actions] }))
+      .resolves.toMatchObject({ drift: false })
   })
 
   test('preserves default Husky setup and existing authored hook commands', async () => {

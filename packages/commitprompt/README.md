@@ -91,8 +91,8 @@ repairs to anchored or aliased catalogs are rejected before any files change;
 define a separate default catalog to repair those entries. Existing entries
 shared through aliases remain unchanged.
 
-Setup configures the workspace root when you run it inside a pnpm, npm, or Yarn
-workspace package, and the nearest package otherwise. The search stays within the
+Setup configures the workspace root when you run it inside a package that the
+pnpm, npm, or Yarn workspace includes, and the nearest package otherwise. The search stays within the
 current Git repository. The output starts with the selected project root, and JSON
 results report it as `root`.
 

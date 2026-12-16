@@ -226,4 +226,14 @@ describe('a required scope', () => {
     expect(result.scope).toBe('docs')
     expect(prompt.question).toHaveBeenCalledWith('Scope [docs]: ')
   })
+
+  test('keeps a previous numeric scope instead of reading it as a position', async () => {
+    const result = await collectCommitAnswers(
+      createPrompt(['', '', '', '', '', '']), types, vi.fn(), vi.fn(), ['2', 'cli'], {
+        body: '', breaking: '', issues: '', scope: '2', subject: 'add prompt', type: 'feat'
+      }, true
+    )
+
+    expect(result.scope).toBe('2')
+  })
 })

@@ -2,7 +2,7 @@ import { dirname, join, resolve } from 'node:path'
 
 import { fileExists, readOptionalFile } from '../files.js'
 
-import { parseManifest } from './manifest.js'
+import { isWorkspaceMember, readWorkspacePatterns } from './workspace.js'
 
 /**
  * Lists a directory and its ancestors up to the enclosing Git repository.
@@ -28,20 +28,9 @@ const getCandidateDirectories = async (
   }
 }
 
-const isWorkspaceRoot = async (
-  directory: string,
-  manifestSource: string
-): Promise<boolean> => {
-  if (await fileExists(join(directory, 'pnpm-workspace.yaml'))) return true
-
-  const manifest = parseManifest(manifestSource, join(directory, 'package.json'))
-
-  return manifest.workspaces !== undefined
-}
-
 /**
  * Finds the package that owns repository setup: the enclosing workspace root
- * when there is one, otherwise the nearest package.
+ * when the nearest package belongs to it, otherwise the nearest package.
  */
 export const findProjectRoot = async (cwd: string): Promise<string> => {
   const startDirectory = resolve(cwd)
@@ -54,7 +43,14 @@ export const findProjectRoot = async (cwd: string): Promise<string> => {
 
     nearestPackage ??= directory
 
-    if (await isWorkspaceRoot(directory, source)) return directory
+    // Its own workspace file settles it, so setup reads that file only when needed.
+    if (directory === nearestPackage && await fileExists(join(directory, 'pnpm-workspace.yaml'))) return directory
+
+    const patterns = await readWorkspacePatterns(directory, source)
+
+    if (patterns === undefined) continue
+
+    if (directory === nearestPackage || isWorkspaceMember(directory, nearestPackage, patterns)) return directory
   }
 
   if (nearestPackage === undefined) {

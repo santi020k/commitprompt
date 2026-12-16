@@ -246,6 +246,21 @@ describe('commitprompt executable', () => {
     expect(result.stderr).toBe('')
   })
 
+  test.each([
+    ['--input', '-h'],
+    ['--input=-h']
+  ])('reads a message file named -h with %s', (...arguments_) => {
+    const directory = createProject()
+
+    writeFileSync(join(directory, '-h'), 'not conventional\n')
+
+    const result = runBinary(['validate', ...arguments_], { cwd: directory })
+
+    expect(result.status).toBe(1)
+    expect(result.stdout).toBe('')
+    expect(result.stderr).toContain('Commit blocked')
+  })
+
   test('prints the installed version', () => {
     const manifest = JSON.parse(readFileSync(
       resolve(import.meta.dirname, '../package.json'), 'utf8'

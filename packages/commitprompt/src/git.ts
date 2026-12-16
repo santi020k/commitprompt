@@ -1,5 +1,7 @@
 import { spawnSync } from 'node:child_process'
+import process from 'node:process'
 
+import type { CommentCleanup } from './edited-message.js'
 import type { CreateGitClientOptions, GitClient } from './types.js'
 
 const getFailureMessage = (
@@ -25,9 +27,31 @@ export const getCommentString = (cwd: string): string => {
   if (result.error || result.status !== 0) return DEFAULT_COMMENT_STRING
 
   // The two settings are aliases, so the last one wins.
-  const value = result.stdout.trimEnd().split('\n').at(-1)?.replace(/^\S+ ?/u, '')
+  // Only the newline goes: a prefix such as "// " ends with a significant space.
+  const value = result.stdout.replace(/\n$/u, '').split('\n').at(-1)?.replace(/^\S+ ?/u, '')
 
   return !value || value === 'auto' ? DEFAULT_COMMENT_STRING : value
+}
+
+const COMMENT_CLEANUP: Readonly<Partial<Record<string, CommentCleanup>>> = {
+  scissors: 'none',
+  strip: 'all',
+  verbatim: 'none',
+  whitespace: 'none'
+}
+
+/** Finds which comment lines Git will drop from the message that a hook receives. */
+export const getCommentCleanup = (cwd: string): CommentCleanup => {
+  const result = spawnSync('git', ['config', '--get', 'commit.cleanup'], {
+    cwd,
+    encoding: 'utf8'
+  })
+
+  const configured = result.error ? undefined : COMMENT_CLEANUP[result.stdout.trim()]
+
+  // Git sets this editor for hooks when none opens, and then keeps comments. A
+  // caller can set it as well, so Git's own trailing notes may still be there.
+  return configured ?? (process.env.GIT_EDITOR === ':' ? 'trailing' : 'all')
 }
 
 export const createGitClient = (
