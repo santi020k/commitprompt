@@ -5,6 +5,8 @@ import { createCards } from '@santi020k/og'
 import { definePageMetadata } from '@santi020k/og/metadata'
 import { definePresetConfig } from '@santi020k/og/presets'
 
+import { colors } from './brand.mjs'
+
 const directory = path.dirname(fileURLToPath(import.meta.url))
 const root = path.resolve(directory, '..')
 
@@ -70,11 +72,11 @@ export default definePresetConfig({
       name: 'Commitprompt'
     },
     theme: {
-      accent: '#f4cf23',
-      background: '#09090b',
-      foreground: '#f6f4eb',
+      accent: colors.yellow,
+      background: colors.ink,
+      foreground: colors.cream,
       muted: '#c7c4bd',
-      panel: '#101013'
+      panel: '#211d10'
     }
   },
   root

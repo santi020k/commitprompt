@@ -3,13 +3,17 @@ import { createInterface } from 'node:readline/promises'
 
 import { DEFAULT_COMMIT_TYPES } from './constants.js'
 import { createGitClient } from './git.js'
+import { getErrorMessage } from './guards.js'
 import { formatCommitMessage } from './message.js'
+import { writeError, writeOutput } from './output.js'
 import {
+  askAfterFailedCommit,
   collectCommitAnswers,
   confirmCommit,
   confirmRetry
 } from './prompt.js'
 import type {
+  CommitAnswers,
   MessageValidation,
   Prompt,
   RunCommitFlowOptions
@@ -17,14 +21,6 @@ import type {
 import { createCommitlintValidator } from './validator.js'
 
 type ValidationDecision = 'continue' | 'retry' | 'stop'
-
-const writeError = (message: string): void => {
-  process.stderr.write(`${message}\n`)
-}
-
-const writeOutput = (message: string): void => {
-  process.stdout.write(`${message}\n`)
-}
 
 const getValidationDecision = async (
   validation: MessageValidation,
@@ -42,11 +38,47 @@ const getValidationDecision = async (
   return await confirmRetry(prompt, error) ? 'retry' : 'stop'
 }
 
+/**
+ * Confirms a valid message, then commits until Git accepts it or the author
+ * stops. Returns the exit code, or undefined when the author wants to edit.
+ */
+const confirmAndCommit = async (
+  message: string,
+  { error, git, log, prompt }: Pick<RunCommitFlowOptions, 'error' | 'git' | 'log' | 'prompt'>
+): Promise<number | undefined> => {
+  if (!await confirmCommit(prompt, error)) {
+    log('Commit cancelled.')
+
+    return 0
+  }
+
+  for (;;) {
+    try {
+      git.commit(message)
+
+      return 0
+    } catch (caughtError) {
+      error(getErrorMessage(caughtError))
+    }
+
+    const decision = await askAfterFailedCommit(prompt, error)
+
+    if (decision === 'revise') return undefined
+
+    if (decision === 'quit') {
+      log(`Commit not created. Your message:\n\n${message}\n`)
+
+      return 1
+    }
+  }
+}
+
 export const runCommitFlow = async ({
   error,
   git,
   log,
   prompt,
+  scopeRequired = false,
   scopes = [],
   types = DEFAULT_COMMIT_TYPES,
   validator
@@ -58,9 +90,11 @@ export const runCommitFlow = async ({
       return 1
     }
 
+    let answers: CommitAnswers | undefined
+
     for (;;) {
-      const answers = await collectCommitAnswers(
-        prompt, types, log, error, scopes
+      answers = await collectCommitAnswers(
+        prompt, types, log, error, scopes, answers, scopeRequired
       )
 
       const message = formatCommitMessage(answers)
@@ -74,22 +108,12 @@ export const runCommitFlow = async ({
 
       if (decision === 'stop') return 1
 
-      if (!await confirmCommit(prompt, error)) {
-        log('Commit cancelled.')
+      const exitCode = await confirmAndCommit(message, { error, git, log, prompt })
 
-        return 0
-      }
-
-      git.commit(message)
-
-      return 0
+      if (exitCode !== undefined) return exitCode
     }
   } catch (caughtError) {
-    const message = caughtError instanceof Error ?
-      caughtError.message :
-      String(caughtError)
-
-    error(message)
+    error(getErrorMessage(caughtError))
 
     return 1
   } finally {
@@ -106,9 +130,10 @@ export const runCli = async (cwd = process.cwd()): Promise<number> => {
   const validator = createCommitlintValidator(cwd)
 
   try {
-    const [scopes, types] = await Promise.all([
+    const [scopes, types, scopeRequired] = await Promise.all([
       validator.getScopes(),
-      validator.getTypes()
+      validator.getTypes(),
+      validator.isScopeRequired()
     ])
 
     return await runCommitFlow({
@@ -116,16 +141,13 @@ export const runCli = async (cwd = process.cwd()): Promise<number> => {
       git: createGitClient(cwd),
       log: writeOutput,
       prompt,
+      scopeRequired,
       scopes,
       types,
       validator
     })
   } catch (caughtError) {
-    const message = caughtError instanceof Error ?
-      caughtError.message :
-      String(caughtError)
-
-    writeError(message)
+    writeError(getErrorMessage(caughtError))
 
     prompt.close()
 

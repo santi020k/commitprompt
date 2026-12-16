@@ -7,15 +7,15 @@ import {
   modify
 } from 'jsonc-parser'
 
-import { COMMIT_MESSAGE_INSTRUCTIONS } from './editor.js'
 import {
-  isSettingsRecord,
-  parseSettings,
-  readSettings,
-  writeSettings
-} from './settings.js'
-
-export const ZED_COMMIT_MESSAGE_INSTRUCTIONS = COMMIT_MESSAGE_INSTRUCTIONS
+  COMMIT_MESSAGE_INSTRUCTIONS,
+  ZED_INSTRUCTION_END_MARKER,
+  ZED_INSTRUCTION_START_MARKER
+} from './editor.js'
+import { writeFileAtomically } from './files.js'
+import { findGuardedSection } from './guarded-section.js'
+import { isRecord } from './guards.js'
+import { parseSettings, readSettings } from './settings.js'
 
 export interface ResolveZedSettingsPathOptions {
   env?: NodeJS.ProcessEnv
@@ -63,7 +63,7 @@ const getExistingInstructions = (source: string): string | undefined => {
 
   if (settings === undefined) return undefined
 
-  if (!isSettingsRecord(settings)) {
+  if (!isRecord(settings)) {
     throw new TypeError('Zed settings must be a JSON object.')
   }
 
@@ -71,7 +71,7 @@ const getExistingInstructions = (source: string): string | undefined => {
 
   if (agent === undefined) return undefined
 
-  if (!isSettingsRecord(agent)) {
+  if (!isRecord(agent)) {
     throw new TypeError('agent must be an object in Zed settings.')
   }
 
@@ -88,29 +88,9 @@ const getExistingInstructions = (source: string): string | undefined => {
   return existingInstructions
 }
 
-const WORKSPACE_START_MARKER = '[commitprompt:start]'
-const WORKSPACE_END_MARKER = '[commitprompt:end]'
-
-const hasRepeatedMarker = (
-  source: string,
-  marker: string
-): boolean => source.indexOf(marker) !== source.lastIndexOf(marker)
-
-const assertWellFormedMarkers = (existingInstructions: string): void => {
-  const start = existingInstructions.indexOf(WORKSPACE_START_MARKER)
-  const end = existingInstructions.indexOf(WORKSPACE_END_MARKER)
-
-  if (
-    (start === -1) !== (end === -1) ||
-    end < start ||
-    hasRepeatedMarker(existingInstructions, WORKSPACE_START_MARKER) ||
-    hasRepeatedMarker(existingInstructions, WORKSPACE_END_MARKER)
-  ) {
-    throw new Error(
-      'Cannot update an incomplete guarded section in Zed settings.'
-    )
-  }
-}
+const findManagedInstructions = (existingInstructions: string) => findGuardedSection(
+  existingInstructions, ZED_INSTRUCTION_START_MARKER, ZED_INSTRUCTION_END_MARKER, 'Cannot update an incomplete guarded section in Zed settings.'
+)
 
 const combineInstructions = (
   existingInstructions: string,
@@ -118,16 +98,11 @@ const combineInstructions = (
 ): string => {
   if (!existingInstructions.trim()) return instructions
 
-  const start = existingInstructions.indexOf(WORKSPACE_START_MARKER)
-  const end = existingInstructions.indexOf(WORKSPACE_END_MARKER)
+  const range = findManagedInstructions(existingInstructions)
 
-  if (start !== -1 && end !== -1 && instructions.includes(WORKSPACE_START_MARKER)) {
-    return `${existingInstructions.slice(0, start)}${instructions}${existingInstructions.slice(
-      end + WORKSPACE_END_MARKER.length
-    )}`
-  }
-
-  return `${existingInstructions.trim()}\n\n${instructions}`
+  return range !== undefined && instructions.includes(ZED_INSTRUCTION_START_MARKER) ?
+    `${existingInstructions.slice(0, range.start)}${instructions}${existingInstructions.slice(range.end)}` :
+    `${existingInstructions.trim()}\n\n${instructions}`
 }
 
 export const setupZed = async (
@@ -141,7 +116,7 @@ export const setupZed = async (
   const instructions = options.instructions ?? COMMIT_MESSAGE_INSTRUCTIONS
 
   if (existingInstructions !== undefined) {
-    assertWellFormedMarkers(existingInstructions)
+    findManagedInstructions(existingInstructions)
   }
 
   if (existingInstructions?.includes(instructions)) {
@@ -163,7 +138,7 @@ export const setupZed = async (
   )
 
   if (!options.check) {
-    await writeSettings(settingsPath, applyEdits(source, edits))
+    await writeFileAtomically(settingsPath, applyEdits(source, edits))
   }
 
   return { changed: true, settingsPath }

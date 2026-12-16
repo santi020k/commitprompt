@@ -1,12 +1,31 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 256" role="img" aria-labelledby="title description">
-  <title id="title">Commitprompt</title>
-  <desc id="description">The Commitprompt icon followed by the Commitprompt wordmark</desc>
-  <rect width="1024" height="256" rx="56" fill="#0b0b0d"/>
-  <rect width="256" height="256" rx="56" fill="#f4cf23"/>
-  <rect x="20" y="20" width="216" height="216" rx="41" fill="#0b0b0d"/>
-  <path d="m63 77 51 51-51 51" fill="none" stroke="#f4cf23" stroke-linecap="round" stroke-linejoin="round" stroke-width="19"/>
-  <path d="M159 83v90" fill="none" stroke="#f6f4eb" stroke-linecap="round" stroke-width="11"/>
-  <circle cx="159" cy="83" r="14" fill="#0b0b0d" stroke="#4bd1bd" stroke-width="9"/>
-  <circle cx="159" cy="173" r="14" fill="#0b0b0d" stroke="#4bd1bd" stroke-width="9"/>
-  <text x="304" y="157" fill="#f6f4eb" font-family="ui-monospace, SFMono-Regular, Consolas, Liberation Mono, monospace" font-size="92" font-weight="700" letter-spacing="-6">commit<tspan fill="#f4cf23">prompt</tspan></text>
+<svg xmlns="http://www.w3.org/2000/svg" width="832" height="128" viewBox="0 0 416 64" role="img" aria-label="Commitprompt">
+  <style>
+    .lettering { color: #17140a; --prompt: #b07d00 }
+    @media (prefers-color-scheme: dark) {
+      .lettering { color: #fffbea; --prompt: #ffd51f }
+    }
+  </style>
+  <rect width="64" height="64" rx="15" fill="#17140a"/>
+  <g stroke-linejoin="round" stroke-width="1.2">
+    <path fill="#ffd51f" stroke="#ffd51f" d="M38.94 18.56A19 19 0 1 0 38.94 45.44L33.28 39.78A11 11 0 1 1 33.28 24.22Z"/>
+    <path fill="#fffbea" stroke="#fffbea" d="M43.94 18.56L57.37 32L43.94 45.44L38.28 39.78L46.06 32L38.28 24.22Z"/>
+  </g>
+  <g class="lettering" transform="translate(82 22) scale(.62)">
+  <g fill="none" stroke="currentColor" stroke-width="9">
+    <path transform="translate(4.5 0)" d="M27.31 4.69A16 16 0 1 0 27.31 27.31"/>
+    <path transform="translate(43.8 0)" d="M16 0A16 16 0 1 0 16 32A16 16 0 1 0 16 0Z"/>
+    <path transform="translate(92.3 0)" d="M0 -4.5V36.5M0 10A9.75 9.75 0 0 1 19.5 10V36.5M19.5 10A9.75 9.75 0 0 1 39 10V36.5"/>
+    <path transform="translate(150.8 0)" d="M0 -4.5V36.5M0 10A9.75 9.75 0 0 1 19.5 10V36.5M19.5 10A9.75 9.75 0 0 1 39 10V36.5"/>
+    <path transform="translate(209.3 0)" d="M0 -4.5V36.5"/>
+    <path transform="translate(222.8 0)" d="M7 -15V23.5Q7 32 15.5 32H20.5M-1 0H20.5"/>
+    <path transform="translate(290.3 0)" d="M0 -4.5V50M16 0A16 16 0 1 0 16 32A16 16 0 1 0 16 0Z"/>
+    <path transform="translate(338.8 0)" d="M0 -4.5V36.5M0 15Q0 0 15 0H16.5"/>
+    <path transform="translate(364.3 0)" d="M16 0A16 16 0 1 0 16 32A16 16 0 1 0 16 0Z"/>
+    <path transform="translate(412.8 0)" d="M0 -4.5V36.5M0 10A9.75 9.75 0 0 1 19.5 10V36.5M19.5 10A9.75 9.75 0 0 1 39 10V36.5"/>
+    <path transform="translate(471.3 0)" d="M0 -4.5V50M16 0A16 16 0 1 0 16 32A16 16 0 1 0 16 0Z"/>
+    <path transform="translate(514.3 0)" d="M7 -15V23.5Q7 32 15.5 32H20.5M-1 0H20.5"/>
+    <path transform="translate(257 0)" stroke="var(--prompt)" d="M0 2.5L13.5 16L0 29.5"/>
+  </g>
+  <circle cx="209.3" cy="-14.5" r="5.6" fill="currentColor"/>
+  </g>
 </svg>

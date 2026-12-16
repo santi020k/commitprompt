@@ -40,11 +40,19 @@ test('documentation navigation stays compact on narrow screens', async ({
 
   await expect(sidebar).toBeInViewport()
 
-  await expect(navigation.getByRole('link')).toHaveCount(11)
+  const sections = await page.locator('[data-guide-section] h2[id]').evaluateAll(
+    headings => headings.map(heading => `#${heading.id}`)
+  )
+
+  expect(await navigation.getByRole('link').evaluateAll(
+    links => links.map(link => link.getAttribute('href'))
+  )).toEqual(sections)
 
   await expect(navigation).toHaveCSS('overflow-x', 'auto')
 
   await expect(navigation.getByRole('link', { name: 'Installation', exact: true })).toBeVisible()
+
+  await expect(navigation.getByRole('link', { name: 'Upgrading from v1' })).toHaveAttribute('href', '#upgrading-from-version-1')
 
   const box = await sidebar.boundingBox()
 

@@ -11,10 +11,27 @@ import process from 'node:process'
 
 import { afterEach, describe, expect, test } from 'vitest'
 
+import { loadCommitlintConfiguration } from '../src/configuration.js'
 import {
-  configurationInternals,
-  loadCommitlintConfiguration
-} from '../src/configuration.js'
+  mergeRecords,
+  normalizeExtendedConfigurationName,
+  normalizeExtends
+} from '../src/configuration/extends.js'
+import { resolveEsmPackage, unwrapDefault } from '../src/configuration/modules.js'
+import {
+  getConditionalExport,
+  getPackageExport,
+  getPackageFallback,
+  getPackageParts,
+  getPatternExport,
+  resolvePackageEntry
+} from '../src/configuration/package-exports.js'
+import {
+  applyParserPreset,
+  executeParserFactory,
+  loadParserOptions
+} from '../src/configuration/parser-preset.js'
+import { getPluginKey, normalizePluginName } from '../src/configuration/plugins.js'
 import { createCommitlintValidator } from '../src/validator.js'
 
 const temporaryDirectories: string[] = []
@@ -23,7 +40,7 @@ const runNativeConfiguration = (directory: string) => spawnSync(
   process.execPath,
   ['--input-type=module',
     '--eval',
-    `const { loadCommitlintConfiguration } = await import(${JSON.stringify(new URL('../src/configuration.ts', import.meta.url).href)});
+    `const { loadCommitlintConfiguration } = await import(${JSON.stringify(new URL('../dist/src/configuration.js', import.meta.url).href)});
 const loaded = await loadCommitlintConfiguration(process.cwd());
 process.stdout.write(JSON.stringify(loaded.rules));`
   ],
@@ -261,7 +278,7 @@ module.exports = {
     expect(loaded.status).toBe(0)
     expect(loaded.stderr).toBe('')
     expect(JSON.parse(loaded.stdout)).toEqual(JSON.parse(native.stdout))
-    expect(configurationInternals.resolvePackageEntry(
+    expect(resolvePackageEntry(
       join(packageDirectory, 'package.json'), packageDirectory, subpath
     )).toBe(join(packageDirectory, filename))
   })
@@ -298,7 +315,7 @@ module.exports = {
     ], { cwd: directory, encoding: 'utf8', timeout: 5000 })
 
     expect(native.status).toBe(expected === undefined ? 1 : 0)
-    expect(configurationInternals.resolvePackageEntry(
+    expect(resolvePackageEntry(
       join(packageDirectory, 'package.json'), packageDirectory, ''
     )).toBe(expected === undefined ? undefined : join(packageDirectory, native.stdout))
     expect(native.stdout).toBe(expected ?? '')
@@ -425,7 +442,7 @@ module.exports = {
 
   test.each(['$&', '$$', '$\'', '$`'])(
     'substitutes wildcard match %s literally', match => {
-      expect(configurationInternals.getPatternExport({
+      expect(getPatternExport({
         './presets/*': './configs/*.mjs'
       }, `./presets/${match}`)).toBe(`./configs/${match}.mjs`)
     }
@@ -500,39 +517,39 @@ module.exports = {
   })
 
   test('matches and substitutes wildcard export patterns without allowing traversal', () => {
-    expect(configurationInternals.getPatternExport({
+    expect(getPatternExport({
       './presets/*': { import: './configs/*.mjs' },
       './presets/node/*': { import: './configs/special-*.mjs' }
     }, './presets/node/foo')).toEqual({ import: './configs/special-foo.mjs' })
 
-    expect(configurationInternals.getPatternExport({
+    expect(getPatternExport({
       './presets/*': { import: './configs/*.mjs' }
     }, './presets/foo')).toEqual({ import: './configs/foo.mjs' })
 
-    expect(configurationInternals.getPatternExport({
+    expect(getPatternExport({
       './presets/*': './configs/*.mjs'
     }, './other/foo')).toBeUndefined()
 
-    expect(configurationInternals.getPatternExport({
+    expect(getPatternExport({
       './presets/*': './configs/*.mjs'
     }, './presets/../../etc/passwd')).toBeUndefined()
 
-    expect(configurationInternals.getPatternExport({
+    expect(getPatternExport({
       './presets/*': './configs/*.mjs'
     }, './presets/%2e%2e/escape')).toBeUndefined()
 
-    expect(configurationInternals.getPatternExport({
+    expect(getPatternExport({
       './presets/*.mjs': './configs/*.mjs'
     }, './presets/node.mjs')).toBe('./configs/node.mjs')
 
-    expect(configurationInternals.getPackageExport({
+    expect(getPackageExport({
       exports: {
         '.': './index.js',
         './presets/*': './configs/*.mjs'
       }
     }, '')).toBe('./index.js')
 
-    expect(configurationInternals.getPackageExport({
+    expect(getPackageExport({
       exports: {
         './presets/node': './configs/exact.mjs',
         './presets/*': './configs/*.mjs'
@@ -681,59 +698,59 @@ module.exports = {
 
 describe('configuration internals', () => {
   test('normalizes extended configuration and plugin names', () => {
-    expect(configurationInternals.normalizeExtendedConfigurationName('custom'))
+    expect(normalizeExtendedConfigurationName('custom'))
       .toBe('commitlint-config-custom')
-    expect(configurationInternals.normalizeExtendedConfigurationName(
+    expect(normalizeExtendedConfigurationName(
       'commitlint-config-custom'
     )).toBe('commitlint-config-custom')
-    expect(configurationInternals.normalizeExtendedConfigurationName(
+    expect(normalizeExtendedConfigurationName(
       '@scope/config'
     )).toBe('@scope/config')
-    expect(configurationInternals.normalizeExtendedConfigurationName(
+    expect(normalizeExtendedConfigurationName(
       '@scope'
     )).toBe('@scope/commitlint-config')
-    expect(configurationInternals.normalizeExtendedConfigurationName(
+    expect(normalizeExtendedConfigurationName(
       './config.mjs'
     )).toBe('./config.mjs')
 
-    expect(configurationInternals.normalizePluginName('@scope'))
+    expect(normalizePluginName('@scope'))
       .toBe('@scope/commitlint-plugin')
-    expect(configurationInternals.normalizePluginName('@scope/example'))
+    expect(normalizePluginName('@scope/example'))
       .toBe('@scope/commitlint-plugin-example')
-    expect(configurationInternals.normalizePluginName(
+    expect(normalizePluginName(
       '@scope/commitlint-plugin-example'
     )).toBe('@scope/commitlint-plugin-example')
-    expect(configurationInternals.getPluginKey('@scope/example'))
+    expect(getPluginKey('@scope/example'))
       .toBe('@scope/example')
-    expect(configurationInternals.getPluginKey('example')).toBe('example')
+    expect(getPluginKey('example')).toBe('example')
   })
 
   test('resolves conditional exports and package metadata fallbacks', async () => {
-    expect(configurationInternals.unwrapDefault('plain')).toBe('plain')
-    expect(configurationInternals.getConditionalExport('./index.js'))
+    expect(unwrapDefault('plain')).toBe('plain')
+    expect(getConditionalExport('./index.js'))
       .toBe('./index.js')
-    expect(configurationInternals.getConditionalExport({
+    expect(getConditionalExport({
       import: './import.js'
     })).toBe('./import.js')
-    expect(configurationInternals.getConditionalExport({
+    expect(getConditionalExport({
       module: './module.js'
     })).toBeUndefined()
-    expect(configurationInternals.getConditionalExport({
+    expect(getConditionalExport({
       default: './default.js'
     })).toBe('./default.js')
-    expect(configurationInternals.getConditionalExport(undefined))
+    expect(getConditionalExport(undefined))
       .toBeUndefined()
-    expect(configurationInternals.getPackageParts('@scope/example/subpath'))
+    expect(getPackageParts('@scope/example/subpath'))
       .toEqual({
         name: '@scope/example',
         subpath: 'subpath'
       })
-    expect(configurationInternals.getPackageParts('example'))
+    expect(getPackageParts('example'))
       .toEqual({
         name: 'example',
         subpath: ''
       })
-    expect(configurationInternals.getPackageExport({
+    expect(getPackageExport({
       exports: {
         '.': {
           import: './index.js'
@@ -742,20 +759,20 @@ describe('configuration internals', () => {
     }, '')).toEqual({
       import: './index.js'
     })
-    expect(configurationInternals.getPackageExport({
+    expect(getPackageExport({
       exports: {
         './feature': './feature.js'
       }
     }, 'feature')).toBe('./feature.js')
-    expect(configurationInternals.getPackageExport({}, 'feature'))
+    expect(getPackageExport({}, 'feature'))
       .toBeUndefined()
-    expect(configurationInternals.getPackageFallback({
+    expect(getPackageFallback({
       module: './module.js'
     })).toBe('./module.js')
-    expect(configurationInternals.getPackageFallback({
+    expect(getPackageFallback({
       main: './main.js'
     })).toBe('./main.js')
-    expect(configurationInternals.getPackageFallback({})).toBe('index.js')
+    expect(getPackageFallback({})).toBe('index.js')
 
     const directory = await createProject()
     const packageDirectory = join(directory, 'node_modules', 'esm-only')
@@ -768,17 +785,17 @@ describe('configuration internals', () => {
       join(packageDirectory, 'index.js'), 'export default {}\n', 'utf8'
     )
 
-    expect(configurationInternals.resolveEsmPackage('esm-only', directory))
+    expect(resolveEsmPackage('esm-only', directory))
       .toBe(join(packageDirectory, 'index.js'))
-    expect(configurationInternals.resolveEsmPackage('./local.js', directory))
+    expect(resolveEsmPackage('./local.js', directory))
       .toBeUndefined()
-    expect(configurationInternals.resolveEsmPackage('missing', directory))
+    expect(resolveEsmPackage('missing', directory))
       .toBeUndefined()
 
     const invalidManifestPath = join(directory, 'invalid-package.json')
 
     await writeFile(invalidManifestPath, '[]\n', 'utf8')
-    expect(configurationInternals.resolvePackageEntry(
+    expect(resolvePackageEntry(
       invalidManifestPath, directory, ''
     )).toBeUndefined()
   })
@@ -797,13 +814,13 @@ describe('configuration internals', () => {
 
     const manifestPath = join(packageDirectory, 'package.json')
 
-    expect(configurationInternals.resolvePackageEntry(
+    expect(resolvePackageEntry(
       manifestPath, packageDirectory, 'missing'
     )).toBeUndefined()
-    expect(configurationInternals.resolveEsmPackage(
+    expect(resolveEsmPackage(
       'scoped-only/missing', directory
     )).toBeUndefined()
-    expect(configurationInternals.resolvePackageEntry(
+    expect(resolvePackageEntry(
       manifestPath, packageDirectory, ''
     )).toBe(join(packageDirectory, 'index.js'))
   })
@@ -821,7 +838,7 @@ describe('configuration internals', () => {
       join(packageDirectory, 'lib', 'index.js'), 'module.exports = {}\n', 'utf8'
     )
 
-    expect(configurationInternals.resolvePackageEntry(
+    expect(resolvePackageEntry(
       join(packageDirectory, 'package.json'), packageDirectory, ''
     )).toBe(join(packageDirectory, 'lib', 'index.js'))
   })
@@ -837,21 +854,21 @@ describe('configuration internals', () => {
     await writeFile(join(packageDirectory, 'index.js'), 'export default {}\n', 'utf8')
     await writeFile(join(packageDirectory, 'feature.js'), 'export default {}\n', 'utf8')
 
-    expect(configurationInternals.resolvePackageEntry(
+    expect(resolvePackageEntry(
       join(packageDirectory, 'package.json'), packageDirectory, 'feature'
     )).toBe(join(packageDirectory, 'feature.js'))
   })
 
   test('selects the first resolvable array export target', () => {
-    expect(configurationInternals.getConditionalExport([
+    expect(getConditionalExport([
       './a.mjs', './b.mjs'
     ])).toBe('./a.mjs')
-    expect(configurationInternals.getConditionalExport([null, [], 42]))
+    expect(getConditionalExport([null, [], 42]))
       .toBeNull()
   })
 
   test('merges configuration records with plugin concatenation', () => {
-    expect(configurationInternals.mergeRecords(
+    expect(mergeRecords(
       {
         plugins: ['first'],
         rules: {
@@ -872,16 +889,16 @@ describe('configuration internals', () => {
       },
       value: true
     })
-    expect(configurationInternals.normalizeExtends('example'))
+    expect(normalizeExtends('example'))
       .toEqual(['example'])
-    expect(configurationInternals.normalizeExtends(undefined)).toEqual([])
-    expect(configurationInternals.applyParserPreset(
+    expect(normalizeExtends(undefined)).toEqual([])
+    expect(applyParserPreset(
       { rules: {} }, undefined
     )).toEqual({ rules: {} })
   })
 
   test('executes callback and promise parser factories', async () => {
-    await expect(configurationInternals.executeParserFactory(callback => {
+    await expect(executeParserFactory(callback => {
       callback(undefined, {
         parserOpts: {
           headerPattern: /^(.*)$/u
@@ -891,7 +908,7 @@ describe('configuration internals', () => {
       headerPattern: /^(.*)$/u
     })
 
-    await expect(configurationInternals.executeParserFactory(
+    await expect(executeParserFactory(
       () => Promise.resolve({
         parser: {
           noteKeywords: ['BREAKING CHANGE']
@@ -901,19 +918,19 @@ describe('configuration internals', () => {
       noteKeywords: ['BREAKING CHANGE']
     })
 
-    await expect(configurationInternals.executeParserFactory(callback => {
+    await expect(executeParserFactory(callback => {
       callback('parser failed')
     })).rejects.toThrow('parser failed')
 
-    await expect(configurationInternals.executeParserFactory(() => {
+    await expect(executeParserFactory(() => {
       throw new Error('factory failed')
     })).rejects.toThrow('factory failed')
   })
 
   test('unwraps nested parser options and rejects non-presets', async () => {
-    await expect(configurationInternals.loadParserOptions(undefined))
+    await expect(loadParserOptions(undefined))
       .resolves.toBeUndefined()
-    await expect(configurationInternals.loadParserOptions({
+    await expect(loadParserOptions({
       parserOpts: {
         issuePrefixes: ['#'],
         parserOpts: {

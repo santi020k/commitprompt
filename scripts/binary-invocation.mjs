@@ -44,6 +44,11 @@ export const getPnpmInvocation = (
     return { arguments_, command: 'pnpm' }
   }
 
+  // Standalone pnpm installations expose a native executable that Node cannot load.
+  if (!/\.[cm]?js$/iu.test(pnpmCliPath)) {
+    return { arguments_, command: pnpmCliPath }
+  }
+
   return {
     arguments_: [pnpmCliPath, ...arguments_],
     command: executablePath

@@ -879,7 +879,8 @@ catalogs:
       changed: false,
       drift: true,
       obsolete: [],
-      packageManager: 'pnpm'
+      packageManager: 'pnpm',
+      root: directory
     })
     await expect(readFile(manifestPath, 'utf8')).resolves.toBe(originalManifest)
     await expect(readFile(workspacePath, 'utf8')).resolves.toBe(originalWorkspace)

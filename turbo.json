@@ -1,10 +1,17 @@
 {
   "$schema": "https://turbo.build/schema.json",
+  "agentGuidance": false,
   "globalEnv": ["QUALITY_TASK_RUNTIME"],
   "globalDependencies": ["tsconfig.base.json", "tsconfig.eslint.json", "eslint.config.js", ".cspell.json"],
   "tasks": {
     "commitprompt-docs#build": {
       "dependsOn": ["^build"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/packages/commitprompt/src/constants.ts",
+        "$TURBO_ROOT$/packages/commitprompt/src/message.ts",
+        "$TURBO_ROOT$/packages/commitprompt/src/types.ts"
+      ],
       "outputs": ["dist/**"],
       "env": ["PUBLIC_SITE_URL"],
       "outputLogs": "errors-only"
@@ -12,6 +19,16 @@
     "build": {
       "dependsOn": ["^build"],
       "outputs": ["dist/**"],
+      "outputLogs": "errors-only"
+    },
+    "commitprompt-docs#typecheck": {
+      "dependsOn": ["^build"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/packages/commitprompt/src/constants.ts",
+        "$TURBO_ROOT$/packages/commitprompt/src/message.ts",
+        "$TURBO_ROOT$/packages/commitprompt/src/types.ts"
+      ],
       "outputLogs": "errors-only"
     },
     "dev": {

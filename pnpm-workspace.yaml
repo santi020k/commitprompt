@@ -10,69 +10,68 @@ allowBuilds:
   yarn: true
 
 catalog:
-  "@astrojs/check": ^0.9.10
-  "@astrojs/sitemap": ^3.7.4
-  "@axe-core/playwright": ^4.13.0
-  "@changesets/changelog-github": ^1.0.1
-  "@changesets/cli": ^3.0.3
-  "@commitlint/cli": ^21.2.3
-  "@commitlint/config-conventional": ^21.2.3
-  "@commitlint/config-validator": ^21.2.3
+  "@astrojs/check": ^0.9.12
+  "@astrojs/sitemap": ^3.7.8
+  "@axe-core/playwright": ^4.14.1
+  "@changesets/changelog-github": ^2.0.1
+  "@changesets/cli": ^3.2.0
+  "@commitlint/cli": ^21.3.0
+  # Keep the preset and the bundled lint engine on the same exact version.
+  "@commitlint/config-conventional": 21.3.0
+  "@commitlint/config-validator": ^21.3.0
   "@commitlint/execute-rule": ^21.0.1
-  "@commitlint/lint": ^21.2.3
-  "@commitlint/types": ^21.2.3
-  "@playwright/test": ^1.64.0
-  "@santi020k/eslint-config-astro": ^3.1.5
-  "@santi020k/eslint-config-basic": ^3.6.0
-  "@santi020k/eslint-config-extensions": ^3.1.4
-  "@santi020k/eslint-config-formats": ^3.1.4
-  "@santi020k/eslint-config-libraries": ^3.1.4
-  "@santi020k/eslint-config-testing": ^3.1.4
-  "@santi020k/eslint-config-tools": ^3.1.4
-  "@santi020k/lumen-astro": 4.1.0
-  "@santi020k/og": 1.2.0
-  "@types/node": ^26.6.4
-  "@vitest/coverage-v8": ^5.0.3
-  astro: ^7.4.12
+  "@commitlint/lint": 21.3.0
+  "@commitlint/types": ^21.3.0
+  "@fontsource-variable/outfit": ^5.3.1
+  "@fontsource/commit-mono": ^5.3.1
+  "@playwright/test": ^1.66.0
+  "@santi020k/astro-doctor": ^2.0.0
+  "@santi020k/eslint-config-astro": ^3.1.7
+  "@santi020k/eslint-config-basic": ^3.8.0
+  "@santi020k/eslint-config-extensions": ^3.1.6
+  "@santi020k/eslint-config-formats": ^3.1.7
+  "@santi020k/eslint-config-libraries": ^3.1.7
+  "@santi020k/eslint-config-testing": ^3.1.7
+  "@santi020k/eslint-config-tools": ^3.1.6
+  "@santi020k/lumen-astro": 6.1.0
+  "@santi020k/og": 1.2.2
+  "@types/node": ^26.6.12
+  "@vitest/coverage-v8": ^5.1.2
+  astro: ^7.5.2
   cosmiconfig: ^10.0.1
-  cspell: ^10.3.6
+  cspell: ^10.7.0
   esbuild: ^0.28.2
-  eslint: ^10.12.0
+  eslint: ^10.17.0
   jsonc-parser: ^3.3.1
-  knip: ^6.40.0
-  lint-staged: ^16.4.0
+  knip: ^6.56.2
+  lint-staged: ^17.7.0
   publint: ^0.3.25
-  turbo: ^2.11.7
+  turbo: ^2.11.16
   typescript: ^6.0.3
-  vitest: ^5.0.3
-  wrangler: ^4.148.0
+  vitest: ^5.1.2
+  wrangler: ^4.175.0
   yaml: ^2.9.1
   yarn: ^1.22.22
 
 minimumReleaseAgeExclude:
   - "@santi020k/og"
-  - "@santi020k/lumen-astro@4.1.0"
-  - "@santi020k/lumen-core@4.1.0"
-  - "@santi020k/lumen@4.2.0"
+  - "@santi020k/lumen-astro@6.1.0"
+  - "@santi020k/lumen-core@6.1.0"
   - "@santi020k/eslint-config-typescript"
   - js-yaml@4.3.2
 
 overrides:
-  "eslint-plugin-tsdoc>@typescript-eslint/utils": 8.71.1
-  glob@>=9 <14.0.2: 14.0.6
-  minimatch@>=7 <11.0.1: 11.0.9
-  eslint-plugin-import-x@4: 4.18.1
-  "micromark-extension-math>katex": 0.19.0
-  "miniflare>sharp": 0.35.5
+  "eslint-plugin-tsdoc>@typescript-eslint/utils": 8.76.0
+  glob@>=9 <14.0.2: 14.0.9
+  minimatch@>=7 <11.0.10: 11.0.13
+  eslint-plugin-import-x@4: 4.20.3
+  "micromark-extension-math>katex": 0.19.1
+  "miniflare>sharp": 0.35.6
   "satori>fflate": 0.7.5
-  oxlint: 1.87.0
+  oxlint: 1.98.0
   storybook@>=10.0.0 <10.6.3: 10.6.3
+  css-what@>=2.0.0 <8.1.0: 8.1.0
   zod@>=4.0.0 <4.6.7: 4.6.7
   undici@>=7.0.0 <7.30.1: 7.30.1
   undici@>=8.0.0 <8.12.3: 8.12.3
   fast-uri@>=3.0.0 <3.1.9: 3.1.9
-
-packageExtensions:
-  "@astrojs/astro2tsx@0.1.2":
-    dependencies:
-      "@emnapi/runtime": 1.11.3

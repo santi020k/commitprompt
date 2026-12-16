@@ -1,5 +1,7 @@
 import { expect, test } from '@playwright/test'
 
+import { formatCommitMessage } from '../../../packages/commitprompt/src/message'
+
 for (const theme of ['dark', 'light'] as const) {
   test(`navigation keeps the ${theme} appearance and reinitializes controls`, async ({ page }) => {
     await page.emulateMedia({ colorScheme: theme })
@@ -10,13 +12,13 @@ for (const theme of ['dark', 'light'] as const) {
 
     await page.getByRole('tab', { exact: true, name: 'npm' }).click()
 
-    await page.locator('.primary-nav').getByRole('link', { exact: true, name: 'Docs' }).click()
+    await page.getByRole('navigation', { name: 'Primary navigation' }).getByRole('link', { exact: true, name: 'Docs' }).click()
 
     await expect(page).toHaveURL(/\/docs\/$/)
 
     await expect(page.locator('html')).toHaveAttribute('data-theme', theme)
 
-    await expect(page.locator('.primary-nav').getByRole('link', { exact: true, name: 'Docs' })).toHaveAttribute('aria-current', 'page')
+    await expect(page.getByRole('navigation', { name: 'Primary navigation' }).getByRole('link', { exact: true, name: 'Docs' })).toHaveAttribute('aria-current', 'page')
 
     expect(await page.evaluate(() => '__commitpromptNavigationProbe' in window)).toBe(true)
 
@@ -99,18 +101,14 @@ test('documentation deep links update navigation and remain below the header', a
   await expect(navigation.getByRole('link', { name: 'Git hooks', exact: true })).toHaveAttribute('aria-current', 'location')
 })
 
-test('reduced motion keeps the full homepage content available', async ({ page }) => {
+test('reduced motion shows the finished mark and a visible focus ring', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
 
   await page.goto('/')
 
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
 
-  for (const section of await page.locator('main [data-ui-scroll-reveal]').all()) {
-    await section.scrollIntoViewIfNeeded()
-
-    await expect(section).toHaveCSS('opacity', '1')
-  }
+  await expect(page.locator('.hero-mark .brand-mark-echo').first()).toHaveCSS('animation-name', 'none')
 
   await page.getByRole('banner').getByRole('link', { name: 'Commitprompt home' }).focus()
 
@@ -122,13 +120,147 @@ test('reduced motion keeps the full homepage content available', async ({ page }
 test('footer links navigate between the homepage and documentation', async ({ page }) => {
   await page.goto('/')
 
-  await page.getByRole('contentinfo').getByRole('link', { name: 'Read the docs' }).click()
+  await page.getByRole('contentinfo').getByRole('link', { name: 'Commit format' }).click()
 
-  await expect(page).toHaveURL(/\/docs\/$/)
+  await expect(page).toHaveURL(/\/docs\/#commit-format$/)
 
   await page.getByRole('contentinfo').getByRole('link', { name: 'Commitprompt home' }).click()
 
   await expect(page).toHaveURL('/')
 
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+})
+
+test('the composer copies the message the CLI formatter writes', async ({ context, page }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+
+  await page.goto('/')
+
+  const composer = page.locator('commit-composer')
+
+  await composer.getByRole('radio', { name: 'fix' }).check()
+
+  await expect(composer.locator('[data-type-description]')).toHaveText('A bug fix')
+
+  await composer.getByLabel('Scope').fill('docs')
+
+  await composer.getByLabel('Short imperative description').fill('  correct the hook example  ')
+
+  await composer.getByRole('switch', { name: 'Includes a breaking change' }).check()
+
+  await composer.getByLabel('Describe the breaking change').fill('rename the hook')
+
+  const message = formatCommitMessage({
+    body: '',
+    breaking: 'rename the hook',
+    issues: '',
+    scope: 'docs',
+    subject: 'correct the hook example',
+    type: 'fix'
+  })
+
+  await expect(composer.locator('[data-header]')).toHaveText(message.split('\n')[0] ?? '')
+
+  await expect(composer.getByRole('status')).toHaveText('Ready to commit.')
+
+  await composer.getByRole('button', { name: 'Copy message' }).click()
+
+  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(message)
+})
+
+test('the composer reports each rule a description breaks', async ({ page }) => {
+  await page.goto('/')
+
+  const composer = page.locator('commit-composer')
+  const subject = composer.getByLabel('Short imperative description')
+
+  const cases = [
+    { rule: 'subject', value: '' },
+    { rule: 'case', value: 'Add validation' },
+    { rule: 'full-stop', value: 'add validation.' },
+    { rule: 'length', value: 'a'.repeat(100) }
+  ] as const
+
+  for (const { rule, value } of cases) {
+    await subject.fill(value)
+
+    await expect(composer.locator('[data-passed="false"]')).toHaveCount(1)
+
+    await expect(composer.locator(`[data-rule="${rule}"]`)).toHaveAttribute('data-passed', 'false')
+
+    await expect(composer.getByRole('status')).toHaveText('Revise this commit.')
+  }
+
+  await subject.fill('add validation')
+
+  await composer.getByRole('switch', { name: 'Includes a breaking change' }).check()
+
+  await composer.getByLabel('Describe the breaking change').fill('')
+
+  await expect(composer.getByRole('status')).toHaveText('Describe the breaking change to continue.')
+})
+
+test('the composer works after client navigation', async ({ page }) => {
+  await page.goto('/docs/')
+
+  await page.getByRole('banner').getByRole('link', { name: 'Commitprompt home' }).click()
+
+  const composer = page.locator('commit-composer')
+
+  await composer.getByLabel('Short imperative description').fill('Add validation')
+
+  await expect(composer.getByRole('status')).toHaveText('Revise this commit.')
+})
+
+test('search finds guide sections by their content', async ({ page }) => {
+  await page.goto('/')
+
+  await page.getByRole('button', { name: 'Search' }).click()
+
+  const dialog = page.getByRole('dialog', { name: 'Search the guide' })
+
+  await dialog.getByRole('searchbox').fill('husky')
+
+  await expect(dialog.getByRole('link').first()).toContainText('Project setup')
+
+  await dialog.getByRole('searchbox').fill('ZED_COMMIT_MESSAGE_INSTRUCTIONS')
+
+  await expect(dialog.getByRole('link').first()).toContainText('Upgrading from v1 to v2')
+
+  await dialog.getByRole('searchbox').fill('no such section')
+
+  await expect(dialog.getByRole('link')).toHaveCount(0)
+
+  await dialog.getByRole('searchbox').fill('git hooks')
+
+  await dialog.getByRole('link', { name: /^Git hooks/u }).click()
+
+  await expect(page).toHaveURL(/\/docs\/#git-hooks$/)
+
+  await expect(dialog).toBeHidden()
+})
+
+test('the phone menu opens the navigation and closes with Escape', async ({ page }) => {
+  await page.setViewportSize({ height: 800, width: 390 })
+
+  await page.goto('/')
+
+  const menu = page.getByRole('button', { exact: true, name: 'Menu' })
+  const navigation = page.getByRole('navigation', { name: 'Primary navigation' })
+
+  await expect(navigation).toBeHidden()
+
+  await menu.click()
+
+  await expect(navigation.getByRole('link', { name: 'GitHub' })).toBeVisible()
+
+  await page.keyboard.press('Escape')
+
+  await expect(navigation).toBeHidden()
+
+  await menu.click()
+
+  await navigation.getByRole('link', { name: 'Docs' }).click()
+
+  await expect(page).toHaveURL(/\/docs\/$/)
 })

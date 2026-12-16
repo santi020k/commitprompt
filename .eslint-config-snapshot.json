@@ -9,6 +9,7 @@
         "@typescript-eslint",
         "jsonc",
         "markdown",
+        "vitest",
         "yml"
       ],
       "rules": {
@@ -16,6 +17,36 @@
           0
         ],
         "@babel/semi": [
+          0
+        ],
+        "@html-eslint/attrs-newline": [
+          0
+        ],
+        "@html-eslint/class-spacing": [
+          0
+        ],
+        "@html-eslint/element-newline": [
+          0
+        ],
+        "@html-eslint/indent": [
+          0
+        ],
+        "@html-eslint/no-extra-spacing-attrs": [
+          0
+        ],
+        "@html-eslint/no-extra-spacing-tags": [
+          0
+        ],
+        "@html-eslint/no-extra-spacing-text": [
+          0
+        ],
+        "@html-eslint/no-multiple-empty-lines": [
+          0
+        ],
+        "@html-eslint/no-trailing-spaces": [
+          0
+        ],
+        "@html-eslint/quotes": [
           0
         ],
         "@stylistic/array-bracket-newline": [
@@ -71,6 +102,9 @@
           {
             "enforceForClassMembers": true
           }
+        ],
+        "@stylistic/curly-newline": [
+          0
         ],
         "@stylistic/dot-location": [
           0,
@@ -430,6 +464,21 @@
         "@stylistic/jsx/jsx-max-props-per-line": [
           0
         ],
+        "@stylistic/jsx/jsx-newline": [
+          0
+        ],
+        "@stylistic/jsx/jsx-one-expression-per-line": [
+          0
+        ],
+        "@stylistic/jsx/jsx-props-no-multi-spaces": [
+          0
+        ],
+        "@stylistic/jsx/jsx-tag-spacing": [
+          0
+        ],
+        "@stylistic/jsx/jsx-wrap-multilines": [
+          0
+        ],
         "@stylistic/key-spacing": [
           0,
           {}
@@ -451,6 +500,9 @@
           {
             "beforeBlockComment": true
           }
+        ],
+        "@stylistic/list-style": [
+          0
         ],
         "@stylistic/max-len": [
           0,
@@ -620,6 +672,18 @@
           {
             "allowSingleLineBlocks": false
           }
+        ],
+        "@stylistic/plus/curly-newline": [
+          0
+        ],
+        "@stylistic/plus/indent-binary-ops": [
+          0
+        ],
+        "@stylistic/plus/type-generic-spacing": [
+          0
+        ],
+        "@stylistic/plus/type-named-tuple-spacing": [
+          0
         ],
         "@stylistic/quote-props": [
           0,
@@ -835,6 +899,30 @@
         "@typescript-eslint/type-annotation-spacing": [
           0
         ],
+        "@vitest/padding-around-after-all-blocks": [
+          0
+        ],
+        "@vitest/padding-around-after-each-blocks": [
+          0
+        ],
+        "@vitest/padding-around-all": [
+          0
+        ],
+        "@vitest/padding-around-before-all-blocks": [
+          0
+        ],
+        "@vitest/padding-around-before-each-blocks": [
+          0
+        ],
+        "@vitest/padding-around-describe-blocks": [
+          0
+        ],
+        "@vitest/padding-around-expect-groups": [
+          0
+        ],
+        "@vitest/padding-around-test-blocks": [
+          0
+        ],
         "array-bracket-newline": [
           0
         ],
@@ -920,6 +1008,39 @@
         "flowtype/union-intersection-spacing": [
           0
         ],
+        "ft-flow/boolean-style": [
+          0
+        ],
+        "ft-flow/delimiter-dangle": [
+          0
+        ],
+        "ft-flow/generic-spacing": [
+          0
+        ],
+        "ft-flow/object-type-curly-spacing": [
+          0
+        ],
+        "ft-flow/object-type-delimiter": [
+          0
+        ],
+        "ft-flow/quotes": [
+          0
+        ],
+        "ft-flow/semi": [
+          0
+        ],
+        "ft-flow/space-after-type-colon": [
+          0
+        ],
+        "ft-flow/space-before-generic-bracket": [
+          0
+        ],
+        "ft-flow/space-before-type-colon": [
+          0
+        ],
+        "ft-flow/union-intersection-spacing": [
+          0
+        ],
         "func-call-spacing": [
           0
         ],
@@ -933,6 +1054,36 @@
           0
         ],
         "generator-star-spacing": [
+          0
+        ],
+        "html/attrs-newline": [
+          0
+        ],
+        "html/class-spacing": [
+          0
+        ],
+        "html/element-newline": [
+          0
+        ],
+        "html/indent": [
+          0
+        ],
+        "html/no-extra-spacing-attrs": [
+          0
+        ],
+        "html/no-extra-spacing-tags": [
+          0
+        ],
+        "html/no-extra-spacing-text": [
+          0
+        ],
+        "html/no-multiple-empty-lines": [
+          0
+        ],
+        "html/no-trailing-spaces": [
+          0
+        ],
+        "html/quotes": [
           0
         ],
         "implicit-arrow-linebreak": [
@@ -1313,6 +1464,30 @@
         "unicorn/template-indent": [
           0
         ],
+        "vitest/padding-around-after-all-blocks": [
+          0
+        ],
+        "vitest/padding-around-after-each-blocks": [
+          0
+        ],
+        "vitest/padding-around-all": [
+          0
+        ],
+        "vitest/padding-around-before-all-blocks": [
+          0
+        ],
+        "vitest/padding-around-before-each-blocks": [
+          0
+        ],
+        "vitest/padding-around-describe-blocks": [
+          0
+        ],
+        "vitest/padding-around-expect-groups": [
+          0
+        ],
+        "vitest/padding-around-test-blocks": [
+          0
+        ],
         "vue/array-bracket-newline": [
           0
         ],
@@ -1472,6 +1647,7 @@
         "@stylistic",
         "@typescript-eslint",
         "jsonc",
+        "vitest",
         "yml"
       ],
       "rules": {
@@ -1479,6 +1655,36 @@
           0
         ],
         "@babel/semi": [
+          0
+        ],
+        "@html-eslint/attrs-newline": [
+          0
+        ],
+        "@html-eslint/class-spacing": [
+          0
+        ],
+        "@html-eslint/element-newline": [
+          0
+        ],
+        "@html-eslint/indent": [
+          0
+        ],
+        "@html-eslint/no-extra-spacing-attrs": [
+          0
+        ],
+        "@html-eslint/no-extra-spacing-tags": [
+          0
+        ],
+        "@html-eslint/no-extra-spacing-text": [
+          0
+        ],
+        "@html-eslint/no-multiple-empty-lines": [
+          0
+        ],
+        "@html-eslint/no-trailing-spaces": [
+          0
+        ],
+        "@html-eslint/quotes": [
           0
         ],
         "@stylistic/array-bracket-newline": [
@@ -1534,6 +1740,9 @@
           {
             "enforceForClassMembers": true
           }
+        ],
+        "@stylistic/curly-newline": [
+          0
         ],
         "@stylistic/dot-location": [
           0,
@@ -1893,6 +2102,21 @@
         "@stylistic/jsx/jsx-max-props-per-line": [
           0
         ],
+        "@stylistic/jsx/jsx-newline": [
+          0
+        ],
+        "@stylistic/jsx/jsx-one-expression-per-line": [
+          0
+        ],
+        "@stylistic/jsx/jsx-props-no-multi-spaces": [
+          0
+        ],
+        "@stylistic/jsx/jsx-tag-spacing": [
+          0
+        ],
+        "@stylistic/jsx/jsx-wrap-multilines": [
+          0
+        ],
         "@stylistic/key-spacing": [
           0,
           {}
@@ -1914,6 +2138,9 @@
           {
             "beforeBlockComment": true
           }
+        ],
+        "@stylistic/list-style": [
+          0
         ],
         "@stylistic/max-len": [
           0,
@@ -2083,6 +2310,18 @@
           {
             "allowSingleLineBlocks": false
           }
+        ],
+        "@stylistic/plus/curly-newline": [
+          0
+        ],
+        "@stylistic/plus/indent-binary-ops": [
+          0
+        ],
+        "@stylistic/plus/type-generic-spacing": [
+          0
+        ],
+        "@stylistic/plus/type-named-tuple-spacing": [
+          0
         ],
         "@stylistic/quote-props": [
           0,
@@ -2298,6 +2537,30 @@
         "@typescript-eslint/type-annotation-spacing": [
           0
         ],
+        "@vitest/padding-around-after-all-blocks": [
+          0
+        ],
+        "@vitest/padding-around-after-each-blocks": [
+          0
+        ],
+        "@vitest/padding-around-all": [
+          0
+        ],
+        "@vitest/padding-around-before-all-blocks": [
+          0
+        ],
+        "@vitest/padding-around-before-each-blocks": [
+          0
+        ],
+        "@vitest/padding-around-describe-blocks": [
+          0
+        ],
+        "@vitest/padding-around-expect-groups": [
+          0
+        ],
+        "@vitest/padding-around-test-blocks": [
+          0
+        ],
         "array-bracket-newline": [
           0
         ],
@@ -2383,6 +2646,39 @@
         "flowtype/union-intersection-spacing": [
           0
         ],
+        "ft-flow/boolean-style": [
+          0
+        ],
+        "ft-flow/delimiter-dangle": [
+          0
+        ],
+        "ft-flow/generic-spacing": [
+          0
+        ],
+        "ft-flow/object-type-curly-spacing": [
+          0
+        ],
+        "ft-flow/object-type-delimiter": [
+          0
+        ],
+        "ft-flow/quotes": [
+          0
+        ],
+        "ft-flow/semi": [
+          0
+        ],
+        "ft-flow/space-after-type-colon": [
+          0
+        ],
+        "ft-flow/space-before-generic-bracket": [
+          0
+        ],
+        "ft-flow/space-before-type-colon": [
+          0
+        ],
+        "ft-flow/union-intersection-spacing": [
+          0
+        ],
         "func-call-spacing": [
           0
         ],
@@ -2396,6 +2692,36 @@
           0
         ],
         "generator-star-spacing": [
+          0
+        ],
+        "html/attrs-newline": [
+          0
+        ],
+        "html/class-spacing": [
+          0
+        ],
+        "html/element-newline": [
+          0
+        ],
+        "html/indent": [
+          0
+        ],
+        "html/no-extra-spacing-attrs": [
+          0
+        ],
+        "html/no-extra-spacing-tags": [
+          0
+        ],
+        "html/no-extra-spacing-text": [
+          0
+        ],
+        "html/no-multiple-empty-lines": [
+          0
+        ],
+        "html/no-trailing-spaces": [
+          0
+        ],
+        "html/quotes": [
           0
         ],
         "implicit-arrow-linebreak": [
@@ -2764,6 +3090,30 @@
         "unicorn/template-indent": [
           0
         ],
+        "vitest/padding-around-after-all-blocks": [
+          0
+        ],
+        "vitest/padding-around-after-each-blocks": [
+          0
+        ],
+        "vitest/padding-around-all": [
+          0
+        ],
+        "vitest/padding-around-before-all-blocks": [
+          0
+        ],
+        "vitest/padding-around-before-each-blocks": [
+          0
+        ],
+        "vitest/padding-around-describe-blocks": [
+          0
+        ],
+        "vitest/padding-around-expect-groups": [
+          0
+        ],
+        "vitest/padding-around-test-blocks": [
+          0
+        ],
         "vue/array-bracket-newline": [
           0
         ],
@@ -2913,7 +3263,7 @@
         ]
       }
     },
-    ".github/FUNDING.yml": {
+    ".claude/worktrees/ecstatic-chatterjee-1d9900/.github/FUNDING.yml": {
       "globals": {},
       "languageOptions": {
         "ecmaVersion": "latest"
@@ -4269,7 +4619,7 @@
         ]
       }
     },
-    "apps/docs/astro.config.ts": {
+    ".claude/worktrees/ecstatic-chatterjee-1d9900/apps/docs/astro.config.ts": {
       "globals": {
         "__dirname": "off",
         "__filename": "off",
@@ -7987,7 +8337,7 @@
         ]
       }
     },
-    "apps/docs/og.audit.config.mjs": {
+    ".claude/worktrees/ecstatic-chatterjee-1d9900/apps/docs/og.audit.config.mjs": {
       "globals": {
         "__dirname": "off",
         "__filename": "off",
@@ -11268,7 +11618,7 @@
         ]
       }
     },
-    "apps/docs/src/layouts/Base.astro": {
+    ".claude/worktrees/ecstatic-chatterjee-1d9900/apps/docs/src/layouts/Base.astro": {
       "globals": {
         "__dirname": false,
         "__filename": false,
@@ -13738,7 +14088,7 @@
         ]
       }
     },
-    "apps/docs/tests/accessibility.test.ts": {
+    ".claude/worktrees/ecstatic-chatterjee-1d9900/apps/docs/tests/accessibility.test.ts": {
       "globals": {
         "__dirname": "off",
         "__filename": "off",
@@ -17417,7 +17767,7 @@
         ]
       }
     },
-    "commitlint.config.js": {
+    ".claude/worktrees/ecstatic-chatterjee-1d9900/commitlint.config.js": {
       "globals": {
         "__dirname": false,
         "__filename": false,
@@ -20673,7 +21023,7 @@
         ]
       }
     },
-    "eslint.config.js": {
+    ".claude/worktrees/ecstatic-chatterjee-1d9900/eslint.config.js": {
       "globals": {
         "__dirname": false,
         "__filename": false,
@@ -23929,7 +24279,7 @@
         ]
       }
     },
-    "packages/commitprompt/tests/fixtures/vscode-settings.jsonc": {
+    ".claude/worktrees/ecstatic-chatterjee-1d9900/packages/commitprompt/tests/fixtures/vscode-settings.jsonc": {
       "globals": {},
       "languageOptions": {
         "ecmaVersion": "latest"
@@ -25380,7 +25730,7 @@
         ]
       }
     },
-    "pnpm-workspace.yaml": {
+    ".claude/worktrees/ecstatic-chatterjee-1d9900/pnpm-workspace.yaml": {
       "globals": {},
       "languageOptions": {
         "ecmaVersion": "latest"

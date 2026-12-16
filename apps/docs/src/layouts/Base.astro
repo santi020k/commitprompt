@@ -1,15 +1,20 @@
 ---
 import { ClientRouter } from 'astro:transitions'
 
-import '@santi020k/lumen-astro/styles.css'
+import '@fontsource-variable/outfit/wght.css'
+import '@fontsource/commit-mono/latin-400.css'
+import '@fontsource/commit-mono/latin-700.css'
 import '../styles/global.css'
 
+import displayFont from '@fontsource-variable/outfit/files/outfit-latin-wght-normal.woff2?url'
 import {
   BackToTop,
   Icon,
-  Link,
-  NavigationMenu,
   ScrollProgress,
+  SearchDialog,
+  SearchDialogTrigger,
+  SiteFooter,
+  SiteHeader,
   SkipLink,
   ThemeToggle
 } from '@santi020k/lumen-astro'
@@ -17,6 +22,8 @@ import UIPrimitives from '@santi020k/lumen-astro/runtime'
 import MetadataHead from '@santi020k/og/astro/head'
 import { defineSite } from '@santi020k/og/site'
 
+import Wordmark from '../assets/wordmark.svg'
+import { repositoryUrl } from '../lib/repository'
 import { getSocialImageUrl } from '../lib/social-image'
 
 interface Props {
@@ -37,6 +44,7 @@ const {
   socialImageAlt = title
 } = Astro.props
 
+const isDocs = Astro.url.pathname.startsWith('/docs')
 const canonicalUrl = new URL(Astro.url.pathname, Astro.site)
 const socialImageUrl = getSocialImageUrl(Astro.url.pathname, Astro.site, socialImage)
 
@@ -62,7 +70,9 @@ const page = site.page({
     <meta name="viewport" content="width=device-width" />
     <ClientRouter fallback="swap" />
     <MetadataHead {page} site={site.options} noindexPolicy="minimal" />
-    <meta name="theme-color" content="#0b0b0d" />
+    <meta name="theme-color" content="#ffd51f" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#17140a" media="(prefers-color-scheme: dark)" />
+    <link rel="preload" href={displayFont} as="font" type="font/woff2" crossorigin />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/site.webmanifest" />
@@ -92,6 +102,12 @@ const page = site.page({
     <script>
       import type { TransitionBeforeSwapEvent } from 'astro:transitions/client'
 
+import { bindLumenSearchDialog } from '@santi020k/lumen-astro/search-dialog'
+
+import { searchGuide } from '../lib/docs-search'
+
+      bindLumenSearchDialog('guide-search', searchGuide)
+
       document.addEventListener('astro:before-swap', (event: TransitionBeforeSwapEvent) => {
         const theme = document.documentElement.dataset.theme
 
@@ -99,63 +115,64 @@ const page = site.page({
           event.newDocument.documentElement.dataset.theme = theme
         }
       })
-    </script>
+</script>
   </head>
   <body>
     <UIPrimitives />
     <SkipLink href="#main-content">Skip to content</SkipLink>
-    <header class="site-header">
-      <div class="shell nav-shell">
-        <Link
-          aria-label="Commitprompt home"
-          class="wordmark"
-          href="/"
-          variant="inherit"
-        >
-          <img src="/icon.svg" alt="" width="30" height="30" />
-          <span>commit<span>prompt</span></span>
-        </Link>
-        <NavigationMenu aria-label="Primary navigation" class="primary-nav" variant="unstyled">
-          <Link class="nav-home" href="/" aria-current={Astro.url.pathname === '/' ? 'page' : undefined}>Home</Link>
-          <Link href="/docs/" aria-current={Astro.url.pathname.startsWith('/docs') ? 'page' : undefined}>Docs</Link>
-          <Link aria-label="Commitprompt on GitHub" href="https://github.com/santi020k/commitprompt" newTab>
-            <span class="nav-github-label">GitHub</span>
-            <Icon name="arrow-up-right" class="nav-external-icon" />
-          </Link>
-          <ThemeToggle storageKey="commitprompt-theme" />
-        </NavigationMenu>
-      </div>
-    </header>
+    <SiteHeader class="site-header field" collapse="sheet" navLabel="Primary navigation">
+      <a slot="brand" aria-label="Commitprompt home" href="/">
+        <img src="/icon.svg" alt="" width="36" height="36" />
+        <Wordmark aria-hidden="true" class="wordmark" />
+      </a>
+      <a href="/docs/" aria-current={isDocs ? 'page' : undefined}>Docs</a>
+      <a href={`${repositoryUrl}/releases`} rel="noopener noreferrer" target="_blank">Releases</a>
+      <a href={repositoryUrl} rel="noopener noreferrer" target="_blank">GitHub</a>
+      <Fragment slot="actions">
+        <SearchDialogTrigger fallbackHref="/docs/" label="Search" target="guide-search" />
+        <ThemeToggle storageKey="commitprompt-theme" />
+      </Fragment>
+    </SiteHeader>
+    <SearchDialog id="guide-search" labels={{ field: 'Search the guide', title: 'Search the guide' }} />
     <main id="main-content" tabindex="-1">
-      {Astro.url.pathname.startsWith('/docs') && <ScrollProgress />}
+      {isDocs && <ScrollProgress />}
       <slot />
     </main>
-    <footer class="site-footer">
-      <div class="shell footer-content">
-        <div class="footer-main">
-          <div class="footer-identity">
-            <Link href="/" class="footer-wordmark" aria-label="Commitprompt home">
-              <Icon name="terminal" />
-              <span>commit<span class="wordmark-accent">prompt</span></span>
-            </Link>
-            <p>A small tool. A clearer history.</p>
-          </div>
-          <nav class="footer-navigation" aria-label="Footer">
-            <Link href="/docs/">Read the docs <Icon name="arrow-right" /></Link>
-            <Link href="https://github.com/santi020k/commitprompt" newTab>Explore on GitHub <Icon name="arrow-up-right" /></Link>
-          </nav>
+    <div class="site-end field">
+      <SiteFooter>
+        <a slot="brand" aria-label="Commitprompt home" href="/">
+          <Wordmark aria-hidden="true" class="wordmark" />
+        </a>
+        <p slot="brand">A focused prompt for Conventional Commits.</p>
+        <div data-slot="site-footer-group">
+          <h2>Guide</h2>
+          <ul>
+            <li><a href="/docs/#installation">Installation</a></li>
+            <li><a href="/docs/#commit-format">Commit format</a></li>
+            <li><a href="/docs/#automation-ai">Automation and AI</a></li>
+            <li><a href="/docs/#programmatic-api">Programmatic API</a></li>
+          </ul>
         </div>
-        <div class="footer-bottom">
-          <p class="footer-signature"><Icon name="git-commit-horizontal" /> Commit with intent.</p>
-          <div class="footer-links">
-            <span>Made by <Link href="https://santi020k.com" newTab>santi020k</Link></span>
-            <Link href="https://github.com/santi020k/commitprompt/blob/main/LICENSE" newTab>MIT licensed</Link>
-            <Link href="https://lumen.santi020k.com" newTab>Built with Lumen</Link>
-          </div>
+        <div data-slot="site-footer-group">
+          <h2>Project</h2>
+          <ul>
+            <li><a href={repositoryUrl}>Source on GitHub</a></li>
+            <li><a href="https://www.npmjs.com/package/@santi020k/commitprompt">Package on npm</a></li>
+            <li><a href={`${repositoryUrl}/issues`}>Report an issue</a></li>
+            <li><a href={`${repositoryUrl}/blob/main/LICENSE`}>MIT license</a></li>
+          </ul>
         </div>
-      </div>
-    </footer>
-    <BackToTop aria-label="Back to top" class="back-to-top">
+        <div data-slot="site-footer-group">
+          <h2>Made by</h2>
+          <ul>
+            <li><a href="https://santi020k.com">santi020k</a></li>
+            <li><a href="https://lumen.santi020k.com">Built with Lumen</a></li>
+          </ul>
+        </div>
+      </SiteFooter>
+      <Wordmark aria-hidden="true" class="wordmark site-end-wordmark" />
+    </div>
+    <BackToTop aria-label="Back to top" class="back-to-top" focusTarget="#main-content" revealAfter={900}>
       <Icon name="arrow-up" />
     </BackToTop>
   </body>

@@ -232,6 +232,57 @@ describe('commitprompt executable', () => {
     expect(result.stderr).toBe('')
   })
 
+  test.each([
+    [['format', '--help'], 'commitprompt format [--json] [--input <path>]'],
+    [['commit', '-h'], 'commitprompt commit --yes [--json]'],
+    [['setup', '--help'], 'setup project'],
+    [['setup', 'project', '--help'], '--only <action[,action]>'],
+    [['setup', 'zed', '--help'], 'commitprompt setup zed']
+  ])('prints command help for %j', (arguments_, expected) => {
+    const result = runBinary(arguments_)
+
+    expect(result.status).toBe(0)
+    expect(result.stdout).toContain(expected)
+    expect(result.stderr).toBe('')
+  })
+
+  test('prints the installed version', () => {
+    const manifest = JSON.parse(readFileSync(
+      resolve(import.meta.dirname, '../package.json'), 'utf8'
+    )) as { version: string }
+
+    expect(runBinary(['--version']).stdout).toBe(`${manifest.version}\n`)
+  })
+
+  test.each([
+    [['types', '--yes'], 'The types command does not accept --yes.'],
+    [['format', '--cwd', '/tmp'], 'The format command does not accept --cwd.'],
+    [['types', '--cwd', '--json'], '--cwd requires a value.'],
+    [['types', '--cwd'], '--cwd requires a value.'],
+    [['types', '--json=yes'], '--json does not accept a value.'],
+    [['types', 'extra'], 'Unknown argument: extra'],
+    [['setup', 'project', '--only', 'unknown'], 'Unknown project setup action: unknown'],
+    [['setup', 'project', '--check', '--dry-run'], '--check and --dry-run cannot be used together.'],
+    [['setup', 'editors', '--editor', 'vim'], '--editor requires zed or vscode.'],
+    [['setup'], 'Missing setup target.'],
+    [['setup', 'vim'], 'Unknown setup target: vim'],
+    [['unknown'], 'Unknown argument: unknown']
+  ])('rejects invalid arguments: %j', (arguments_, expected) => {
+    const result = runBinary(arguments_)
+
+    expect(result.status).toBe(1)
+    expect(result.stdout).toBe('')
+    expect(result.stderr).toContain(expected)
+  })
+
+  test('accepts inline option values', () => {
+    const directory = createProject()
+    const result = runBinary(['types', '--json', `--cwd=${directory}`])
+
+    expect(result.status).toBe(0)
+    expect(JSON.parse(result.stdout)).toHaveProperty('types')
+  })
+
   test('rejects unknown options with a machine-readable error', () => {
     const result = runBinary(['format', '--json', '--unknown'])
 
@@ -529,5 +580,39 @@ describe('commitprompt executable', () => {
       JSON.parse(result.stdout)
     }).not.toThrow()
     expect(result.stderr).toBe('')
+  })
+
+  test.each(['types', 'validate'])('rejects a missing --cwd directory for %s', command => {
+    const missing = join(createProject(), 'missing')
+    const result = runBinary([command, '--json', '--cwd', missing], { input: 'feat: add a flag' })
+
+    expect(result.status).toBe(1)
+    expect(result.stdout).toBe('')
+    expect(JSON.parse(result.stderr)).toEqual({ error: `Directory not found: ${missing}` })
+  })
+
+  test('ignores Git comments and the verbose diff in a message file', () => {
+    const directory = createProject()
+    const inputPath = join(directory, 'message.txt')
+    const longLine = 'x'.repeat(150)
+
+    const message = [
+      'feat: add a flag',
+      '',
+      `#\tnew file:   ${longLine}`,
+      '# ------------------------ >8 ------------------------',
+      'diff --git a/wide b/wide',
+      `+${longLine}`,
+      ''
+    ].join('\n')
+
+    writeFileSync(inputPath, message)
+
+    const fileResult = runBinary(['validate', '--json', '--input', inputPath, '--cwd', directory])
+    const stdinResult = runBinary(['validate', '--json', '--cwd', directory], { input: message })
+
+    expect(JSON.parse(fileResult.stdout)).toEqual({ errors: [], valid: true, warnings: [] })
+    expect(stdinResult.status).toBe(1)
+    expect(stdinResult.stdout).toContain('body-max-line-length')
   })
 })

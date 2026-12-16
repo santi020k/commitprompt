@@ -1,22 +1,25 @@
 ---
+import '../styles/docs.css'
+
 import {
   Anchor,
-  Breadcrumb,
-  ButtonLink,
   Callout,
-  Card,
   Code,
   CodeTabs,
-  Icon,
+  HeadingAnchor,
   Kbd,
   Prose,
-  Separator
+  Steps,
+  StepsItem,
+  Terminal
 } from '@santi020k/lumen-astro'
 
 import Base from '../layouts/Base.astro'
+import { installItems, repositoryUrl } from '../lib/repository'
 
 const navigationItems = [
   { href: '#installation', label: 'Installation' },
+  { href: '#upgrading-from-version-1', label: 'Upgrading from v1' },
   { href: '#project-setup', label: 'Project setup' },
   { href: '#configuration', label: 'Configuration' },
   { href: '#usage', label: 'Usage' },
@@ -28,27 +31,6 @@ const navigationItems = [
   { href: '#programmatic-api', label: 'Programmatic API' },
   { href: '#requirements', label: 'Requirements' }
 ]
-
-const installItems = [
-  {
-    code: 'pnpm add --save-dev @santi020k/commitprompt',
-    label: 'pnpm',
-    language: 'shell',
-    value: 'pnpm'
-  },
-  {
-    code: 'npm install --save-dev @santi020k/commitprompt',
-    label: 'npm',
-    language: 'shell',
-    value: 'npm'
-  },
-  {
-    code: 'yarn add --dev @santi020k/commitprompt',
-    label: 'Yarn',
-    language: 'shell',
-    value: 'yarn'
-  }
-] as const
 
 const packageScript = `{
   "scripts": {
@@ -75,7 +57,7 @@ BREAKING CHANGE: optional breaking change
 
 Closes #123`
 
-const usageCommand = 'git add src/\npnpm commit'
+const usageLines = [{ text: 'git add src/' }, { text: 'pnpm commit' }] as const
 
 const hookItems = [
   {
@@ -105,15 +87,11 @@ commitprompt types --json
 commitprompt format --json <<'JSON'
 {
   "type": "feat",
-  "scope": "cli",
-  "subject": "accept structured input",
-  "body": "",
-  "breaking": "",
-  "issues": ""
+  "subject": "accept structured input"
 }
 JSON
 
-printf '%s\\n' 'feat(cli): accept structured input' \\
+printf '%s\\n' 'feat: accept structured input' \\
   | commitprompt validate --json`
 
 const programmaticExample = `import { stdin, stdout } from 'node:process'
@@ -127,6 +105,7 @@ import {
 const validator = createCommitlintValidator(process.cwd())
 const scopes = await validator.getScopes()
 const types = await validator.getTypes()
+const scopeRequired = await validator.isScopeRequired()
 const prompt = createInterface({ input: stdin, output: stdout })
 
 try {
@@ -135,6 +114,7 @@ try {
     git: createGitClient(process.cwd()),
     log: console.log,
     prompt,
+    scopeRequired,
     scopes,
     types,
     validator
@@ -163,36 +143,27 @@ const structuredData = {
   description="Install, configure, and use Commitprompt in any Git repository."
   structuredData={structuredData}
 >
+  <header class="docs-header field">
+    <div class="shell">
+      <h1>Commit with your repository’s rules.</h1>
+      <p>
+        Commitprompt is a small interactive CLI. It reads the local Commitlint
+        configuration, validates the finished message, and only commits after
+        you confirm it.
+      </p>
+    </div>
+  </header>
+
   <div class="docs-shell shell">
     <aside class="docs-sidebar">
-      <p class="docs-nav-title">In this guide</p>
       {/* Allow one pixel beyond the 7rem scroll inset for fractional layout positions. */}
       <Anchor aria-label="Documentation" activationOffset={113} items={navigationItems} />
     </aside>
 
     <article class="docs-content">
       <Prose>
-        <header class="docs-header">
-          <Breadcrumb class="docs-breadcrumb">
-            <a href="/">Commitprompt</a>
-            <Icon name="chevron-right" />
-            <span aria-current="page">Docs</span>
-          </Breadcrumb>
-          <p class="docs-eyebrow">The Commitprompt guide</p>
-          <h1>Commit with your repository’s rules.</h1>
-          <p class="lede">
-            Commitprompt is a small interactive CLI. It reads the local Commitlint
-            configuration, validates the finished message, and only commits after
-            you confirm it.
-          </p>
-          <div class="docs-meta">
-            <span>{navigationItems.length} sections, one focused workflow</span>
-            <span>npm · pnpm · Yarn</span>
-          </div>
-        </header>
-
-        <section id="installation">
-          <h2>Installation</h2>
+        <section data-guide-section>
+          <HeadingAnchor id="installation">Installation</HeadingAnchor>
           <p>
             Install Commitprompt. Conventional Commitlint rules are included, so
             no separate validation package or configuration is required.
@@ -212,22 +183,75 @@ const structuredData = {
           </Callout>
         </section>
 
-        <Separator />
+        <section data-guide-section>
+          <HeadingAnchor id="upgrading-from-version-1">Upgrading from v1 to v2</HeadingAnchor>
+          <p>
+            Update <Code>@santi020k/commitprompt</Code> to version 2. You can keep
+            your commit script and Commitlint configuration. Check any scripts
+            or integrations that call Commitprompt directly.
+          </p>
+          <ul>
+            <li>
+              Remove unsupported flags. For example, drop <Code>--cwd</Code> from{' '}
+              <Code>format</Code> and use <Code>--yes</Code> only with <Code>commit</Code>.
+              Run <Code>commitprompt format --help</Code> to see the accepted options.
+            </li>
+            <li>
+              Check <a href="#automation-ai">JSON input</a> for extra keys or
+              misspellings. Both <Code>format</Code> and <Code>commit</Code> reject
+              unknown fields. Existing six-field objects still work.
+            </li>
+            <li>
+              Preview <a href="#project-setup">project setup</a> before applying it.
+              In a workspace, running setup from a package now configures the
+              workspace root.
+            </li>
+          </ul>
+          <p>The package root also exports fewer helpers. Update your imports as follows.</p>
+          <dl class="api-list">
+            <div>
+              <dt>Prompt helpers</dt>
+              <dd>
+                Pass your prompt to <a href="#programmatic-api"><Code>runCommitFlow</Code></a>{' '}
+                in place of <Code>collectCommitAnswers</Code>, <Code>confirmCommit</Code>,
+                and <Code>confirmRetry</Code>.
+              </dd>
+            </div>
+            <div>
+              <dt>Editor settings paths</dt>
+              <dd>
+                Replace <Code>resolveVSCodeSettingsPath</Code> and <Code>resolveZedSettingsPath</Code>{' '}
+                with <Code>setupVSCode</Code> or <Code>setupZed</Code>. Pass{' '}
+                <Code>{'{ check: true }'}</Code> to read the returned <Code>settingsPath</Code>{' '}
+                without writing. Use <Code>SetupVSCodeOptions</Code> and <Code>SetupZedOptions</Code>{' '}
+                for the corresponding options.
+              </dd>
+            </div>
+            <div>
+              <dt>Templates and markers</dt>
+              <dd>
+                Use the Markdown files in <Code>templates/</Code> or let{' '}
+                <Code>setupProject</Code> manage the instruction blocks. Replace{' '}
+                <Code>ZED_COMMIT_MESSAGE_INSTRUCTIONS</Code> with <Code>COMMIT_MESSAGE_INSTRUCTIONS</Code>.
+              </dd>
+            </div>
+          </dl>
+        </section>
 
-        <section id="project-setup">
-          <h2>Project setup</h2>
+        <section data-guide-section>
+          <HeadingAnchor id="project-setup">Project setup</HeadingAnchor>
           <p>
             Configure package metadata, repository enforcement, and AI
             instructions in one idempotent operation:
           </p>
-          <Code
-            code="commitprompt setup project"
-            codeLabel="Set up a repository"
-            copy
-            label="Terminal"
-            language="shell"
-            variant="block"
-          />
+          <Terminal copy label="Set up a repository" lines={[{ text: 'commitprompt setup project' }]} title="Terminal" />
+          <p>
+            Inside a Git repository, setup looks up from the current directory
+            for a pnpm, npm, or Yarn workspace root. If it finds none, it uses
+            the nearest directory with a <Code>package.json</Code>. Run{' '}
+            <Code>commitprompt setup project --dry-run --json</Code> to check
+            the selected <Code>root</Code> and preview file changes.
+          </p>
           <p>
             Setup detects npm, pnpm, or Yarn; adds Commitprompt as a development
             dependency; sets the neutral <Code>commit</Code> script; writes a
@@ -235,29 +259,26 @@ const structuredData = {
             guarded guidance to <Code>AGENTS.md</Code> and GitHub Copilot
             instructions plus reusable agent skills. Run the detected package
             manager’s install command afterward to update the lockfile and install Husky.
-            Quality-managed repositories can explicitly select <Code>--only quality-hook</Code>
+            Quality-managed repositories can explicitly select <Code>--only quality-hook</Code>{' '}
             and run <Code>quality hooks install</Code>.
           </p>
           <Callout>
             <p>
               Existing Commitizen, Czg, and custom prompt configuration is
-              reported but never deleted. Preview with
-              <Code>commitprompt setup project --dry-run</Code>, or use
-              <Code>--check --json</Code> as a non-writing CI drift gate.
+              reported but never deleted. Use <Code>--check --json</Code> in CI
+              to exit with status 1 if setup would change files.
             </p>
           </Callout>
           <p>
             Run <Code>commitprompt setup editors</Code> to create tracked,
-            repository-aware instructions in <Code>.vscode/settings.json</Code>
+            repository-aware instructions in <Code>.vscode/settings.json</Code>{' '}
             and <Code>.zed/settings.json</Code>. Configured commit types and
             scopes are included without writing model preferences.
           </p>
         </section>
 
-        <Separator />
-
-        <section id="configuration">
-          <h2>Configuration</h2>
+        <section data-guide-section>
+          <HeadingAnchor id="configuration">Configuration</HeadingAnchor>
           <p>
             Configuration is optional. Commitprompt uses Conventional Commits
             rules by default. Add a repository configuration to customize them:
@@ -291,7 +312,7 @@ const structuredData = {
             </p>
           </Callout>
           <p>
-            Commitlint rule tuples use <Code>0</Code> to disable a rule,
+            Commitlint rule tuples use <Code>0</Code> to disable a rule,{' '}
             <Code>1</Code> for a warning, and <Code>2</Code> for an error.
             Commitprompt also passes through repository parser presets, plugins,
             ignores, default ignores, and help URLs when it validates a message.
@@ -310,27 +331,24 @@ const structuredData = {
           </Callout>
         </section>
 
-        <Separator />
-
-        <section id="usage">
-          <h2>Usage</h2>
+        <section data-guide-section>
+          <HeadingAnchor id="usage">Usage</HeadingAnchor>
           <div class="usage-grid">
-            <ol>
-              <li><strong>Stage</strong> the files that belong in the commit.</li>
-              <li><strong>Run</strong> your repository’s commit script.</li>
-              <li><strong>Describe</strong> the change with the focused prompts.</li>
-              <li><strong>Finish</strong> a multiline body with an empty line.</li>
-              <li><strong>Review</strong> the generated message and confirm.</li>
-            </ol>
-            <Code
-              code={usageCommand}
-              codeLabel="Stage files and start Commitprompt"
-              copy
-              label="Terminal"
-              language="shell"
-              variant="block"
-            />
+            <Steps layout="rail">
+              <StepsItem title="Stage">Add the files that belong in the commit.</StepsItem>
+              <StepsItem title="Run">Start your repository’s commit script.</StepsItem>
+              <StepsItem title="Describe">Answer the focused prompts about the change.</StepsItem>
+              <StepsItem title="Finish">End a multiline body with an empty line.</StepsItem>
+              <StepsItem title="Review">Read the generated message and confirm.</StepsItem>
+            </Steps>
+            <Terminal copy label="Stage files and start Commitprompt" lines={usageLines} title="Terminal" />
           </div>
+          <p>
+            If validation fails, choose to revise the message. Press <Kbd>Enter</Kbd>{' '}
+            to keep a previous answer, type a replacement, or enter <Kbd>-</Kbd>{' '}
+            to clear an optional answer. If Git or a hook rejects the commit,
+            retry the same message, edit it, or quit.
+          </p>
           <Callout>
             <p>
               Press <Kbd>Ctrl</Kbd> + <Kbd>C</Kbd> at any time to leave the prompt.
@@ -339,22 +357,13 @@ const structuredData = {
           </Callout>
         </section>
 
-        <Separator />
-
-        <section id="editor-ai">
-          <h2>Editor AI commit generation</h2>
+        <section data-guide-section>
+          <HeadingAnchor id="editor-ai">Editor AI commit generation</HeadingAnchor>
           <p>
             Configure an editor’s native commit-message generator to use
             Commitprompt’s Conventional Commit format in every project:
           </p>
-          <Code
-            code={'commitprompt setup zed\ncommitprompt setup vscode'}
-            codeLabel="Configure editor commit generation"
-            copy
-            label="Terminal"
-            language="shell"
-            variant="block"
-          />
+          <Terminal copy label="Configure editor commit generation" lines={[{ text: 'commitprompt setup zed' }, { text: 'commitprompt setup vscode' }]} title="Terminal" />
           <p>
             Each command updates the editor’s global settings while preserving
             comments, model selection, and existing commit-message instructions.
@@ -371,10 +380,8 @@ const structuredData = {
           </Callout>
         </section>
 
-        <Separator />
-
-        <section id="commit-format">
-          <h2>Commit format</h2>
+        <section data-guide-section>
+          <HeadingAnchor id="commit-format">Commit format</HeadingAnchor>
           <p>The generated message follows the Conventional Commits structure:</p>
           <Code
             code={commitFormat}
@@ -390,16 +397,15 @@ const structuredData = {
           </p>
         </section>
 
-        <Separator />
-
-        <section id="repository-rules">
-          <h2>Repository rules</h2>
+        <section data-guide-section>
+          <HeadingAnchor id="repository-rules">Repository rules</HeadingAnchor>
           <p>
             Repository rules and extended configurations take precedence over
             Commitprompt’s included defaults. Custom types and scopes appear in
             the prompts, and a message that fails validation can be revised
             without restarting the CLI. Without <Code>scope-enum</Code>, scope
-            remains optional and free-form.
+            remains free-form. It is optional unless <Code>scope-empty</Code>{' '}
+            rejects empty scopes.
           </p>
           <Callout>
             <p>
@@ -410,12 +416,10 @@ const structuredData = {
           </Callout>
         </section>
 
-        <Separator />
-
-        <section id="git-hooks">
-          <h2>Git hooks</h2>
+        <section data-guide-section>
+          <HeadingAnchor id="git-hooks">Git hooks</HeadingAnchor>
           <p>
-            Select <Code>--only quality-hook</Code> to add a <Code>commit-msg</Code> step to
+            Select <Code>--only quality-hook</Code> to add a <Code>commit-msg</Code> step to{' '}
             <Code>quality.yml</Code> that runs Commitprompt through the detected
             package manager, with npm using Node to load the local scoped API. It preserves unrelated Quality hook steps.
           </p>
@@ -441,10 +445,8 @@ const structuredData = {
           </p>
         </section>
 
-        <Separator />
-
-        <section id="automation-ai">
-          <h2>Automation and AI tools</h2>
+        <section data-guide-section>
+          <HeadingAnchor id="automation-ai">Automation and AI tools</HeadingAnchor>
           <p>
             AI tools can discover the repository’s allowed types and scopes, read
             generation instructions, format structured answers, and validate the
@@ -460,14 +462,24 @@ const structuredData = {
             variant="block"
           />
           <p>
-            The <Code>format</Code> and <Code>commit</Code> commands read a JSON
-            object from stdin by default. Every field is a string; optional values
-            use an empty string. Use <Code>--input &lt;path&gt;</Code> to read a
-            file and <Code>--cwd &lt;path&gt;</Code> to target another repository.
+            <Code>format</Code> and <Code>commit</Code> read one JSON object from
+            stdin or <Code>--input &lt;path&gt;</Code>. Only <Code>type</Code> and{' '}
+            <Code>subject</Code> are required. Both must be nonempty strings.
+            Omit <Code>scope</Code>, <Code>body</Code>, <Code>breaking</Code>, and{' '}
+            <Code>issues</Code> or supply strings, including empty strings.
+            Unknown fields and non-string values cause an error.
+          </p>
+          <p>
+            <Code>format --json</Code> returns the message in <Code>message</Code>.
+            Pass the message text itself to <Code>validate</Code>. To target a
+            different repository, use <Code>--cwd=path</Code> with{' '}
+            <Code>instructions</Code>, <Code>scopes</Code>, <Code>types</Code>,{' '}
+            <Code>validate</Code>, or <Code>commit</Code>. Each command lists its
+            supported options with <Code>--help</Code>.
           </p>
           <Callout>
             <p>
-              Creating a non-interactive commit requires
+              Creating a non-interactive commit requires{' '}
               <Code>commitprompt commit --yes --json</Code>. Commitprompt still
               requires staged changes, validates before calling Git, and leaves
               Git hooks enabled. Agents should only use it when the user has
@@ -476,19 +488,16 @@ const structuredData = {
           </Callout>
         </section>
 
-        <Separator />
-
-        <section id="programmatic-api">
-          <h2>Programmatic API</h2>
+        <section data-guide-section>
+          <HeadingAnchor id="programmatic-api">Programmatic API</HeadingAnchor>
           <p>
-            The same Git, prompt, formatting, and validation pieces are exported
-            independently, so you can compose a custom flow without shelling out
-            to the CLI.
+            Supply your own prompt to <Code>runCommitFlow</Code> or call the Git,
+            formatting, and validation functions independently.
           </p>
           <Callout>
             <p>
               Commitprompt is ESM-only. Every value and type exported from the
-              package root is stable and follows semantic versioning. Source and
+              package root is stable and follows semantic versioning. Source and{' '}
               <Code>dist/</Code> file paths are implementation details, not
               supported entry points.
             </p>
@@ -501,39 +510,43 @@ const structuredData = {
             language="javascript"
             variant="block"
           />
-          <div class="api-grid">
-            <Card as="article" variant="muted">
-              <Code>runAutomation</Code>
-              <p>Powers structured format, validation, discovery, and explicitly confirmed commit operations.</p>
-            </Card>
-            <Card as="article" variant="muted">
-              <Code>runCommitFlow</Code>
-              <p>Coordinates staging checks, prompts, validation, confirmation, and commit creation.</p>
-            </Card>
-            <Card as="article" variant="muted">
-              <Code>formatCommitMessage</Code>
-              <p>Formats structured answers into a complete Conventional Commit message.</p>
-            </Card>
-            <Card as="article" variant="muted">
-              <Code>createCommitlintValidator</Code>
-              <p>
+          <dl class="api-list">
+            <div>
+              <dt><Code>runAutomation</Code></dt>
+              <dd>Powers structured format, validation, discovery, and explicitly confirmed commit operations.</dd>
+            </div>
+            <div>
+              <dt><Code>runCommitFlow</Code></dt>
+              <dd>Coordinates staging checks, prompts, validation, confirmation, and commit creation.</dd>
+            </div>
+            <div>
+              <dt><Code>formatCommitMessage</Code></dt>
+              <dd>
+                Accepts a <Code>CommitMessageInput</Code> with just <Code>type</Code>{' '}
+                and <Code>subject</Code>. The other four fields are optional, as in{' '}
+                <a href="#automation-ai">structured CLI input</a>.
+              </dd>
+            </div>
+            <div>
+              <dt><Code>createCommitlintValidator</Code></dt>
+              <dd>
                 Loads repository rules or the included defaults and exposes
                 validation, prompt types, and configured scopes.
-              </p>
-            </Card>
-            <Card as="article" variant="muted">
-              <Code>DEFAULT_COMMIT_TYPES</Code>
-              <p>Provides the built-in feat, fix, docs, refactor, test, and maintenance choices.</p>
-            </Card>
-            <Card as="article" variant="muted">
-              <Code>createGitClient</Code>
-              <p>Checks the staged index and creates commits through Git without invoking a package manager.</p>
-            </Card>
-            <Card as="article" variant="muted">
-              <Code>setupZed / setupVSCode</Code>
-              <p>Updates editor commit-generation instructions while preserving unrelated settings.</p>
-            </Card>
-          </div>
+              </dd>
+            </div>
+            <div>
+              <dt><Code>DEFAULT_COMMIT_TYPES</Code></dt>
+              <dd>Provides the built-in feat, fix, docs, refactor, test, and maintenance choices.</dd>
+            </div>
+            <div>
+              <dt><Code>createGitClient</Code></dt>
+              <dd>Checks the staged index and creates commits through Git without invoking a package manager.</dd>
+            </div>
+            <div>
+              <dt><Code>setupZed / setupVSCode</Code></dt>
+              <dd>Updates editor commit-generation instructions while preserving unrelated settings.</dd>
+            </div>
+          </dl>
           <p>
             Within a major version, additions may extend returned objects,
             exported unions, or optional options. Existing documented behavior
@@ -541,10 +554,8 @@ const structuredData = {
           </p>
         </section>
 
-        <Separator />
-
-        <section id="requirements">
-          <h2>Requirements</h2>
+        <section data-guide-section>
+          <HeadingAnchor id="requirements">Requirements</HeadingAnchor>
           <ul>
             <li>Node.js 22.18 or newer</li>
             <li>Git</li>
@@ -558,20 +569,10 @@ const structuredData = {
           </Callout>
         </section>
 
-        <Card class="docs-cta" variant="muted">
-          <div>
-            <h2>Need the implementation details?</h2>
-            <p>The source is small, typed, and organized by responsibility.</p>
-          </div>
-          <ButtonLink
-            href="https://github.com/santi020k/commitprompt"
-            newTab
-            showArrow
-            variant="secondary"
-          >
-            Browse the source
-          </ButtonLink>
-        </Card>
+        <p class="docs-source">
+          The source is small, typed, and organized by responsibility.{' '}
+          <a href={repositoryUrl}>Browse it on GitHub</a>.
+        </p>
       </Prose>
     </article>
   </div>

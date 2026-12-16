@@ -15,11 +15,8 @@ import process from 'node:process'
 
 import { afterEach, describe, expect, test } from 'vitest'
 
-import {
-  parseSettings,
-  readSettings,
-  writeSettings
-} from '../src/settings.js'
+import { writeFileAtomically } from '../src/files.js'
+import { parseSettings, readSettings } from '../src/settings.js'
 
 const temporaryDirectories: string[] = []
 
@@ -69,8 +66,8 @@ describe('settings utilities', () => {
     const directory = await createTemporaryDirectory()
     const settingsPath = join(directory, 'nested', 'settings.json')
 
-    await writeSettings(settingsPath, 'first\n')
-    await writeSettings(settingsPath, 'second\n')
+    await writeFileAtomically(settingsPath, 'first\n')
+    await writeFileAtomically(settingsPath, 'second\n')
 
     await expect(readFile(settingsPath, 'utf8')).resolves.toBe('second\n')
     await expect(readdir(join(directory, 'nested')))
@@ -82,9 +79,9 @@ describe('settings utilities', () => {
       const directory = await createTemporaryDirectory()
       const settingsPath = join(directory, 'settings.json')
 
-      await writeSettings(settingsPath, 'first\n')
+      await writeFileAtomically(settingsPath, 'first\n')
       await chmod(settingsPath, 0o640)
-      await writeSettings(settingsPath, 'second\n')
+      await writeFileAtomically(settingsPath, 'second\n')
 
       expect((await stat(settingsPath)).mode & 0o777).toBe(0o640)
     }
@@ -98,7 +95,7 @@ describe('settings utilities', () => {
 
       await writeFile(targetPath, 'first\n', 'utf8')
       await symlink(targetPath, settingsPath)
-      await writeSettings(settingsPath, 'second\n')
+      await writeFileAtomically(settingsPath, 'second\n')
 
       expect((await lstat(settingsPath)).isSymbolicLink()).toBe(true)
       await expect(readFile(targetPath, 'utf8')).resolves.toBe('second\n')
@@ -110,8 +107,8 @@ describe('settings utilities', () => {
     const directory = await createTemporaryDirectory()
     const settingsPath = join(directory, 'target')
 
-    await writeSettings(join(settingsPath, 'existing.txt'), 'keep')
-    await expect(writeSettings(settingsPath, 'invalid target'))
+    await writeFileAtomically(join(settingsPath, 'existing.txt'), 'keep')
+    await expect(writeFileAtomically(settingsPath, 'invalid target'))
       .rejects.toBeInstanceOf(Error)
     await expect(readdir(directory)).resolves.toEqual(['target'])
     await expect(readFile(join(settingsPath, 'existing.txt'), 'utf8'))

@@ -39,6 +39,7 @@ describe('runCli', () => {
       getTypes: () => Promise.resolve([
         { description: 'A feature', value: 'feat' }
       ]),
+      isScopeRequired: () => Promise.resolve(false),
       validate: vi.fn()
     } satisfies CommitlintClient)
   })
@@ -64,6 +65,7 @@ describe('runCli', () => {
     mocks.createValidator.mockReturnValue({
       getScopes: () => Promise.resolve([]),
       getTypes: () => Promise.reject(new Error('configuration failed')),
+      isScopeRequired: () => Promise.resolve(false),
       validate: vi.fn()
     } satisfies CommitlintClient)
 

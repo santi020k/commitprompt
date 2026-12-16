@@ -4,6 +4,7 @@ import type {
   AutomationCommand,
   CommitAnswers,
   CommitlintClient,
+  CommitMessageInput,
   CommitType,
   CreateGitClientOptions,
   GitClient,
@@ -15,8 +16,6 @@ import type {
   ProjectSetupOptions,
   ProjectSetupResult,
   Prompt,
-  ResolveVSCodeSettingsPathOptions,
-  ResolveZedSettingsPathOptions,
   RunAutomationOptions,
   RunCommitFlowOptions,
   SetupVSCodeOptions,
@@ -34,6 +33,7 @@ type PublicApiTypes = [
   AutomationCommand,
   CommitAnswers,
   CommitlintClient,
+  CommitMessageInput,
   CommitType,
   CreateGitClientOptions,
   GitClient,
@@ -45,8 +45,6 @@ type PublicApiTypes = [
   ProjectSetupActionId,
   ProjectSetupOptions,
   ProjectSetupResult,
-  ResolveVSCodeSettingsPathOptions,
-  ResolveZedSettingsPathOptions,
   RunAutomationOptions,
   RunCommitFlowOptions,
   SetupWorkspaceEditorsOptions,
@@ -60,26 +58,15 @@ type PublicApiTypes = [
 ]
 
 describe('public API', () => {
-  test('keeps the v1 runtime exports stable', () => {
+  test('keeps the v2 runtime exports stable', () => {
     expectTypeOf<PublicApiTypes>().toBeArray()
 
     expect(Object.keys(publicApi).sort()).toEqual([
-      'AGENT_SKILL_TEMPLATE',
       'COMMIT_MESSAGE_INSTRUCTIONS',
       'DEFAULT_COMMIT_TYPES',
-      'INSTRUCTION_END_MARKER',
-      'INSTRUCTION_START_MARKER',
-      'PROJECT_INSTRUCTION_BODY',
-      'PROJECT_INSTRUCTION_SECTION',
-      'ZED_COMMIT_MESSAGE_INSTRUCTIONS',
-      'collectCommitAnswers',
-      'confirmCommit',
-      'confirmRetry',
       'createCommitlintValidator',
       'createGitClient',
       'formatCommitMessage',
-      'resolveVSCodeSettingsPath',
-      'resolveZedSettingsPath',
       'runAutomation',
       'runCli',
       'runCommitFlow',

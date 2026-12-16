@@ -1,8 +1,9 @@
 ---
 import '../styles/home.css'
 
-import { ButtonLink, Code, Icon, ScrollReveal } from '@santi020k/lumen-astro'
+import { ButtonLink } from '@santi020k/lumen-astro'
 
+import BrandMark from '../components/BrandMark.astro'
 import Base from '../layouts/Base.astro'
 ---
 
@@ -11,24 +12,17 @@ import Base from '../layouts/Base.astro'
   description="The requested Commitprompt page could not be found."
   noindex
 >
-  <section class="cp-not-found shell" aria-labelledby="not-found-title">
-    <ScrollReveal class="cp-not-found-content" animation="fade" duration="standard" threshold={0}>
-      <p class="cp-eyebrow">404 / Nothing in the index</p>
-      <h1 id="not-found-title">This page<br />was not staged.</h1>
-      <p class="cp-home-intro">The link may have moved, or the address may be incomplete. There is still a clear path to your next commit.</p>
-      <div class="cp-actions">
-        <ButtonLink class="cp-action cp-action-primary" href="/" variant="unstyled">
-          Go home <span class="cp-action-arrow"><Icon name="arrow-right" /></span>
-        </ButtonLink>
-        <ButtonLink class="cp-action cp-action-secondary" href="/docs/" variant="unstyled">
-          Read the docs <Icon name="arrow-right" />
-        </ButtonLink>
+  <section class="hero hero-missing field" aria-labelledby="not-found-title">
+    <div class="shell hero-shell">
+      <BrandMark class="hero-mark" echoes={3} />
+      <div class="hero-copy">
+        <h1 id="not-found-title">This page was not staged.</h1>
+        <p class="hero-intro">The link may have moved, or the address may be incomplete.</p>
+        <div class="hero-actions">
+          <ButtonLink href="/">Go home</ButtonLink>
+          <ButtonLink href="/docs/" variant="outline">Read the docs</ButtonLink>
+        </div>
       </div>
-    </ScrollReveal>
-    <div class="cp-not-found-index" aria-hidden="true">
-      <span class="cp-not-found-number">404<span>_</span></span>
-      <Code code="nothing to display, working tree clean" />
-      <span class="cp-not-found-caption">Good commits have context. So do good links.</span>
     </div>
   </section>
 </Base>

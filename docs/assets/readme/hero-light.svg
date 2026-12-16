@@ -1,18 +1,34 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="360" viewBox="0 0 1200 360" role="img" aria-labelledby="readme-title readme-description">
-<!-- cspell:words labelledby Segoe linecap linejoin -->
-  <title id="readme-title">Commitprompt — Write the commit. Not the syntax.</title>
-  <desc id="readme-description">Conventional Commits · Cli · Api. Decorative branch illustration in the project's existing palette.</desc>
-  <!-- README artwork. Palette and naming follow this repository's existing brand sources. -->
-  <rect x="1" y="1" width="1198" height="358" rx="22" fill="#fbfaf6" stroke="#877006" stroke-opacity=".24"/>
-  <path d="M778 25V335" stroke="#877006" stroke-opacity=".16"/>
-  <g fill="none" stroke="#877006" stroke-opacity=".07"><circle cx="1025" cy="180" r="205"/><circle cx="1025" cy="180" r="238"/></g>
-
-  <g font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Arial,sans-serif"><text x="48" y="56" font-size="13" font-weight="600" letter-spacing="2" fill="#877006">CONVENTIONAL COMMITS · CLI · API</text><text x="48" y="148" font-size="62.0" font-weight="700" letter-spacing="-1.8" fill="#101014">Commitprompt</text><text x="50" y="203" font-size="27" fill="#101014">Write the commit.</text><text x="50" y="241" font-size="27" fill="#101014">Not the syntax.</text><path d="M50 287H642" stroke="#877006" stroke-opacity=".3"/><text x="50" y="320" font-family="ui-monospace,monospace" font-size="13" letter-spacing="1" fill="#877006">santi020k / commitprompt</text></g>
-  <g transform="translate(825 32)" stroke-linecap="round" stroke-linejoin="round"><path d="M70 55H230L150 145 230 235H70L150 145Z" fill="none" stroke="#877006" stroke-width="2"/>
-<path d="M70 235V55M70 145C180 145 230 145 230 55" fill="none" stroke="#877006" stroke-width="6"/>
-<circle cx="70" cy="55" r="9" fill="#fbfaf6" stroke="#877006" stroke-width="3"/>
-<circle cx="230" cy="55" r="9" fill="#fbfaf6" stroke="#24cfbd" stroke-width="3"/>
-<circle cx="150" cy="145" r="13" fill="#877006" stroke="#877006" stroke-width="3"/>
-<circle cx="70" cy="235" r="9" fill="#fbfaf6" stroke="#24cfbd" stroke-width="3"/>
-<circle cx="230" cy="235" r="9" fill="#fbfaf6" stroke="#877006" stroke-width="3"/></g>
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="360" viewBox="0 0 1200 360" role="img" aria-label="Commitprompt — Write the commit. Not the syntax.">
+  <defs><clipPath id="edges"><rect width="1200" height="360" rx="24"/></clipPath></defs>
+  <g clip-path="url(#edges)">
+    <rect width="1200" height="360" fill="#ffd51f"/>
+    <g transform="translate(72 136) scale(1.2)">
+    <g fill="none" stroke="#17140a" stroke-width="9">
+    <path transform="translate(4.5 0)" d="M27.31 4.69A16 16 0 1 0 27.31 27.31"/>
+    <path transform="translate(43.8 0)" d="M16 0A16 16 0 1 0 16 32A16 16 0 1 0 16 0Z"/>
+    <path transform="translate(92.3 0)" d="M0 -4.5V36.5M0 10A9.75 9.75 0 0 1 19.5 10V36.5M19.5 10A9.75 9.75 0 0 1 39 10V36.5"/>
+    <path transform="translate(150.8 0)" d="M0 -4.5V36.5M0 10A9.75 9.75 0 0 1 19.5 10V36.5M19.5 10A9.75 9.75 0 0 1 39 10V36.5"/>
+    <path transform="translate(209.3 0)" d="M0 -4.5V36.5"/>
+    <path transform="translate(222.8 0)" d="M7 -15V23.5Q7 32 15.5 32H20.5M-1 0H20.5"/>
+    <path transform="translate(290.3 0)" d="M0 -4.5V50M16 0A16 16 0 1 0 16 32A16 16 0 1 0 16 0Z"/>
+    <path transform="translate(338.8 0)" d="M0 -4.5V36.5M0 15Q0 0 15 0H16.5"/>
+    <path transform="translate(364.3 0)" d="M16 0A16 16 0 1 0 16 32A16 16 0 1 0 16 0Z"/>
+    <path transform="translate(412.8 0)" d="M0 -4.5V36.5M0 10A9.75 9.75 0 0 1 19.5 10V36.5M19.5 10A9.75 9.75 0 0 1 39 10V36.5"/>
+    <path transform="translate(471.3 0)" d="M0 -4.5V50M16 0A16 16 0 1 0 16 32A16 16 0 1 0 16 0Z"/>
+    <path transform="translate(514.3 0)" d="M7 -15V23.5Q7 32 15.5 32H20.5M-1 0H20.5"/>
+    <path transform="translate(257 0)" stroke="#fffbea" d="M0 2.5L13.5 16L0 29.5"/>
+  </g>
+  <circle cx="209.3" cy="-14.5" r="5.6" fill="#17140a"/>
+    </g>
+    <text x="72" y="260" fill="#17140a" font-family="Arial, sans-serif" font-size="31" letter-spacing="-.3">Write the commit. Not the syntax.</text>
+    <g transform="translate(790 48.80000000000001) scale(4.1)">
+      <g stroke-linejoin="round" stroke-width="1.2">
+    <path fill="#17140a" stroke="#17140a" d="M38.94 18.56A19 19 0 1 0 38.94 45.44L33.28 39.78A11 11 0 1 1 33.28 24.22Z"/>
+    <path fill="#fffbea" stroke="#fffbea" d="M43.94 18.56L57.37 32L43.94 45.44L38.28 39.78L46.06 32L38.28 24.22Z"/>
+  </g>
+      <path opacity="0.4" transform="translate(15 0)" fill="#fffbea" stroke="#fffbea" stroke-linejoin="round" stroke-width="1.2" d="M43.94 18.56L57.37 32L43.94 45.44L38.28 39.78L46.06 32L38.28 24.22Z"/>
+      <path opacity="0.2" transform="translate(30 0)" fill="#fffbea" stroke="#fffbea" stroke-linejoin="round" stroke-width="1.2" d="M43.94 18.56L57.37 32L43.94 45.44L38.28 39.78L46.06 32L38.28 24.22Z"/>
+      <path opacity="0.09" transform="translate(45 0)" fill="#fffbea" stroke="#fffbea" stroke-linejoin="round" stroke-width="1.2" d="M43.94 18.56L57.37 32L43.94 45.44L38.28 39.78L46.06 32L38.28 24.22Z"/>
+    </g>
+  </g>
 </svg>

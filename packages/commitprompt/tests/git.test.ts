@@ -11,7 +11,7 @@ import { join } from 'node:path'
 
 import { afterEach, describe, expect, test } from 'vitest'
 
-import { createGitClient } from '../src/git.js'
+import { createGitClient, getCommentString } from '../src/git.js'
 
 const temporaryDirectories: string[] = []
 
@@ -163,5 +163,29 @@ describe('createGitClient', () => {
     expect(() => createGitClient(directory).hasStagedChanges()).toThrow(
       'git diff --cached failed'
     )
+  })
+})
+
+describe('getCommentString', () => {
+  test.each([
+    [[], '#'],
+    [[['core.commentChar', ';']], ';'],
+    [[['core.commentChar', ';'], ['core.commentString', '//']], '//'],
+    [[['core.commentChar', 'auto']], '#']
+  ])('reads %j as %j', (settings, expected) => {
+    const directory = createRepository()
+
+    // A local value hides any setting from the developer's own Git configuration.
+    execFileSync('git', ['config', 'core.commentChar', 'auto'], { cwd: directory })
+
+    for (const [name = '', value = ''] of settings) {
+      execFileSync('git', ['config', name, value], { cwd: directory })
+    }
+
+    expect(getCommentString(directory)).toBe(expected)
+  })
+
+  test('falls back to the Git default when the directory is missing', () => {
+    expect(getCommentString(join(createDirectory(), 'missing'))).toBe('#')
   })
 })

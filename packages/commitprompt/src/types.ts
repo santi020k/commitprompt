@@ -7,6 +7,10 @@ export interface CommitAnswers {
   type: string
 }
 
+/** Commit fields accepted from callers. Only the type and subject are required. */
+export type CommitMessageInput =
+  Partial<CommitAnswers> & Pick<CommitAnswers, 'subject' | 'type'>
+
 export interface CommitType {
   description: string
   value: string
@@ -34,6 +38,7 @@ export interface MessageValidator {
 export interface CommitlintClient extends MessageValidator {
   getScopes: () => Promise<readonly string[]>
   getTypes: () => Promise<readonly CommitType[]>
+  isScopeRequired: () => Promise<boolean>
 }
 
 export interface Prompt {
@@ -46,6 +51,7 @@ export interface RunCommitFlowOptions {
   git: GitClient
   log: (message: string) => void
   prompt: Prompt
+  scopeRequired?: boolean
   scopes?: readonly string[]
   types?: readonly CommitType[]
   validator: MessageValidator
@@ -67,4 +73,6 @@ export interface RunAutomationOptions {
   input?: string
   json?: boolean
   log: (message: string) => void
+  /** Ignores Git comments in `validate` input read from a commit message file. */
+  stripComments?: boolean
 }

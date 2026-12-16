@@ -8,6 +8,7 @@
     "dev": "astro dev",
     "build": "santi-og generate --config scripts/generate-og-images.mjs && astro build",
     "postbuild": "santi-og audit",
+    "generate:brand": "node scripts/generate-brand.mjs",
     "generate:og": "santi-og generate --config scripts/generate-og-images.mjs",
     "generate:og:force": "santi-og generate --config scripts/generate-og-images.mjs --force",
     "check:og": "santi-og check --config scripts/generate-og-images.mjs",
@@ -17,13 +18,16 @@
     "test": "playwright test",
     "test:a11y": "playwright test",
     "test:coverage": "playwright test",
-    "lint": "eslint . --no-warn-ignored --max-warnings=0",
+    "doctor": "astro-doctor --fail-on warning --require-files --no-telemetry",
+    "lint": "eslint . --no-warn-ignored --max-warnings=0 && pnpm run doctor",
     "lint:fix": "eslint . --fix --no-warn-ignored --max-warnings=0",
     "check:exports": "echo \"No package exports to check\"",
     "clean": "rm -rf dist .astro coverage"
   },
   "dependencies": {
     "@astrojs/sitemap": "catalog:",
+    "@fontsource-variable/outfit": "catalog:",
+    "@fontsource/commit-mono": "catalog:",
     "@santi020k/lumen-astro": "catalog:",
     "astro": "catalog:"
   },
@@ -31,6 +35,7 @@
     "@astrojs/check": "catalog:",
     "@axe-core/playwright": "catalog:",
     "@playwright/test": "catalog:",
+    "@santi020k/astro-doctor": "catalog:",
     "@santi020k/og": "catalog:",
     "typescript": "catalog:"
   },

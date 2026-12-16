@@ -83,4 +83,21 @@ describe('getPnpmInvocation', () => {
       }
     )
   })
+
+  it('runs a standalone pnpm executable directly', () => {
+    assert.deepEqual(
+      getPnpmInvocation(
+        ['pack'],
+        {
+          executablePath: '/usr/local/bin/node',
+          packageManagerUserAgent: 'pnpm/10.32.1 node/v22.23.1',
+          pnpmCliPath: '/opt/pnpm/pnpm'
+        }
+      ),
+      {
+        arguments_: ['pack'],
+        command: '/opt/pnpm/pnpm'
+      }
+    )
+  })
 })

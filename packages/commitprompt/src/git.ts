@@ -11,6 +11,25 @@ const getFailureMessage = (
   return detail ? `${command} failed: ${detail}` : `${command} failed.`
 }
 
+const DEFAULT_COMMENT_STRING = '#'
+
+/** Reads the configured prefix of the comment lines that Git adds to messages. */
+export const getCommentString = (cwd: string): string => {
+  const result = spawnSync(
+    'git', ['config', '--get-regexp', String.raw`^core\.comment(char|string)$`], {
+      cwd,
+      encoding: 'utf8'
+    }
+  )
+
+  if (result.error || result.status !== 0) return DEFAULT_COMMENT_STRING
+
+  // The two settings are aliases, so the last one wins.
+  const value = result.stdout.trimEnd().split('\n').at(-1)?.replace(/^\S+ ?/u, '')
+
+  return !value || value === 'auto' ? DEFAULT_COMMENT_STRING : value
+}
+
 export const createGitClient = (
   cwd: string,
   { silent = false }: CreateGitClientOptions = {}

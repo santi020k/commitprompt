@@ -1,5 +1,5 @@
 {
-  "generatorVersion": "1.2.0",
+  "generatorVersion": "1.2.2",
   "routes": {
     "/": {
       "alt": "Commitprompt home",
@@ -10,8 +10,8 @@
           "height": 630,
           "output": "og/pages/index.webp",
           "primary": true,
-          "url": "/og/pages/index.webp?v=d440f3e4eaa7",
-          "version": "d440f3e4eaa7",
+          "url": "/og/pages/index.webp?v=8faa28236221",
+          "version": "8faa28236221",
           "width": 1200
         },
         {
@@ -19,8 +19,8 @@
           "height": 630,
           "output": "og/pages/index.png",
           "primary": true,
-          "url": "/og/pages/index.png?v=f47902a67e28",
-          "version": "f47902a67e28",
+          "url": "/og/pages/index.png?v=b8de3a682119",
+          "version": "b8de3a682119",
           "width": 1200
         },
         {
@@ -28,8 +28,8 @@
           "height": 630,
           "output": "og.png",
           "primary": false,
-          "url": "/og.png?v=f47902a67e28",
-          "version": "f47902a67e28",
+          "url": "/og.png?v=b8de3a682119",
+          "version": "b8de3a682119",
           "width": 1200
         },
         {
@@ -37,8 +37,8 @@
           "height": 630,
           "output": "og/pages/index.svg",
           "primary": true,
-          "url": "/og/pages/index.svg?v=e2f76f99d793",
-          "version": "e2f76f99d793",
+          "url": "/og/pages/index.svg?v=15d5b13c8582",
+          "version": "15d5b13c8582",
           "width": 1200
         },
         {
@@ -46,8 +46,8 @@
           "height": 630,
           "output": "og.svg",
           "primary": false,
-          "url": "/og.svg?v=e2f76f99d793",
-          "version": "e2f76f99d793",
+          "url": "/og.svg?v=15d5b13c8582",
+          "version": "15d5b13c8582",
           "width": 1200
         }
       ],
@@ -63,8 +63,8 @@
           "height": 630,
           "output": "og/pages/docs.webp",
           "primary": true,
-          "url": "/og/pages/docs.webp?v=9bf000d8dd5b",
-          "version": "9bf000d8dd5b",
+          "url": "/og/pages/docs.webp?v=e541b4351bab",
+          "version": "e541b4351bab",
           "width": 1200
         }
       ],

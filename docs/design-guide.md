@@ -1,46 +1,53 @@
 # Commitprompt documentation design
 
-Commitprompt keeps its yellow/gold, teal, charcoal, and warm ivory palette. The
-shared direction follows the sculpted website and theme projects: deliberate
-spacing, medium-weight headings, fine rules, and compact framed navigation. The
-terminal and monospace wordmark remain central to this project.
+The site is built from the Commitprompt 2 mark: a commit ring that resolves into
+a prompt chevron. The palette is brand yellow (`#ffd51f`), ink (`#17140a`), and
+cream (`#fffbea`). Draw the mark only through `BrandMark.astro`, which reads its
+shapes from `apps/docs/scripts/brand.mjs`.
+
+## Color and type
+
+- Define colors as semantic Lumen tokens in `global.css`. Light and dark must each
+  stay legible on their own.
+- Use `.field` for the brand color block behind the header, page openings, and
+  footer. It is yellow in light appearance and raised ink in dark.
+- Keep terminals and the composer on ink in both appearances, like the icon tile.
+- Use Outfit for headings because it matches the wordmark, Inter for reading, and
+  Commit Mono for commands and commit messages.
 
 ## Layout and components
 
-- Align the shared header, homepage, documentation, and footer to a 72rem grid.
-- Use a compact navigation frame and one solid opening surface, with open content
-  rows below. Give the hero a fine metadata rail and a strong two-part headline.
-- Preserve all documentation section IDs and the full CLI/API reference content.
-- Use Lumen v4 primitives, semantic color tokens, public props, and public slots.
-  Consumer-owned classes style composed layouts; do not depend on private component classes.
+- Align the header, homepage, guide, and footer to the 80rem `--page-width`.
+- Use Lumen v6 primitives, semantic tokens, public props, and public slots before
+  adding custom markup. Import component styles individually, not the full bundle.
+- Set documented `--ui-*` properties first. Styling a Lumen class in `global.css`
+  or a page stylesheet is the fallback, so check those rules when upgrading Lumen.
+- The homepage composer runs the CLI's own `formatCommitMessage`. Keep it importing
+  from the package source so the preview cannot drift from the real output.
 - Keep installation examples in Lumen CodeTabs. The selected package manager is
-  shared between the homepage and documentation.
-- Use Lumen Anchor for active-section navigation and ScrollProgress for reading progress.
-  The sidebar becomes a horizontally scrollable guide on small screens.
-- Keep navigation available without a menu overlay. The wordmark links home;
-  Docs, GitHub, and appearance controls remain reachable at 320px.
-- Close with an open footer: a prominent monospace identity, two resource links,
-  and a separate credit rail.
-- Retain meaningful external link names, protected new tabs, and visible author attribution.
+  shared between the homepage and the guide.
+- Preserve guide section IDs and the full CLI and API reference. Search reads the
+  published guide, so each section needs `data-guide-section` and a HeadingAnchor.
+- The guide navigation reads as a branch with the current section filled. It
+  becomes a horizontally scrollable row on small screens.
+- On phones, the header collapses into the Lumen sheet. Docs, Releases, GitHub,
+  search, and appearance must stay reachable at 320px.
+- Astro removes the space between a line break and an inline element. Write
+  `{' '}` where prose wraps next to `Code` or a link.
 
 ## Motion and appearance
 
-Use short Lumen ScrollReveal/RevealGroup entrances for homepage sections. Keep
-long-form reading content still. Astro ClientRouter provides 180ms page
-transitions and preserves the selected appearance before swapping documents.
-Keep one UIPrimitives runtime in Base so controls initialize after navigation.
-Reduced-motion preferences disable entrance and transition animation. No content
-should require animation or scrolling to become available with reduced motion.
-
-The original palette is defined through semantic tokens in `global.css`. Keep
-light and dark appearances independently legible; do not replace them with the
-personal website’s purple. Use Inter/system sans for content and monospace for
-commands and small metadata.
+The chevron advances once when a page opens. Nothing else animates on entry or on
+scroll. In-page links glide, while opening a deep link lands on its section
+directly. Astro ClientRouter handles page transitions and keeps the selected
+appearance. Keep one UIPrimitives runtime in Base so controls initialize after
+navigation. Reduced-motion preferences disable all of it, and no content depends
+on animation.
 
 ## Verification
 
 Run `pnpm run validate`. Browser checks cover all three routes in both themes,
-320px through 1440px overflow, compact documentation navigation, keyboard tabs,
-clipboard commands, active deep links, appearance across navigation and history,
-and reduced motion. Capture before/after screenshots for material visual changes
-at matching desktop and phone sizes; keep this evidence outside the repository.
+320px through 1440px overflow, the composer, guide search, the phone menu,
+keyboard tabs, clipboard commands, deep links, appearance across navigation and
+history, and reduced motion. Capture before and after screenshots for material
+visual changes at matching desktop and phone sizes; keep them outside the repository.

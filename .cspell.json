@@ -12,6 +12,7 @@
     "Commitizen",
     "Commitprompt",
     "Czg",
+    "IHDR",
     "Turborepo",
     "astrojs",
     "autorelease",
@@ -28,6 +29,7 @@
     "katex",
     "knip",
     "lede",
+    "linejoin",
     "lockfiles",
     "micromark",
     "miniflare",
@@ -44,6 +46,8 @@
     "vitest",
     "webp",
     "wordmark",
-    "workerd"
+    "workerd",
+    "fontsource",
+    "wght"
   ]
 }

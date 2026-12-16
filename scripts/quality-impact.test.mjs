@@ -10,7 +10,7 @@ import { gitEnvironment } from './ci-scope.mjs'
 const binary = process.env.QUALITY_BINARY
   ?? (process.env.GITHUB_JOB === 'impact' ? 'quality' : undefined)
 
-test('Quality v2 selects docs consumers and broadens uncertain inputs', { skip: !binary }, () => {
+test('Quality selects docs consumers and broadens uncertain inputs', { skip: !binary }, () => {
   const cwd = mkdtempSync(join(tmpdir(), 'commitprompt-impact-'))
   const env = gitEnvironment()
   const git = args => execFileSync('git', args, { cwd, env, encoding: 'utf8', stdio: 'pipe' }).trim()

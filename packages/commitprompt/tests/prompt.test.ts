@@ -157,6 +157,27 @@ describe('collectCommitAnswers', () => {
     }
   )
 
+  const previous = {
+    body: 'Old body',
+    breaking: 'old break',
+    issues: 'Closes #1',
+    scope: '1',
+    subject: 'old subject',
+    type: 'feat'
+  }
+
+  test.each([[['cli', '1']], [[]]])('keeps or clears previous answers with scopes %j', async scopes => {
+    const types = [{ description: 'A feature', value: 'feat' }]
+
+    await expect(collectCommitAnswers(
+      createPrompt(['', '', '', '', '', '', '']), types, vi.fn(), vi.fn(), scopes, previous
+    )).resolves.toEqual(previous)
+
+    await expect(collectCommitAnswers(
+      createPrompt(['', '-', '', '-', 'n', '-']), types, vi.fn(), vi.fn(), scopes, previous
+    )).resolves.toEqual({ ...previous, body: '', breaking: '', issues: '', scope: '' })
+  })
+
   test('rejects an empty type list', async () => {
     await expect(collectCommitAnswers(
       createPrompt([]), [], vi.fn(), vi.fn()
@@ -171,5 +192,38 @@ describe('confirmCommit', () => {
 
   test('defaults revision to yes', async () => {
     await expect(confirmRetry(createPrompt(['']), vi.fn())).resolves.toBe(true)
+  })
+})
+
+describe('a required scope', () => {
+  const types = [{ description: 'A feature', value: 'feat' }]
+
+  test.each([
+    { answers: ['', 'unknown', '2'], expected: 'docs', scopes: ['cli', 'docs'] },
+    { answers: ['', 'api'], expected: 'api', scopes: [] }
+  ])('is requested until it is valid with $scopes', async ({ answers, expected, scopes }) => {
+    const prompt = createPrompt(['feat', ...answers, 'add prompt', '', 'n', ''])
+    const error = vi.fn()
+
+    const result = await collectCommitAnswers(
+      prompt, types, vi.fn(), error, scopes, undefined, true
+    )
+
+    expect(result.scope).toBe(expected)
+    expect(error).toHaveBeenCalledWith('A value is required.')
+    expect(prompt.question).toHaveBeenCalledWith('Scope: ')
+  })
+
+  test('keeps the previous scope when revising', async () => {
+    const prompt = createPrompt(['', '', '', '', '', ''])
+
+    const result = await collectCommitAnswers(
+      prompt, types, vi.fn(), vi.fn(), ['cli', 'docs'], {
+        body: '', breaking: '', issues: '', scope: 'docs', subject: 'add prompt', type: 'feat'
+      }, true
+    )
+
+    expect(result.scope).toBe('docs')
+    expect(prompt.question).toHaveBeenCalledWith('Scope [docs]: ')
   })
 })

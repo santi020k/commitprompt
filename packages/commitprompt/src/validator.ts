@@ -2,12 +2,13 @@ import conventionalConfig from '@commitlint/config-conventional'
 import type {
   LintOptions,
   QualifiedConfig,
-  QualifiedRules
+  QualifiedRules,
+  UserPromptConfig
 } from '@commitlint/types'
 import { RuleConfigSeverity } from '@commitlint/types'
 
 import lint from './commitlint-lint.js'
-import { loadCommitlintConfiguration } from './configuration.js'
+import { loadBundledParserPreset, loadCommitlintConfiguration } from './configuration.js'
 import { DEFAULT_COMMIT_TYPES } from './constants.js'
 import type { CommitlintClient, CommitType } from './types.js'
 
@@ -36,6 +37,10 @@ const loadConfiguration = async (cwd: string): Promise<LoadedConfiguration> => {
   return {
     configuration: {
       ...configuration,
+      // The default rules need their own parser to read a breaking-change header.
+      parserPreset: await loadBundledParserPreset(
+        '@commitlint/config-conventional', conventionalConfig.parserPreset
+      ),
       rules: getDefaultRules()
     },
     usesDefaults: true
@@ -50,6 +55,24 @@ const describeType = (value: string): CommitType => {
     value
   }
 }
+
+const getPromptDescription = (
+  prompt: UserPromptConfig | undefined,
+  value: string
+): string | undefined => prompt?.questions?.type?.enum?.[value]?.description?.trim()
+
+/** Prefers descriptions the repository wrote over inherited conventional ones. */
+const applyRepositoryDescriptions = (
+  types: readonly CommitType[],
+  prompt: UserPromptConfig
+): readonly CommitType[] => types.map(type => {
+  const description = getPromptDescription(prompt, type.value)
+
+  return !description ||
+    description === getPromptDescription(conventionalConfig.prompt, type.value) ?
+    type :
+    { ...type, description }
+})
 
 const isDefaultTypeSet = (values: readonly string[]): boolean => {
   if (values.length !== DEFAULT_COMMIT_TYPES.length) return false
@@ -112,6 +135,12 @@ const getConfiguredScopes = (
   ))]
 }
 
+const requiresScope = ({ rules }: QualifiedConfig): boolean => {
+  const scopeRule = rules['scope-empty']
+
+  return scopeRule?.[0] === RuleConfigSeverity.Error && scopeRule[1] === 'never'
+}
+
 export const createCommitlintValidator = (cwd: string): CommitlintClient => {
   const configuration = loadConfiguration(cwd)
 
@@ -126,10 +155,13 @@ export const createCommitlintValidator = (cwd: string): CommitlintClient => {
     getTypes: async () => {
       const loaded = await configuration
 
-      return loaded.usesDefaults ?
-        DEFAULT_COMMIT_TYPES :
-        getConfiguredTypes(loaded.configuration)
+      return applyRepositoryDescriptions(
+        loaded.usesDefaults ?
+          DEFAULT_COMMIT_TYPES :
+          getConfiguredTypes(loaded.configuration), loaded.configuration.prompt
+      )
     },
+    isScopeRequired: async () => requiresScope((await configuration).configuration),
     validate: async message => {
       const { configuration: resolvedConfiguration } = await configuration
       const parserOptions = resolvedConfiguration.parserPreset?.parserOpts

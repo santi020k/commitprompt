@@ -1,0 +1,28 @@
+import { describe, expect, test } from 'vitest'
+
+import { stripGitComments } from '../src/edited-message.js'
+
+describe('stripGitComments', () => {
+  test.each([
+    ['feat: add a flag\n\n# Changes to be committed:\n#\tnew file: a\n', '#', 'feat: add a flag'],
+    ['# Intro\n\nfeat: add a flag\r\n\r\nBody.\r\n# End\r\n', '#', 'feat: add a flag\n\nBody.'],
+    ['feat: add a flag\n\nSee #12.\n  # indented\n', '#', 'feat: add a flag\n\nSee #12.\n  # indented'],
+    ['feat: add a flag\n\n# kept\n; dropped\n', ';', 'feat: add a flag\n\n# kept'],
+    ['# only comments\n', '#', '']
+  ])('reads %j with %j comments', (message, commentString, expected) => {
+    expect(stripGitComments(message, commentString)).toBe(expected)
+  })
+
+  test.each(['#', '//'])('drops the diff below a %j scissors line', commentString => {
+    const message = [
+      'feat: add a flag',
+      '',
+      `${commentString} ------------------------ >8 ------------------------`,
+      `${commentString} Do not modify or remove the line above.`,
+      'diff --git a/a b/a',
+      '+added'
+    ].join('\n')
+
+    expect(stripGitComments(message, commentString)).toBe('feat: add a flag')
+  })
+})

@@ -7,13 +7,13 @@ import {
   modify
 } from 'jsonc-parser'
 
-import { COMMIT_MESSAGE_INSTRUCTIONS } from './editor.js'
 import {
-  isSettingsRecord,
-  parseSettings,
-  readSettings,
-  writeSettings
-} from './settings.js'
+  COMMIT_MESSAGE_INSTRUCTIONS,
+  REPOSITORY_INSTRUCTION_PREFIX
+} from './editor.js'
+import { writeFileAtomically } from './files.js'
+import { isRecord } from './guards.js'
+import { parseSettings, readSettings } from './settings.js'
 
 const COMMIT_INSTRUCTIONS_SETTING =
   'github.copilot.chat.commitMessageGeneration.instructions'
@@ -65,7 +65,7 @@ export const resolveVSCodeSettingsPath = ({
 const isValidVSCodeInstruction = (
   value: unknown
 ): value is VSCodeInstruction => {
-  if (!isSettingsRecord(value)) return false
+  if (!isRecord(value)) return false
 
   if ('text' in value && typeof value.text !== 'string') return false
 
@@ -81,7 +81,7 @@ const getExistingInstructions = (
     allowTrailingComma: true
   })
 
-  const existingInstructions = isSettingsRecord(settings) ?
+  const existingInstructions = isRecord(settings) ?
     settings[COMMIT_INSTRUCTIONS_SETTING] :
     undefined
 
@@ -111,15 +111,11 @@ const getExistingInstructions = (
 const isRepositoryInstruction = (
   instruction: VSCodeInstruction,
   instructions: string
-): boolean => {
-  const repositoryPrefix = 'Commitprompt repository rules:'
-
-  return instruction.text === instructions ||
-    (
-      instructions.startsWith(repositoryPrefix) &&
-      instruction.text?.startsWith(repositoryPrefix) === true
-    )
-}
+): boolean => instruction.text === instructions ||
+  (
+    instructions.startsWith(REPOSITORY_INSTRUCTION_PREFIX) &&
+    instruction.text?.startsWith(REPOSITORY_INSTRUCTION_PREFIX) === true
+  )
 
 const getInstructionEditPath = (
   existingInstructions: VSCodeInstruction[] | undefined,
@@ -185,7 +181,7 @@ export const setupVSCode = async (
   if (edits === undefined) return { changed: false, settingsPath }
 
   if (!options.check) {
-    await writeSettings(settingsPath, applyEdits(source, edits))
+    await writeFileAtomically(settingsPath, applyEdits(source, edits))
   }
 
   return { changed: true, settingsPath }

@@ -21,16 +21,13 @@ the terminal questionnaire.
    commitprompt instructions --json
    ```
 
-5. Create a JSON object with all six string fields:
+5. Create a JSON object. Only `type` and `subject` are required:
 
    ```json
    {
      "type": "feat",
      "scope": "cli",
-     "subject": "accept structured input",
-     "body": "",
-     "breaking": "",
-     "issues": ""
+     "subject": "accept structured input"
    }
    ```
 
@@ -69,17 +66,21 @@ Copilot instructions, and `SKILL.md` under `templates/`.
 
 ## Input contract
 
-`format` and `commit` accept one JSON object from standard input. Every field is
-required and must be a string. Use an empty string for omitted optional content.
+`format` and `commit` accept one JSON object from standard input. Every field must
+be a string. Omit optional fields or set them to an empty string. Unknown fields
+are rejected.
 
-- `type`: allowed change type; consult `types --json`
-- `scope`: optional affected area; consult `scopes --json` when it is non-empty
-- `subject`: concise imperative description
+- `type`: required allowed change type; consult `types --json`
+- `scope`: affected area, required only when `instructions --json` shows
+  `<type>(<scope>)`; consult `scopes --json` when it is non-empty
+- `subject`: required concise imperative description
 - `body`: optional longer explanation
 - `breaking`: optional breaking-change explanation
 - `issues`: optional issue references such as `Closes #123`
 
-Use `--input <path>` instead of stdin when input already exists in a file. Use
+Use `--input <path>` instead of stdin when input already exists in a file.
+`validate --input` ignores Git comment lines in that file; pass the message
+through stdin to validate it exactly. Use
 `--cwd <path>` with `instructions`, `scopes`, `types`, `validate`, or `commit`
 when the target repository is not the current working directory.
 

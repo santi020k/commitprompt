@@ -1,0 +1,27 @@
+---
+import { promptPath, ringPath } from '../../scripts/brand.mjs'
+
+interface Props {
+  class?: string
+  /** Prompts that repeat after the mark, as on the README banners. */
+  echoes?: number
+  /** Draws only the prompt, without the commit ring. */
+  promptOnly?: boolean
+}
+
+const { class: className, echoes = 0, promptOnly = false } = Astro.props
+const step = 15
+const viewBox = promptOnly ? '36 17 23 30' : `0 0 ${64 + echoes * step} 64`
+---
+
+<svg class:list={['brand-mark', className]} viewBox={viewBox} aria-hidden="true">
+  {!promptOnly && <path class="brand-mark-ring" d={ringPath} />}
+  {Array.from({ length: echoes }, (_, index) => (
+    <path
+      class="brand-mark-echo"
+      d={promptPath}
+      style={`--echo: ${index + 1}`}
+    />
+  ))}
+  <path class="brand-mark-prompt" d={promptPath} />
+</svg>

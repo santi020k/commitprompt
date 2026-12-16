@@ -1,5 +1,7 @@
+import { stripGitComments } from './edited-message.js'
 import { getCommitMessageInstructions } from './editor.js'
-import { createGitClient } from './git.js'
+import { createGitClient, getCommentString } from './git.js'
+import { getErrorMessage, isRecord } from './guards.js'
 import { formatCommitMessage } from './message.js'
 import type {
   CommitAnswers,
@@ -7,6 +9,15 @@ import type {
   RunAutomationOptions
 } from './types.js'
 import { createCommitlintValidator } from './validator.js'
+
+const INPUT_FIELDS: ReadonlySet<string> = new Set<keyof CommitAnswers>([
+  'type',
+  'scope',
+  'subject',
+  'body',
+  'breaking',
+  'issues'
+])
 
 const parseCommitAnswers = (input: string): CommitAnswers => {
   let value: unknown
@@ -17,14 +28,21 @@ const parseCommitAnswers = (input: string): CommitAnswers => {
     throw new Error('Input must be a valid JSON object.')
   }
 
-  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+  if (!isRecord(value)) {
     throw new TypeError('Input must be a JSON object.')
   }
 
-  const record = value as Record<string, unknown>
+  const unknownFields = Object.keys(value).filter(key => !INPUT_FIELDS.has(key))
 
-  const getAnswer = (key: keyof CommitAnswers): string => {
-    const answer = record[key]
+  if (unknownFields.length > 0) {
+    throw new Error(
+      `Unknown input field: ${unknownFields.join(', ')}. ` +
+      `Supported fields: ${[...INPUT_FIELDS].join(', ')}.`
+    )
+  }
+
+  const getRequired = (key: keyof CommitAnswers): string => {
+    const answer = value[key]
 
     if (typeof answer !== 'string') {
       throw new TypeError(`Input field "${key}" must be a string.`)
@@ -33,20 +51,22 @@ const parseCommitAnswers = (input: string): CommitAnswers => {
     return answer
   }
 
+  const getOptional = (key: keyof CommitAnswers): string => value[key] === undefined ? '' : getRequired(key)
+
   const answers: CommitAnswers = {
-    body: getAnswer('body'),
-    breaking: getAnswer('breaking'),
-    issues: getAnswer('issues'),
-    scope: getAnswer('scope'),
-    subject: getAnswer('subject'),
-    type: getAnswer('type')
+    body: getOptional('body'),
+    breaking: getOptional('breaking'),
+    issues: getOptional('issues'),
+    scope: getOptional('scope'),
+    subject: getRequired('subject'),
+    type: getRequired('type')
   }
 
-  if (answers.type.length === 0) {
+  if (answers.type.trim().length === 0) {
     throw new Error('Input field "type" must not be empty.')
   }
 
-  if (answers.subject.length === 0) {
+  if (answers.subject.trim().length === 0) {
     throw new Error('Input field "subject" must not be empty.')
   }
 
@@ -95,10 +115,11 @@ const requireInput = (input: string | undefined): string => {
 
 type NormalizedAutomationOptions = Omit<
   RunAutomationOptions,
-  'confirm' | 'json'
+  'confirm' | 'json' | 'stripComments'
 > & {
   confirm: boolean
   json: boolean
+  stripComments: boolean
 }
 
 const runInstructions = async ({
@@ -108,12 +129,13 @@ const runInstructions = async ({
 }: NormalizedAutomationOptions): Promise<number> => {
   const validator = createCommitlintValidator(cwd)
 
-  const [scopes, types] = await Promise.all([
+  const [scopes, types, scopeRequired] = await Promise.all([
     validator.getScopes(),
-    validator.getTypes()
+    validator.getTypes(),
+    validator.isScopeRequired()
   ])
 
-  const instructions = getCommitMessageInstructions(types, scopes)
+  const instructions = getCommitMessageInstructions(types, scopes, scopeRequired)
 
   log(json ? JSON.stringify({ instructions }) : instructions)
 
@@ -153,9 +175,15 @@ const runValidation = async ({
   error,
   input,
   json,
-  log
+  log,
+  stripComments
 }: NormalizedAutomationOptions): Promise<number> => {
-  const message = requireInput(input).trimEnd()
+  const source = requireInput(input).trimEnd()
+
+  const message = stripComments ?
+    stripGitComments(source, getCommentString(cwd)) :
+    source
+
   const validator = createCommitlintValidator(cwd)
   const validation = await validator.validate(message)
 
@@ -259,7 +287,8 @@ export const runAutomation = async ({
   error,
   input,
   json = false,
-  log
+  log,
+  stripComments = false
 }: RunAutomationOptions): Promise<number> => {
   try {
     return await runAutomationAction({
@@ -269,12 +298,11 @@ export const runAutomation = async ({
       error,
       input,
       json,
-      log
+      log,
+      stripComments
     })
   } catch (caughtError) {
-    const message = caughtError instanceof Error ?
-      caughtError.message :
-      String(caughtError)
+    const message = getErrorMessage(caughtError)
 
     error(json ? JSON.stringify({ error: message }) : message)
 

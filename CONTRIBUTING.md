@@ -66,9 +66,12 @@ published version tags.
 
 ## Documentation design
 
-The documentation uses Lumen v4 and preserves Commitprompt’s yellow/gold and
-teal identity. Follow [the documentation style guide](docs/design-guide.md)
+The documentation uses Lumen v6 and builds on the Commitprompt 2 mark: brand
+yellow, ink, and cream. Follow [the documentation style guide](docs/design-guide.md)
 for page structure, semantic tokens, motion, and browser verification.
+
+Run `pnpm --filter commitprompt-docs run doctor` to scan the Astro files with Astro Doctor.
+The documentation lint script also runs it and fails on warnings.
 
 ## Changesets
 
@@ -79,6 +82,23 @@ major according to semantic versioning and describe the effect for users.
 
 Use a Conventional Commit title, keep changes focused, and include tests for
 behavior changes.
+
+## npm trusted publishing
+
+The Release workflow publishes through [npm trusted publishing](https://docs.npmjs.com/trusted-publishers).
+npm verifies the GitHub OIDC identity of the job, so the repository stores no npm token.
+In the npm settings for `@santi020k/commitprompt`, the trusted publisher must use:
+
+- Provider: GitHub Actions
+- Organization or user: `santi020k`
+- Repository: `commitprompt`
+- Workflow filename: `release.yml`
+- Environment name: `release`
+
+Before publishing, the workflow performs the same token exchange as `npm publish` and stops
+with a clear error if npm rejects it. To run only that check, select **Check npm trusted
+publishing without publishing**, or use `gh workflow run release.yml --ref main -f check_npm_only=true`.
+It does not create a release PR, publish, or tag.
 
 ## Published package verification
 
@@ -118,9 +138,9 @@ Installation, browser downloads, and the Node 24/Windows jobs are excluded; comp
 caches were prewarmed equally and remote caching was disabled. These measurements
 establish local task savings, not a prediction of total hosted CI duration.
 
-### Quality v2 and deployment reuse
+### Quality and deployment reuse
 
-Use Quality 2.0.0 (`.quality-version`). Shared setup references are pinned to its
+Use Quality 3.0.0 (`.quality-version`). Shared setup references are pinned to its
 immutable release revision. The independent CI impact job records a committed-source
 shadow plan and exercises the real CLI against representative changes. It does not
 replace existing affected checks or full release qualification. Unknown paths,

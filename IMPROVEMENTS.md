@@ -84,8 +84,10 @@ than suppressing output.
 
 - Add an explicitly confirmed cleanup mode for obsolete Commitizen/Czg
   dependencies and configuration.
-- Detect monorepo roots when setup starts from a nested workspace package and
-  report which manifest, catalog, and hook will be changed.
+- Check the subject and header length while the author is still typing answers.
+- Support `--amend` and `--signoff` in the interactive prompt.
+- Suggest a scope or issue reference from staged paths and the branch name.
+- Let the author choose several scopes when the repository allows them.
 - Add a setup report format suitable for pull-request annotations.
 - Explore editor-native validation feedback so generated messages can be
   corrected before Git invokes the authoritative hook.

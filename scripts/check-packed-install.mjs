@@ -264,6 +264,18 @@ const verifyInstalledMetadata = (metadata, name) => {
   }
 }
 
+const verifyCommitlintAlignment = (metadata, thirdPartyLicenses, name) => {
+  const preset = metadata.dependencies?.['@commitlint/config-conventional']
+  const engine = /^@commitlint\/lint@(.+)$/mu.exec(thirdPartyLicenses)?.[1]
+
+  if (engine === undefined || preset !== engine) {
+    throw new Error(
+      `${name} installed Commitlint preset ${String(preset)} with bundled ` +
+      `engine ${String(engine)}; both must use the same exact version.`
+    )
+  }
+}
+
 const verifyNoStaleArtifacts = (installedPackageDirectory, name) => {
   for (const artifact of [
     'dist/src/package-manager.d.ts',
@@ -369,6 +381,8 @@ const verifyConsumer = (consumerDirectory, name) => {
       )
     }
   }
+
+  verifyCommitlintAlignment(installedMetadata, thirdPartyLicenses, name)
 
   readFileSync(
     join(installedPackageDirectory, 'dist/src/index.js.map'),

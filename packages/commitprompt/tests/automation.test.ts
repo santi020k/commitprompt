@@ -8,7 +8,8 @@ const mocks = vi.hoisted(() => ({
 }))
 
 vi.mock('../src/git.js', () => ({
-  createGitClient: mocks.createGitClient
+  createGitClient: mocks.createGitClient,
+  getCommentString: () => '#'
 }))
 vi.mock('../src/validator.js', () => ({
   createCommitlintValidator: mocks.createValidator
@@ -48,6 +49,7 @@ describe('runAutomation', () => {
       getTypes: vi.fn(() => Promise.resolve([
         { description: 'A feature', value: 'feat' }
       ])),
+      isScopeRequired: vi.fn(() => Promise.resolve(false)),
       validate: vi.fn(() => Promise.resolve({
         errors: [],
         valid: true,
@@ -115,17 +117,34 @@ describe('runAutomation', () => {
     }))
   })
 
-  test('rejects incomplete structured input', async () => {
+  test('accepts input without optional fields', async () => {
     const options = {
       ...createOptions(),
-      input: JSON.stringify({ type: 'feat' }),
+      input: JSON.stringify({ subject: 'accept short input', type: 'feat' })
+    }
+
+    await expect(runAutomation(options)).resolves.toBe(0)
+    expect(options.log).toHaveBeenCalledWith('feat: accept short input')
+  })
+
+  test.each([
+    [{ type: 'feat' }, 'Input field "subject" must be a string.'],
+    [{ subject: 'x' }, 'Input field "type" must be a string.'],
+    [{ scope: null, subject: 'x', type: 'feat' }, 'Input field "scope" must be a string.'],
+    [
+      { braking: 'x', subject: 'x', type: 'feat' },
+      'Unknown input field: braking. Supported fields: type, scope, subject, body, breaking, issues.'
+    ]
+  ])('rejects invalid structured input: %j', async (input, message) => {
+    const options = {
+      ...createOptions(),
+      input: JSON.stringify(input),
       json: true
     }
 
     await expect(runAutomation(options)).resolves.toBe(1)
-    expect(options.error).toHaveBeenCalledWith(JSON.stringify({
-      error: 'Input field "body" must be a string.'
-    }))
+    expect(options.log).not.toHaveBeenCalled()
+    expect(options.error).toHaveBeenCalledWith(JSON.stringify({ error: message }))
   })
 
   test.each([
@@ -419,5 +438,43 @@ describe('runAutomation', () => {
     expect(options.log).toHaveBeenCalledWith(
       'Created commit:\nfeat(cli): accept structured input'
     )
+  })
+
+  test.each([
+    ['{"type":" ","subject":"add a flag"}', 'type'],
+    ['{"type":"feat","subject":"  "}', 'subject']
+  ])('rejects blank required fields in %j', async (input, field) => {
+    const options = { ...createOptions(), input }
+
+    await expect(runAutomation(options)).resolves.toBe(1)
+    expect(options.error).toHaveBeenCalledWith(
+      `Input field "${field}" must not be empty.`
+    )
+  })
+
+  test('ignores Git comments only when asked to', async () => {
+    const input = 'feat: add a flag\n\n# Please enter the commit message.\n'
+    const options = { ...createOptions(), command: 'validate' as const, input }
+
+    await runAutomation(options)
+    expect(validator.validate).toHaveBeenLastCalledWith(input.trimEnd())
+
+    await runAutomation({ ...options, stripComments: true })
+    expect(validator.validate).toHaveBeenLastCalledWith('feat: add a flag')
+  })
+
+  test('describes a required scope in model instructions', async () => {
+    validator.getScopes = vi.fn(() => Promise.resolve(['cli', 'docs']))
+    validator.isScopeRequired = vi.fn(() => Promise.resolve(true))
+    const options = {
+      ...createOptions(),
+      command: 'instructions' as const,
+      input: undefined
+    }
+
+    await expect(runAutomation(options)).resolves.toBe(0)
+    expect(options.log).toHaveBeenCalledWith(expect.stringContaining(
+      '<type>(<scope>): <description>. Use one of these types: feat. Use one of these scopes: cli, docs.'
+    ))
   })
 })

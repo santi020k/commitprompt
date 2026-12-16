@@ -1,13 +1,14 @@
 import { join } from 'node:path'
 
-import { getCommitMessageInstructions } from './editor.js'
+import {
+  getCommitMessageInstructions,
+  REPOSITORY_INSTRUCTION_PREFIX,
+  ZED_INSTRUCTION_END_MARKER,
+  ZED_INSTRUCTION_START_MARKER
+} from './editor.js'
 import { createCommitlintValidator } from './validator.js'
 import { setupVSCode } from './vscode.js'
 import { setupZed } from './zed.js'
-
-const REPOSITORY_INSTRUCTION_PREFIX = 'Commitprompt repository rules:'
-const ZED_START_MARKER = '[commitprompt:start]'
-const ZED_END_MARKER = '[commitprompt:end]'
 
 export type WorkspaceEditor = 'vscode' | 'zed'
 
@@ -74,7 +75,7 @@ const createEditorSetups = (
     const settingsPath = join(cwd, '.zed', 'settings.json')
 
     const zedInstructions =
-      `${ZED_START_MARKER}\n${instructions}\n${ZED_END_MARKER}`
+      `${ZED_INSTRUCTION_START_MARKER}\n${instructions}\n${ZED_INSTRUCTION_END_MARKER}`
 
     setups.push({
       editor: 'zed',
@@ -96,12 +97,13 @@ export const setupWorkspaceEditors = async ({
   const selectedEditors = getSelectedEditors(editors)
   const validator = createCommitlintValidator(cwd)
 
-  const [types, scopes] = await Promise.all([
+  const [types, scopes, scopeRequired] = await Promise.all([
     validator.getTypes(),
-    validator.getScopes()
+    validator.getScopes(),
+    validator.isScopeRequired()
   ])
 
-  const generated = getCommitMessageInstructions(types, scopes)
+  const generated = getCommitMessageInstructions(types, scopes, scopeRequired)
   const instructions = `${REPOSITORY_INSTRUCTION_PREFIX} ${generated}`
   const analyzeOnly = check || dryRun
   const setups = createEditorSetups(selectedEditors, cwd, instructions)
