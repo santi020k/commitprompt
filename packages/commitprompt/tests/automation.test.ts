@@ -9,6 +9,7 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock('../src/git.js', () => ({
   createGitClient: mocks.createGitClient,
+  getCommentCleanup: () => 'all',
   getCommentString: () => '#'
 }))
 vi.mock('../src/validator.js', () => ({
@@ -456,6 +457,19 @@ describe('runAutomation', () => {
 
     await runAutomation({ ...options, stripComments: true })
     expect(validator.validate).toHaveBeenLastCalledWith('feat: add a flag')
+  })
+
+  test('rejects a message that only contains Git comments', async () => {
+    const options = {
+      ...createOptions(),
+      command: 'validate' as const,
+      input: '# not conventional\n',
+      stripComments: true
+    }
+
+    await expect(runAutomation(options)).resolves.toBe(1)
+    expect(options.error).toHaveBeenCalledWith('The commit message is empty once Git comments are removed.')
+    expect(validator.validate).not.toHaveBeenCalled()
   })
 
   test('describes a required scope in model instructions', async () => {

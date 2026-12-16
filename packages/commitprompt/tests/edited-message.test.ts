@@ -8,9 +8,17 @@ describe('stripGitComments', () => {
     ['# Intro\n\nfeat: add a flag\r\n\r\nBody.\r\n# End\r\n', '#', 'feat: add a flag\n\nBody.'],
     ['feat: add a flag\n\nSee #12.\n  # indented\n', '#', 'feat: add a flag\n\nSee #12.\n  # indented'],
     ['feat: add a flag\n\n# kept\n; dropped\n', ';', 'feat: add a flag\n\n# kept'],
+    ['feat: add a flag\n\n//kept\n// dropped\n', '// ', 'feat: add a flag\n\n//kept'],
+    ['\n \n feat: add a flag\n', '#', ' feat: add a flag'],
     ['# only comments\n', '#', '']
   ])('reads %j with %j comments', (message, commentString, expected) => {
     expect(stripGitComments(message, commentString)).toBe(expected)
+  })
+
+  test('keeps every comment line when Git does', () => {
+    const message = '# header\n\nBody.\n#\n# authored'
+
+    expect(stripGitComments(`${message}\n`, '#', 'none')).toBe(message)
   })
 
   test.each(['#', '//'])('drops the diff below a %j scissors line', commentString => {

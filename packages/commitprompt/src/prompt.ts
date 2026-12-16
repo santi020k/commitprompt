@@ -146,7 +146,16 @@ const askRequiredScopeChoice = async (
   previous: string
 ): Promise<string> => {
   for (;;) {
-    const answer = await askRequired(prompt, error, 'Scope', previous)
+    const answer = (await prompt.question(formatQuestion('Scope', previous))).trim()
+
+    if (!answer && previous) return previous
+
+    if (!answer) {
+      error('A value is required.')
+
+      continue
+    }
+
     const selected = findScope(scopes, answer)
 
     if (selected) return selected

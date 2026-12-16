@@ -13,14 +13,17 @@ const runBinary = (
   arguments_: string[],
   {
     cwd,
+    env,
     input
   }: {
     cwd?: string
+    env?: NodeJS.ProcessEnv
     input?: Buffer | string
   } = {}
 ) =>
   spawnSync(process.execPath, [binaryPath, ...arguments_], {
     cwd,
+    env,
     encoding: 'utf8',
     input
   })
@@ -240,6 +243,18 @@ describe('commitprompt executable', () => {
     expect(result.status).toBe(0)
     expect(result.stdout).toContain(expected)
     expect(result.stderr).toBe('')
+  })
+
+  test.each([['--input', '-h'], ['--input=-h']])('reads a message file named -h with %s', (...arguments_) => {
+    const directory = createProject()
+
+    writeFileSync(join(directory, '-h'), 'not conventional\n')
+
+    const result = runBinary(['validate', ...arguments_], { cwd: directory })
+
+    expect(result.status).toBe(1)
+    expect(result.stdout).toBe('')
+    expect(result.stderr).toContain('Commit blocked')
   })
 
   test('prints the installed version', () => {
@@ -564,6 +579,20 @@ describe('commitprompt executable', () => {
     expect(result.status).toBe(1)
     expect(result.stdout).toBe('')
     expect(JSON.parse(result.stderr)).toEqual({ error: `Directory not found: ${missing}` })
+  })
+
+  test.each(['', '#\n'])('validates trailing comment lines that Git keeps when no editor opens: %j', prefix => {
+    const directory = createProject()
+    const inputPath = join(directory, 'message.txt')
+
+    writeFileSync(inputPath, `feat: add a flag\n\n${prefix}# ${'x'.repeat(150)}\n`)
+
+    const result = runBinary(['validate', '--input', inputPath, '--cwd', directory], {
+      env: { ...process.env, GIT_EDITOR: ':' }
+    })
+
+    expect(result.status).toBe(1)
+    expect(result.stderr).toContain('body-max-line-length')
   })
 
   test('ignores Git comments and the verbose diff in a message file', () => {

@@ -1,6 +1,6 @@
 import { stripGitComments } from './edited-message.js'
 import { getCommitMessageInstructions } from './editor.js'
-import { createGitClient, getCommentString } from './git.js'
+import { createGitClient, getCommentCleanup, getCommentString } from './git.js'
 import { getErrorMessage, isRecord } from './guards.js'
 import { formatCommitMessage } from './message.js'
 import type { CommitAnswers, MessageValidation, RunAutomationOptions } from './types.js'
@@ -146,6 +146,12 @@ const runTypes = async ({ cwd, json, log }: NormalizedAutomationOptions): Promis
   return 0
 }
 
+const cleanMessageFile = (source: string, cwd: string): string => {
+  const commentString = getCommentString(cwd)
+
+  return stripGitComments(source, commentString, getCommentCleanup(cwd, source, commentString))
+}
+
 const runValidation = async ({
   cwd,
   error,
@@ -155,8 +161,11 @@ const runValidation = async ({
   stripComments
 }: NormalizedAutomationOptions): Promise<number> => {
   const source = requireInput(input).trimEnd()
+  const message = stripComments ? cleanMessageFile(source, cwd) : source
 
-  const message = stripComments ? stripGitComments(source, getCommentString(cwd)) : source
+  if (message === '') {
+    throw new Error('The commit message is empty once Git comments are removed.')
+  }
 
   const validator = createCommitlintValidator(cwd)
   const validation = await validator.validate(message)

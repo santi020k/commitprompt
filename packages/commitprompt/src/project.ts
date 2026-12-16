@@ -85,6 +85,11 @@ const writeProjectFiles = async (
   files: PendingFile[]
 ): Promise<void> => {
   if (updatedManifestSource !== originalManifestSource) {
+    // Another setup run from a sibling package may have updated the shared root.
+    if ((await readFile(manifestPath, 'utf8')) !== originalManifestSource) {
+      throw new Error(`${manifestPath} changed during setup. Run setup again.`)
+    }
+
     await writeFileAtomically(manifestPath, updatedManifestSource)
   }
 

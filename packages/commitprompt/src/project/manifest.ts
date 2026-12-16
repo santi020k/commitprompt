@@ -45,12 +45,19 @@ const parseJson = (source: string, path: string): unknown => {
   }
 }
 
-export const parseManifest = (source: string, path: string): PackageManifest => {
+/** Parses a package manifest without checking the fields that setup changes. */
+export const parseManifestObject = (source: string, path: string): Record<string, unknown> => {
   const value = parseJson(source, path)
 
   if (!isRecord(value)) {
     throw new TypeError(`Package manifest must contain an object: ${path}`)
   }
+
+  return value
+}
+
+export const parseManifest = (source: string, path: string): PackageManifest => {
+  const value = parseManifestObject(source, path)
 
   assertPackageManifest(value, path)
 

@@ -3,9 +3,9 @@ import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:f
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
-import { afterEach, describe, expect, test } from 'vitest'
+import { afterEach, describe, expect, test, vi } from 'vitest'
 
-import { createGitClient, getCommentString } from '../src/git.js'
+import { createGitClient, getCommentCleanup, getCommentString } from '../src/git.js'
 
 const temporaryDirectories: string[] = []
 
@@ -160,6 +160,7 @@ describe('getCommentString', () => {
       ],
       '//'
     ],
+    [[['core.commentString', '// ']], '// '],
     [[['core.commentChar', 'auto']], '#']
   ])('reads %j as %j', (settings, expected) => {
     const directory = createRepository()
@@ -176,5 +177,52 @@ describe('getCommentString', () => {
 
   test('falls back to the Git default when the directory is missing', () => {
     expect(getCommentString(join(createDirectory(), 'missing'))).toBe('#')
+  })
+})
+
+describe('getCommentCleanup', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs()
+  })
+
+  test.each([
+    ['default', 'vim', 'all'],
+    ['default', ':', 'none'],
+    ['strip', ':', 'all'],
+    ['whitespace', 'vim', 'none'],
+    ['verbatim', 'vim', 'none'],
+    ['scissors', 'vim', 'none']
+  ])('reads commit.cleanup %s with the editor %s as %s', (cleanup, editor, expected) => {
+    const directory = createRepository()
+
+    execFileSync('git', ['config', 'commit.cleanup', cleanup], { cwd: directory })
+    vi.stubEnv('GIT_EDITOR', editor)
+
+    expect(getCommentCleanup(directory, 'feat: add a flag\n\n#\n# authored\n', '#')).toBe(expected)
+  })
+
+  test.each(['#', '// '])('recognizes the notes that Git writes with the prefix %j', commentString => {
+    const directory = createRepository()
+
+    execFileSync('git', ['config', 'commit.cleanup', 'default'], { cwd: directory })
+    execFileSync('git', ['symbolic-ref', 'HEAD', 'refs/heads/notes'], { cwd: directory })
+    vi.stubEnv('GIT_EDITOR', ':')
+    vi.stubEnv('LC_ALL', 'C')
+
+    const notes = ['feat: add a flag', '', commentString, `${commentString} On branch notes`]
+
+    expect(getCommentCleanup(directory, notes.join('\n'), commentString)).toBe('all')
+  })
+
+  test('drops every comment when the directory is missing', () => {
+    vi.stubEnv('GIT_EDITOR', 'vim')
+
+    expect(getCommentCleanup(join(createDirectory(), 'missing'), '', '#')).toBe('all')
+  })
+
+  test('keeps comments when the status cannot be read', () => {
+    vi.stubEnv('GIT_EDITOR', ':')
+
+    expect(getCommentCleanup(join(createDirectory(), 'missing'), '#\n# On branch main', '#')).toBe('none')
   })
 })

@@ -1,15 +1,21 @@
 const SCISSORS = '------------------------ >8 ------------------------'
 
-/**
- * Reads a message file the way Git does after an editor closes: comment lines
- * and everything below the scissors line never reach the commit.
- */
-export const stripGitComments = (message: string, commentString: string): string => {
-  const lines = message.split(/\r?\n/u)
-  const scissorsIndex = lines.indexOf(`${commentString} ${SCISSORS}`)
+/** Whether Git drops the comment lines of a message file or keeps them. */
+export type CommentCleanup = 'all' | 'none'
 
-  return (scissorsIndex === -1 ? lines : lines.slice(0, scissorsIndex))
-    .filter(line => !line.startsWith(commentString))
+/**
+ * Reads a message file the way Git does: its comment lines and everything below
+ * the scissors line never reach the commit. The header keeps its indentation,
+ * because Git keeps it too.
+ */
+export const stripGitComments = (message: string, commentString: string, cleanup: CommentCleanup = 'all'): string => {
+  const allLines = message.split(/\r?\n/u)
+  const scissorsIndex = allLines.indexOf(`${commentString} ${SCISSORS}`)
+  const lines = scissorsIndex === -1 ? allLines : allLines.slice(0, scissorsIndex)
+  const kept = cleanup === 'all' ? lines.filter(line => !line.startsWith(commentString)) : lines
+
+  return kept
     .join('\n')
-    .trim()
+    .replace(/^\s*\n/u, '')
+    .trimEnd()
 }

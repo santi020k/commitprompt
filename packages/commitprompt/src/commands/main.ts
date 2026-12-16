@@ -6,7 +6,7 @@ import { getInstalledPackageVersion } from '../package-metadata.js'
 
 import { automationCommands } from './automation.js'
 import { getCommandHelp, getGroupHelp, getHelp } from './help.js'
-import { parseCommandOptions } from './options.js'
+import { isHelpRequested, parseCommandOptions } from './options.js'
 import { setupCommands } from './setup.js'
 import type { Command } from './types.js'
 
@@ -15,7 +15,7 @@ const commands: readonly Command[] = [...automationCommands, ...setupCommands]
 const isHelpFlag = (value: string | undefined): boolean => value === '--help' || value === '-h'
 
 const runCommand = async (command: Command, values: string[]): Promise<number> => {
-  if (values.some(isHelpFlag)) {
+  if (isHelpRequested(values)) {
     writeOutput(getCommandHelp(command))
 
     return 0
