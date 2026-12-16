@@ -609,11 +609,11 @@ describe('commitprompt executable', () => {
     expect(JSON.parse(result.stderr)).toEqual({ error: `Directory not found: ${missing}` })
   })
 
-  test('validates a trailing comment line that Git keeps when no editor opens', () => {
+  test.each(['', '#\n'])('validates trailing comment lines that Git keeps when no editor opens: %j', prefix => {
     const directory = createProject()
     const inputPath = join(directory, 'message.txt')
 
-    writeFileSync(inputPath, `feat: add a flag\n\n# ${'x'.repeat(150)}\n`)
+    writeFileSync(inputPath, `feat: add a flag\n\n${prefix}# ${'x'.repeat(150)}\n`)
 
     const result = runBinary(['validate', '--input', inputPath, '--cwd', directory], {
       env: { ...process.env, GIT_EDITOR: ':' }

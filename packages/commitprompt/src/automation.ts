@@ -170,6 +170,12 @@ const runTypes = async ({
   return 0
 }
 
+const cleanMessageFile = (source: string, cwd: string): string => {
+  const commentString = getCommentString(cwd)
+
+  return stripGitComments(source, commentString, getCommentCleanup(cwd, source, commentString))
+}
+
 const runValidation = async ({
   cwd,
   error,
@@ -179,10 +185,7 @@ const runValidation = async ({
   stripComments
 }: NormalizedAutomationOptions): Promise<number> => {
   const source = requireInput(input).trimEnd()
-
-  const message = stripComments ?
-    stripGitComments(source, getCommentString(cwd), getCommentCleanup(cwd)) :
-    source
+  const message = stripComments ? cleanMessageFile(source, cwd) : source
 
   if (message === '') {
     throw new Error('The commit message is empty once Git comments are removed.')
