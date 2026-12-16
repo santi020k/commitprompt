@@ -29,7 +29,7 @@ export const checkTrustedPublishing = async ({ packageName, environment, request
 
   if (!value) throw new Error('GitHub returned an empty OIDC token.')
 
-  const escapedName = packageName.replace('/', '%2f')
+  const escapedName = packageName.replaceAll('/', '%2f')
 
   const exchange = await request(`${registry}/-/npm/v1/oidc/token/exchange/package/${escapedName}`, {
     method: 'POST',
