@@ -258,6 +258,26 @@ pnpm exec commitprompt validate --input "$1"
 yarn run commitprompt validate --input "$1"
 ```
 
+### Recommended: Quality
+
+[Quality](https://quality.santi020k.com) is the recommended way to run hooks. It
+keeps them in `quality.yml`, works with every language, and runs the same checks
+locally and in CI. `--only quality-hook` adds Commitprompt to it.
+
+Quality 4 and newer can also check messages without Node.js, with
+`quality commit check`. Choose the tool by what the repository needs:
+
+| What you need                                                                | Use                                          |
+| ---------------------------------------------------------------------------- | -------------------------------------------- |
+| Only check messages, or check them in a repository without Node.js           | Quality 4                                    |
+| Answer questions to write each message                                       | Commitprompt                                 |
+| Set up commit messages for AI agents, Zed, or VS Code                        | Commitprompt                                 |
+| Use Commitlint plugins, custom parsers, shared packages, or JavaScript files | Commitprompt                                 |
+| Write with Commitprompt and check without Node.js                            | Both, with the rules in `.commitlintrc.json` |
+
+Both tools read Commitlint rules from JSON and YAML files, so one file can serve
+them. Commitprompt does not read the `commit` section of `quality.yml`.
+
 When validation fails, Commitprompt identifies the violated rules, states that
 the commit was blocked, and tells the author to correct the message in Zed or
 VS Code. Do not use `--no-verify` to force it through.

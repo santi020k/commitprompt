@@ -8,6 +8,7 @@ import {
   CodeTabs,
   HeadingAnchor,
   Kbd,
+  Link,
   Prose,
   Steps,
   StepsItem,
@@ -442,6 +443,21 @@ const structuredData = {
             commit was blocked, and directs the author to correct the message.
             The generated command works with npm, pnpm, and Yarn by resolving the
             repository-local Commitprompt binary through the package manager.
+          </p>
+          <Callout>
+            <p>
+              <Link href="https://quality.santi020k.com">Quality</Link> is the
+              recommended way to run hooks. It keeps them in <Code>quality.yml</Code>{' '}
+              and works with every language. Quality 4 and newer can also check
+              messages without Node.js by running <Code>quality commit check</Code>.
+            </p>
+          </Callout>
+          <p>
+            Use Quality alone when a repository only needs to check messages.
+            Use Commitprompt for the guided prompt, AI and editor setup, and
+            Commitlint plugins, custom parsers, or JavaScript configuration. To
+            use both, keep the rules in <Code>.commitlintrc.json</Code>, which
+            both tools read.
           </p>
         </section>
 

@@ -60,6 +60,10 @@ The same guide explains the current
 [Git hook boundary](packages/commitprompt/README.md#git-hooks) and
 [AI integration API](packages/commitprompt/README.md#automation-and-ai-tools).
 
+If a repository only needs to check messages, or does not use Node.js, use
+`quality commit check` from [Quality](https://quality.santi020k.com) 4 or newer.
+[Compare the two tools](packages/commitprompt/README.md#recommended-quality).
+
 AI agents can discover repository types and scopes, format structured input,
 validate a message, and create an explicitly authorized commit without driving
 the interactive prompt. See the packaged
