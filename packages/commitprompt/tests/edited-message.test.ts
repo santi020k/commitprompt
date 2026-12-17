@@ -59,6 +59,18 @@ describe('cleanMessageFile', () => {
     expect(clean(message, { mode }).includes('authored below')).toBe(mode !== 'scissors')
   })
 
+  test.each(modes)('keeps text below an authored scissors line and comment with cleanup %j', mode => {
+    const message = `feat: add a flag\n\nBody.\n${scissors}\n# authored\nauthored below`
+
+    expect(clean(message, { mode }).includes('authored below')).toBe(mode !== 'scissors')
+  })
+
+  test.each(['', 'Submodule lib 1234567..89abcde:'])('cuts at the Git scissors line above %j', below => {
+    expect(clean(`feat: add a flag\n\n${scissors}\n${explanation}\n${below}`, { mode: 'verbatim' })).toBe(
+      'feat: add a flag'
+    )
+  })
+
   test('recognizes the notes that Git writes when a caller skips the editor', () => {
     const message = `feat: add a flag\n\n${notes}`
 

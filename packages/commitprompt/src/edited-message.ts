@@ -14,9 +14,19 @@ export interface GitCleanup {
   mode: string
 }
 
-/** Git explains its scissors line in the next line, unlike one that the author wrote. */
-const isGitScissors = (lines: readonly string[], index: number, commentString: string): boolean =>
-  lines[index] === `${commentString} ${SCISSORS}` && lines[index + 1]?.startsWith(commentString) === true
+/**
+ * Git follows its scissors line with comment lines that explain it, and then
+ * with the diff or the end of the file. Other text there belongs to the author.
+ */
+const isGitScissors = (lines: readonly string[], index: number, commentString: string): boolean => {
+  if (lines[index] !== `${commentString} ${SCISSORS}` || index === lines.length - 1) return false
+
+  const below = lines.slice(index + 1)
+  const diffIndex = below.findIndex(line => !line.startsWith(commentString))
+  const diff = diffIndex === -1 ? [] : below.slice(diffIndex)
+
+  return diffIndex !== 0 && (/^(?:diff|Submodule) /u.test(diff[0] ?? '') || diff.every(line => line.trim() === ''))
+}
 
 /**
  * Finds the notes that Git writes for an editor. They repeat the heading of
