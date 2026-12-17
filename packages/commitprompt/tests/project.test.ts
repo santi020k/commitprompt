@@ -226,6 +226,11 @@ export const runAutomation = async ({ command, cwd, input }) => {
       'if yarn run commitlint --edit $1; then\n  exit 0\nfi\nexit 1\n',
       `if commitprompt validate --input "$1"; then\n  exit 0\nfi\nexit 1\n\n${hookSection}\n`
     ],
+    [
+      'cat <<EOF\ncommitlint --edit "$1"\nEOF\n',
+      `cat <<EOF\ncommitprompt validate --input "$1"\nEOF\n\n${hookSection}\n`
+    ],
+    ["echo '\ncommitlint --edit $1\n'\n", `echo '\ncommitprompt validate --input "$1"\n'\n\n${hookSection}\n`],
     ['exec commitlint --edit $1\n', `exec commitprompt validate --input "$1"\n\n${hookSection}\n`],
     ['commitlint --edit "$1" --verbose\n', `commitlint --edit "$1" --verbose\n\n${hookSection}\n`],
     [

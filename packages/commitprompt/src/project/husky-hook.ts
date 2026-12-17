@@ -46,24 +46,30 @@ const ensurePrepareScript = (manifest: PackageManifest): boolean => {
 const COMMITLINT_COMMAND =
   /(?:(?:pnpm\s+exec|npx(?:\s+--no(?:-install)?)?(?:\s+--)?|yarn(?:\s+run)?)\s+)?(?<![\w-])commitlint\s+--edit\s+(?:"\$1"|'\$1'|\$1|"\$\{1\}"|\$\{1\})(?=[\t ]*(?:$|[;&|)<>#]))/gmu
 
+const hasOpenQuote = (line: string, quote: string): boolean => line.split(quote).length % 2 === 0
+
+/** Checks whether a line can start text that continues below it, such as a heredoc or a quoted string. */
+const canContinue = (line: string): boolean =>
+  line.includes('<<') || line.trimEnd().endsWith('\\') || hasOpenQuote(line, '"') || hasOpenQuote(line, "'")
+
 /**
  * Replaces each Commitlint command where it stands, so the conditions and exits
  * around it keep rejecting invalid messages. The managed section takes the place
- * of the first command that has its own line.
+ * of the first command that has its own line. After text that may not be a
+ * command, the section goes to the end instead, so that it always runs.
  */
 const updateHook = (source: string | undefined): string => {
-  let hasSection = source?.includes(HOOK_START_MARKER) ?? false
+  let canPlaceSection = !source?.includes(HOOK_START_MARKER)
 
   const updated = source
     ?.split('\n')
     .map(line => {
       const replaced = line.replace(COMMITLINT_COMMAND, () => HOOK_COMMAND)
+      const placesSection = canPlaceSection && replaced !== line && replaced.trimEnd() === HOOK_COMMAND
 
-      if (hasSection || replaced === line || replaced.trimEnd() !== HOOK_COMMAND) return replaced
+      if (placesSection || canContinue(line)) canPlaceSection = false
 
-      hasSection = true
-
-      return HOOK_SECTION
+      return placesSection ? HOOK_SECTION : replaced
     })
     .join('\n')
 
