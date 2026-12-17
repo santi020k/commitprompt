@@ -47,6 +47,12 @@ test('metadata edits reach the required aggregate before expensive validation', 
   assert.match(metadata, /elif \[\[ "\$SKIP_CHANGELOG" != true \]\]/u)
 })
 
+test('only new commits cancel a validation run in progress', () => {
+  const workflow = readFileSync(new URL('../.github/workflows/ci.yml', import.meta.url), 'utf8')
+
+  assert.match(workflow, /cancel-in-progress: \$\{\{ github\.event\.action == 'synchronize' \}\}/u)
+})
+
 test('fresh dependency audit remains inside required validation for every event', () => {
   const workflow = readFileSync(new URL('../.github/workflows/ci.yml', import.meta.url), 'utf8')
   const full = workflow.split('  full:\n')[1].split('  compatibility:\n')[0]
