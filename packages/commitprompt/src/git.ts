@@ -66,7 +66,8 @@ export const getGitCleanup = (cwd: string): GitCleanup => ({
 
 export const createGitClient = (cwd: string, { silent = false }: CreateGitClientOptions = {}): GitClient => ({
   commit: message => {
-    const result = spawnSync('git', ['commit', '--cleanup=verbatim', '--file=-'], {
+    // Hooks can read this setting, unlike the --cleanup option, so they check the same message.
+    const result = spawnSync('git', ['-c', 'commit.cleanup=verbatim', 'commit', '--file=-'], {
       cwd,
       encoding: 'utf8',
       input: message,

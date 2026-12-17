@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process'
-import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
@@ -146,6 +146,23 @@ describe('createGitClient', () => {
     const directory = createDirectory()
 
     expect(() => createGitClient(directory).hasStagedChanges()).toThrow('git diff --cached failed')
+  })
+
+  test('tells hooks that Git keeps the whole message', () => {
+    const directory = createRepository()
+    const hookPath = join(directory, '.git', 'hooks', 'commit-msg')
+
+    execFileSync('git', ['config', 'commit.cleanup', 'strip'], { cwd: directory })
+    execFileSync('git', ['config', 'core.hooksPath', '.git/hooks'], { cwd: directory })
+    mkdirSync(join(directory, '.git', 'hooks'), { recursive: true })
+    writeFileSync(hookPath, '#!/bin/sh\ngit config --get commit.cleanup > .git/cleanup\n')
+    chmodSync(hookPath, 0o755)
+    writeFileSync(join(directory, 'example.txt'), 'committed')
+    execFileSync('git', ['add', 'example.txt'], { cwd: directory })
+
+    createGitClient(directory).commit('feat: add a thing\n\n#12 explains why')
+
+    expect(readFileSync(join(directory, '.git', 'cleanup'), 'utf8').trim()).toBe('verbatim')
   })
 })
 
