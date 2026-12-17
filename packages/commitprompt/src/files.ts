@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { access, lstat, mkdir, open, readFile, realpath, rename, rm, stat, writeFile } from 'node:fs/promises'
+import { access, lstat, mkdir, readFile, realpath, rename, rm, stat, writeFile } from 'node:fs/promises'
 import { basename, dirname, join } from 'node:path'
 import process from 'node:process'
 
@@ -78,13 +78,14 @@ export const writeFileAtomically = async (path: string, source: string): Promise
 /** Runs an action while holding a lock file, and fails when another process holds it. */
 export const withLockFile = async (path: string, action: () => Promise<void>): Promise<void> => {
   try {
-    const lock = await open(path, 'wx')
-
-    await lock.close()
+    await writeFile(path, `${process.pid}\n`, { flag: 'wx' })
   } catch (error) {
     if (!hasErrorCode(error, 'EEXIST')) throw error
 
-    throw new Error(`Another setup is writing this project. If none is running, delete ${path} and retry.`, {
+    const owner = (await readOptionalFile(path))?.trim()
+    const holder = owner ? `Another setup (process ${owner})` : 'Another setup'
+
+    throw new Error(`${holder} is writing this project. If it is not running, delete ${path} and retry.`, {
       cause: error
     })
   }

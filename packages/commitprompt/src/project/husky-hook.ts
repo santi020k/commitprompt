@@ -39,14 +39,35 @@ const ensurePrepareScript = (manifest: PackageManifest): boolean => {
   return setScript(manifest, 'prepare', existing.replace(/(^|&&)(\s*)husky install(?=\s*(?:&&|$))/gu, '$1$2husky'))
 }
 
-const KNOWN_COMMITLINT_INVOCATION = /(?:(?:pnpm\s+exec|npx|yarn)\s+)?commitlint\s+--edit\s+(?:"\$1"|'\$1'|\$1)/gu
+/**
+ * Matches a Commitlint command that the validator can replace. One with other
+ * arguments stays, because the validator does not accept them.
+ */
+const COMMITLINT_COMMAND =
+  /(?:(?:pnpm\s+exec|npx(?:\s+--no(?:-install)?)?(?:\s+--)?|yarn(?:\s+run)?)\s+)?(?<![\w-])commitlint\s+--edit\s+(?:"\$1"|'\$1'|\$1|"\$\{1\}"|\$\{1\})(?=[\t ]*(?:$|[;&|)<>#]))/gmu
 
+/**
+ * Replaces each Commitlint command where it stands, so the conditions and exits
+ * around it keep rejecting invalid messages. The managed section takes the place
+ * of the first command that has its own line.
+ */
 const updateHook = (source: string | undefined): string => {
-  // Replace only the obsolete validator command. Using `true` preserves any
-  // surrounding `&&`, `if`, or multiline shell structure in an existing hook.
-  const withoutKnownValidator = source?.replace(KNOWN_COMMITLINT_INVOCATION, 'true')
+  let hasSection = source?.includes(HOOK_START_MARKER) ?? false
 
-  return replaceGuardedSection(withoutKnownValidator, HOOK_SECTION, HOOK_START_MARKER, HOOK_END_MARKER)
+  const updated = source
+    ?.split('\n')
+    .map(line => {
+      const replaced = line.replace(COMMITLINT_COMMAND, () => HOOK_COMMAND)
+
+      if (hasSection || replaced === line || replaced.trimEnd() !== HOOK_COMMAND) return replaced
+
+      hasSection = true
+
+      return HOOK_SECTION
+    })
+    .join('\n')
+
+  return replaceGuardedSection(updated, HOOK_SECTION, HOOK_START_MARKER, HOOK_END_MARKER)
 }
 
 export const configureHuskyManifest = (manifest: PackageManifest): boolean => {

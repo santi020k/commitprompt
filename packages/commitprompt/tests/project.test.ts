@@ -20,6 +20,7 @@ const qualitySetupActions = [
   'claude-skill'
 ] as const
 
+const hookSection = '# commitprompt:start\ncommitprompt validate --input "$1"\n# commitprompt:end'
 const temporaryDirectories: string[] = []
 
 const createProject = async (manifest: Record<string, unknown>): Promise<string> => {
@@ -211,6 +212,37 @@ export const runAutomation = async ({ command, cwd, input }) => {
     expect(received).toEqual(
       installed ? { command: 'validate', cwd: await realpath(directory), input: message } : undefined
     )
+  })
+
+  test.each([
+    ['commitlint --edit "$1"\nexit 0\n', `${hookSection}\nexit 0\n`],
+    ['npx --no -- commitlint --edit $1\n', `${hookSection}\n`],
+    [`echo a\npnpm exec commitlint --edit "\${1}"\necho b\n`, `echo a\n${hookSection}\necho b\n`],
+    [
+      'commitlint --edit "$1" && exit 0\nexit 1\n',
+      `commitprompt validate --input "$1" && exit 0\nexit 1\n\n${hookSection}\n`
+    ],
+    [
+      'if yarn run commitlint --edit $1; then\n  exit 0\nfi\nexit 1\n',
+      `if commitprompt validate --input "$1"; then\n  exit 0\nfi\nexit 1\n\n${hookSection}\n`
+    ],
+    ['exec commitlint --edit $1\n', `exec commitprompt validate --input "$1"\n\n${hookSection}\n`],
+    ['commitlint --edit "$1" --verbose\n', `commitlint --edit "$1" --verbose\n\n${hookSection}\n`],
+    [
+      `commitlint --edit "$1" && exit 0\n${hookSection}\n`,
+      `commitprompt validate --input "$1" && exit 0\n${hookSection}\n`
+    ]
+  ])('keeps validating in the place of an existing Commitlint command: %j', async (source, expected) => {
+    const directory = await createProject({ name: 'consumer' })
+    const hookPath = join(directory, '.husky', 'commit-msg')
+    const options = { actions: ['husky-hook'] as const, cwd: directory, packageVersion: '1.2.3' }
+
+    await mkdir(join(directory, '.husky'))
+    await writeFile(hookPath, source)
+    await setupProject(options)
+
+    await expect(readFile(hookPath, 'utf8')).resolves.toBe(expected)
+    await expect(setupProject(options)).resolves.toMatchObject({ drift: false })
   })
 
   test('supports the released explicit Husky setup action', async () => {

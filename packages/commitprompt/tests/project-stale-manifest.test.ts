@@ -74,6 +74,29 @@ test('does not replace a catalog entry that another setup run added', async () =
   }
 })
 
+test('does not reference a catalog entry that was removed during setup', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'commitprompt-removed-'))
+  const manifestPath = join(directory, 'package.json')
+  const workspacePath = join(directory, 'pnpm-workspace.yaml')
+  const manifest = '{"packageManager":"pnpm@10.0.0"}\n'
+
+  try {
+    await writeFile(manifestPath, manifest)
+    await writeFile(workspacePath, "catalog:\n  '@santi020k/commitprompt': ^2.0.0\n")
+
+    mocks.afterCatalog.mockImplementationOnce(async () => {
+      await writeFile(workspacePath, 'catalog: {}\n')
+    })
+
+    await expect(setupProject({ actions: ['dependency'], cwd: directory, packageVersion: '2.0.0' })).rejects.toThrow(
+      `${workspacePath} changed during setup. Run setup again.`
+    )
+    await expect(readFile(manifestPath, 'utf8')).resolves.toBe(manifest)
+  } finally {
+    await rm(directory, { force: true, recursive: true })
+  }
+})
+
 test('fails without writing while another setup run holds the lock', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'commitprompt-lock-'))
   const manifestPath = join(directory, 'package.json')
@@ -82,9 +105,9 @@ test('fails without writing while another setup run holds the lock', async () =>
 
   try {
     await writeFile(manifestPath, '{}\n')
-    await writeFile(lockPath, '')
+    await writeFile(lockPath, '4242\n')
 
-    await expect(setupProject(options)).rejects.toThrow('Another setup is writing this project.')
+    await expect(setupProject(options)).rejects.toThrow('Another setup (process 4242) is writing this project.')
     await expect(readFile(manifestPath, 'utf8')).resolves.toBe('{}\n')
     await expect(setupProject({ ...options, check: true })).resolves.toMatchObject({ drift: true })
 

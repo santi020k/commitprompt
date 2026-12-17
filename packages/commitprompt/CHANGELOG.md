@@ -30,7 +30,9 @@ Simplify the CLI, automation input, and programmatic API.
 
 - Use `husky install` in the `prepare` script unless the repository requires Husky 9 or later. In earlier versions, `husky` alone does not install hooks.
 
-- Stop `setup project` when another setup run is writing the same project or changed a file it is about to replace, instead of losing a change.
+- Replace an existing Commitlint command in the Husky hook where it stands. Hooks such as `commitlint --edit "$1" && exit 0` no longer accept every message after `setup project`, and `npx --no -- commitlint --edit $1` no longer rejects every message. If an earlier setup changed your hook, replace any `true` command it left there with `commitprompt validate --input "$1"`.
+
+- Stop `setup project` when another setup run is writing the same project or when a file it depends on changed, instead of losing a change.
 
 - Show the type descriptions from a repository's Commitlint `prompt` settings.
 

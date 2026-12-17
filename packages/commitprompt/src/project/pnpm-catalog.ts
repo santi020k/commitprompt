@@ -6,10 +6,12 @@ import { readOptionalFile } from '../files.js'
 
 import { PACKAGE_NAME } from './constants.js'
 import type { PackageManifest } from './manifest.js'
-import type { PackageManager, PendingFile } from './types.js'
+import type { PackageManager, PendingFile, PlannedInput } from './types.js'
 
 export interface PnpmCatalogConfiguration {
   file?: PendingFile
+  /** The workspace file that decided the specifier, even when it stays unchanged. */
+  input?: PlannedInput
   specifier: string
 }
 
@@ -131,7 +133,8 @@ export const configurePnpmCatalog = async (
   const workspacePath = join(cwd, 'pnpm-workspace.yaml')
   const source = await readOptionalFile(workspacePath)
 
-  if (source === undefined) return { specifier: defaultSpecifier }
+  const configuration =
+    source === undefined ? { specifier: defaultSpecifier } : analyzePnpmCatalog(source, workspacePath, defaultSpecifier)
 
-  return analyzePnpmCatalog(source, workspacePath, defaultSpecifier)
+  return { ...configuration, input: { original: source, path: workspacePath } }
 }

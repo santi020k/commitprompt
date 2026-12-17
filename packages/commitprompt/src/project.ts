@@ -21,6 +21,7 @@ import { findProjectRoot } from './project/root.js'
 import type {
   HookConfiguration,
   PendingFile,
+  PlannedInput,
   ProjectSetupAction,
   ProjectSetupActionId,
   ProjectSetupOptions,
@@ -79,16 +80,16 @@ const configureManifest = (
   }
 }
 
-/** Writes the files in order, unless another setup run changed one that the plan was based on. */
+/** Writes the files in order, unless one that the plan was based on has changed. */
 const writeProjectFiles = async (
   root: string,
-  manifest: Pick<PendingFile, 'original' | 'path'>,
+  inputs: readonly PlannedInput[],
   files: readonly PendingFile[]
 ): Promise<void> => {
   if (files.length === 0) return
 
   await withLockFile(join(root, LOCK_FILE), async () => {
-    for (const { original, path } of [manifest, ...files]) {
+    for (const { original, path } of [...inputs, ...files]) {
       if ((await readOptionalFile(path)) !== original) {
         throw new Error(`${path} changed during setup. Run setup again.`)
       }
@@ -154,7 +155,7 @@ export const setupProject = async ({
   const version = packageVersion ?? (await getInstalledPackageVersion())
   const selectedActions = getSelectedActions(selectedActionIds)
 
-  const catalogConfiguration = selectedActions.has('dependency')
+  const catalogConfiguration: PnpmCatalogConfiguration = selectedActions.has('dependency')
     ? await configurePnpmCatalog(root, manifest, packageManager, version)
     : { specifier: `^${version}` }
 
@@ -196,7 +197,11 @@ export const setupProject = async ({
   actions.push(...instructionConfiguration.actions)
 
   if (!check && !dryRun) {
-    await writeProjectFiles(root, { original: originalManifestSource, path: manifestPath }, pendingFiles)
+    const inputs: PlannedInput[] = [{ original: originalManifestSource, path: manifestPath }]
+
+    if (catalogConfiguration.input !== undefined) inputs.push(catalogConfiguration.input)
+
+    await writeProjectFiles(root, inputs, pendingFiles)
   }
 
   const drift = actions.some(action => action.changed)

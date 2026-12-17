@@ -33,11 +33,15 @@ export interface ProjectSetupResult {
   root: string
 }
 
-export interface PendingFile {
-  executable?: boolean
-  /** The content that the change was planned from, or `undefined` for a new file. */
+/** A file that a change was planned from. */
+export interface PlannedInput {
+  /** The content at that time, or `undefined` when the file did not exist. */
   original: string | undefined
   path: string
+}
+
+export interface PendingFile extends PlannedInput {
+  executable?: boolean
   source: string
 }
 
