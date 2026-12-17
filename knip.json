@@ -1,12 +1,16 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
   "ignoreBinaries": ["quality"],
-  "ignoreDependencies": ["yarn"],
+  "ignoreDependencies": ["@santi020k/pawl-policy", "yarn"],
   "ignoreExportsUsedInFile": true,
   "rules": {
     "duplicates": "off"
   },
   "workspaces": {
+    ".": {
+      "entry": ["pawl.config.ts", "scripts/*.mjs"],
+      "project": ["*.{js,ts}", "scripts/**/*.mjs"]
+    },
     "packages/commitprompt": {
       "project": ["src/**/*.ts", "bin/**/*.ts", "tests/**/*.ts"]
     },

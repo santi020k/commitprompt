@@ -7,7 +7,12 @@ on:
       - ".changeset/**"
       - "packages/*/package.json"
       - "packages/*/CHANGELOG.md"
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      check_npm_only:
+        description: Check npm trusted publishing without publishing
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -28,48 +33,44 @@ jobs:
       pull-requests: write
     environment: release
     steps:
-      - name: Fetch publishing secrets
-        uses: Infisical/secrets-action@d2e351f16c6ca20d17c85e6c992e04bdeb64e87d # v1.0.18
-        with:
-          method: oidc
-          identity-id: ${{ vars.INFISICAL_IDENTITY_ID }}
-          project-slug: ${{ vars.INFISICAL_PROJECT_SLUG }}
-          env-slug: prod
-          secret-path: /
-          recursive: true
-
-      - name: Prepare npm authentication
-        run: |
-          test -n "$NPM_TOKEN"
-          printf 'NODE_AUTH_TOKEN=%s\n' "$NPM_TOKEN" >> "$GITHUB_ENV"
-
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.0
         with:
           fetch-depth: 0
 
       - name: Set up pnpm workspace
-        uses: santi020k/quality/actions/setup-pnpm@ff490e9efbd5fdfbdb1e6c404f1741d04c57f585 # v2.0.0
+        uses: santi020k/quality/actions/setup-pnpm@0a63ab1801cb6f777dfc8d9cfc673eb2494279a4 # v3.0.0
         with:
           node-version: 22.x
-          registry-url: https://registry.npmjs.org
+
+      # Trusted publishing exchanges the GitHub OIDC token, so no npm token is stored.
+      - name: Install npm with trusted publishing support
+        run: |
+          npm install --global npm@12.1.0
+          test "$(npm --version)" = "12.1.0"
+
+      - name: Verify npm trusted publishing
+        if: inputs.check_npm_only || hashFiles('.changeset/*.md', '!.changeset/README.md') == ''
+        run: node scripts/check-trusted-publishing.mjs
 
       - name: Create release pull request or publish
+        if: ${{ !inputs.check_npm_only }}
         id: changesets
-        uses: changesets/action@a45c4d594aa4e2c509dc14a9f2b3b67ba3780d0d # v1.9.0
+        uses: changesets/action@ae32849d5ba541f9ae29e40e22a623bc13562f51 # v2.1.2
         with:
-          publish: pnpm run publish-packages:ci
-          version: pnpm run version-packages
-          commit: "chore(release): version packages"
-          title: "chore(release): version packages"
-          createGithubReleases: true
+          github-token: ${{ secrets.CHANGESETS_TOKEN || github.token }}
+          publish-script: pnpm run publish-packages:ci
+          version-script: pnpm run version-packages
+          commit-message: "chore(release): version packages"
+          pr-title: "chore(release): version packages"
+          create-github-releases: true
+          push-with-git-cli: true
         env:
           HUSKY: 0
-          GITHUB_TOKEN: ${{ secrets.CHANGESETS_TOKEN || github.token }}
           NPM_CONFIG_PROVENANCE: "true"
 
       - name: Validate release pull request
-        if: steps.changesets.outputs.pullRequestNumber != ''
+        if: steps.changesets.outputs.pr-number != ''
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh workflow run ci.yml --ref changeset-release/main
@@ -77,7 +78,7 @@ jobs:
       - name: Create repository version tag
         if: steps.changesets.outputs.published == 'true'
         env:
-          PUBLISHED_PACKAGES: ${{ steps.changesets.outputs.publishedPackages }}
+          PUBLISHED_PACKAGES: ${{ steps.changesets.outputs.published-packages }}
         run: |
           VERSION=$(node -p "require('./packages/commitprompt/package.json').version")
 

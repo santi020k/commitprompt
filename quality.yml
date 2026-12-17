@@ -15,21 +15,28 @@ tools:
     enabled: true
     check: false
     required: true
-  eslint:
-    enabled: true
-    check: false
-    required: true
   knip:
     enabled: true
     check: false
     required: true
+  santi-og:
+    # The documentation build generates and audits the images inside validate.
+    enabled: true
+    check: false
+    required: true
 tasks:
+  pawl:
+    name: Pawl lint and format policy
+    command: pnpm
+    args: [--silent, exec, pawl, check, --ci, --format, json]
+    required: true
+    parser: pawl-json
   repository-check:
     name: Repository check (validate)
     command: pnpm
     args:
-    - run
-    - validate
+      - run
+      - validate
     required: true
     parser: generic
 hooks:

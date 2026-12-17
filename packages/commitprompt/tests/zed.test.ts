@@ -1,20 +1,11 @@
-import {
-  mkdir,
-  mkdtemp,
-  readFile,
-  rm,
-  writeFile
-} from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
 import { afterEach, describe, expect, test } from 'vitest'
 
 import { COMMIT_MESSAGE_INSTRUCTIONS } from '../src/editor.js'
-import {
-  resolveZedSettingsPath,
-  setupZed
-} from '../src/zed.js'
+import { resolveZedSettingsPath, setupZed } from '../src/zed.js'
 
 const temporaryDirectories: string[] = []
 
@@ -27,51 +18,57 @@ const createTemporaryDirectory = async (): Promise<string> => {
 }
 
 afterEach(async () => {
-  await Promise.all(
-    temporaryDirectories.splice(0).map(directory => rm(directory, { force: true, recursive: true }))
-  )
+  await Promise.all(temporaryDirectories.splice(0).map(directory => rm(directory, { force: true, recursive: true })))
 })
 
 describe('resolveZedSettingsPath', () => {
   test('uses the standard macOS configuration directory', () => {
-    expect(resolveZedSettingsPath({
-      homeDirectory: '/Users/author',
-      platform: 'darwin'
-    })).toBe('/Users/author/.config/zed/settings.json')
+    expect(
+      resolveZedSettingsPath({
+        homeDirectory: '/Users/author',
+        platform: 'darwin'
+      })
+    ).toBe('/Users/author/.config/zed/settings.json')
   })
 
   test('honors XDG_CONFIG_HOME on Linux', () => {
-    expect(resolveZedSettingsPath({
-      env: { XDG_CONFIG_HOME: '/configuration' },
-      homeDirectory: '/home/author',
-      platform: 'linux'
-    })).toBe('/configuration/zed/settings.json')
+    expect(
+      resolveZedSettingsPath({
+        env: { XDG_CONFIG_HOME: '/configuration' },
+        homeDirectory: '/home/author',
+        platform: 'linux'
+      })
+    ).toBe('/configuration/zed/settings.json')
   })
 
   test('uses the default configuration directory on FreeBSD', () => {
-    expect(resolveZedSettingsPath({
-      env: {},
-      homeDirectory: '/home/author',
-      platform: 'freebsd'
-    })).toBe('/home/author/.config/zed/settings.json')
+    expect(
+      resolveZedSettingsPath({
+        env: {},
+        homeDirectory: '/home/author',
+        platform: 'freebsd'
+      })
+    ).toBe('/home/author/.config/zed/settings.json')
   })
 
   test('uses APPDATA on Windows', () => {
-    expect(resolveZedSettingsPath({
-      env: { APPDATA: String.raw`C:\Users\author\AppData\Roaming` },
-      homeDirectory: String.raw`C:\Users\author`,
-      platform: 'win32'
-    })).toBe(String.raw`C:\Users\author\AppData\Roaming\Zed\settings.json`)
+    expect(
+      resolveZedSettingsPath({
+        env: { APPDATA: String.raw`C:\Users\author\AppData\Roaming` },
+        homeDirectory: String.raw`C:\Users\author`,
+        platform: 'win32'
+      })
+    ).toBe(String.raw`C:\Users\author\AppData\Roaming\Zed\settings.json`)
   })
 
   test('falls back to the roaming AppData directory on Windows', () => {
-    expect(resolveZedSettingsPath({
-      env: {},
-      homeDirectory: String.raw`C:\Users\author`,
-      platform: 'win32'
-    })).toBe(
-      String.raw`C:\Users\author\AppData\Roaming\Zed\settings.json`
-    )
+    expect(
+      resolveZedSettingsPath({
+        env: {},
+        homeDirectory: String.raw`C:\Users\author`,
+        platform: 'win32'
+      })
+    ).toBe(String.raw`C:\Users\author\AppData\Roaming\Zed\settings.json`)
   })
 })
 
@@ -91,8 +88,7 @@ describe('setupZed', () => {
       }
     }
 
-    expect(settings.agent.commit_message_instructions)
-      .toBe(COMMIT_MESSAGE_INSTRUCTIONS)
+    expect(settings.agent.commit_message_instructions).toBe(COMMIT_MESSAGE_INSTRUCTIONS)
   })
 
   test('preserves comments and existing commit instructions', async () => {
@@ -100,7 +96,8 @@ describe('setupZed', () => {
     const settingsPath = join(directory, 'settings.json')
 
     await writeFile(
-      settingsPath, `{
+      settingsPath,
+      `{
   // Keep this model preference.
   "agent": {
     "commit_message_model": {
@@ -110,7 +107,8 @@ describe('setupZed', () => {
     "commit_message_instructions": "Mention issue references."
   }
 }
-`, 'utf8'
+`,
+      'utf8'
     )
 
     await setupZed({ settingsPath })
@@ -127,14 +125,16 @@ describe('setupZed', () => {
     const settingsPath = join(directory, 'settings.json')
 
     await writeFile(
-      settingsPath, `{
+      settingsPath,
+      `{
   "agent": {
     "default_model": {
       "provider": "openai",
     },
   },
 }
-`, 'utf8'
+`,
+      'utf8'
     )
 
     await expect(setupZed({ settingsPath })).resolves.toEqual({
@@ -155,11 +155,13 @@ describe('setupZed', () => {
 
     await mkdir(directory, { recursive: true })
     await writeFile(
-      settingsPath, JSON.stringify({
+      settingsPath,
+      JSON.stringify({
         agent: {
           [instructionKey]: COMMIT_MESSAGE_INSTRUCTIONS
         }
-      }), 'utf8'
+      }),
+      'utf8'
     )
 
     await expect(setupZed({ settingsPath })).resolves.toEqual({
@@ -174,24 +176,28 @@ describe('setupZed', () => {
     const instructionKey = 'commit_message_instructions'
 
     await writeFile(
-      settingsPath, JSON.stringify({
-        agent: {
-          [instructionKey]: [
-            'Mention issue references.',
-            '[commitprompt:start]',
-            'Commitprompt repository rules: use feat.',
-            '[commitprompt:end]'
-          ].join('\n')
-        }
-      }, undefined, 2), 'utf8'
+      settingsPath,
+      JSON.stringify(
+        {
+          agent: {
+            [instructionKey]: [
+              'Mention issue references.',
+              '[commitprompt:start]',
+              'Commitprompt repository rules: use feat.',
+              '[commitprompt:end]'
+            ].join('\n')
+          }
+        },
+        undefined,
+        2
+      ),
+      'utf8'
     )
 
     await setupZed({
-      instructions: [
-        '[commitprompt:start]',
-        'Commitprompt repository rules: use release.',
-        '[commitprompt:end]'
-      ].join('\n'),
+      instructions: ['[commitprompt:start]', 'Commitprompt repository rules: use release.', '[commitprompt:end]'].join(
+        '\n'
+      ),
       settingsPath
     })
 
@@ -209,11 +215,13 @@ describe('setupZed', () => {
 
     await writeFile(settingsPath, source, 'utf8')
 
-    await expect(setupZed({
-      check: true,
-      instructions: 'Commitprompt repository rules: use release.',
-      settingsPath
-    })).resolves.toEqual({
+    await expect(
+      setupZed({
+        check: true,
+        instructions: 'Commitprompt repository rules: use release.',
+        settingsPath
+      })
+    ).resolves.toEqual({
       changed: true,
       settingsPath
     })
@@ -226,23 +234,19 @@ describe('setupZed', () => {
 
     await writeFile(settingsPath, '{ invalid', 'utf8')
 
-    await expect(setupZed({ settingsPath }))
-      .rejects.toThrow('Cannot update invalid Zed settings')
+    await expect(setupZed({ settingsPath })).rejects.toThrow('Cannot update invalid Zed settings')
     await expect(readFile(settingsPath, 'utf8')).resolves.toBe('{ invalid')
   })
 
-  test.each(['null', '[]', '"zed"', '42'])(
-    'rejects a non-object settings root %s without writing', async source => {
-      const directory = await createTemporaryDirectory()
-      const settingsPath = join(directory, 'settings.json')
+  test.each(['null', '[]', '"zed"', '42'])('rejects a non-object settings root %s without writing', async source => {
+    const directory = await createTemporaryDirectory()
+    const settingsPath = join(directory, 'settings.json')
 
-      await writeFile(settingsPath, source, 'utf8')
+    await writeFile(settingsPath, source, 'utf8')
 
-      await expect(setupZed({ settingsPath }))
-        .rejects.toThrow('Zed settings must be a JSON object')
-      await expect(readFile(settingsPath, 'utf8')).resolves.toBe(source)
-    }
-  )
+    await expect(setupZed({ settingsPath })).rejects.toThrow('Zed settings must be a JSON object')
+    await expect(readFile(settingsPath, 'utf8')).resolves.toBe(source)
+  })
 
   test.each([
     JSON.stringify({ agent: 'oops' }),
@@ -255,8 +259,7 @@ describe('setupZed', () => {
 
     await writeFile(settingsPath, source, 'utf8')
 
-    await expect(setupZed({ settingsPath }))
-      .rejects.toThrow('agent must be an object in Zed settings')
+    await expect(setupZed({ settingsPath })).rejects.toThrow('agent must be an object in Zed settings')
     await expect(readFile(settingsPath, 'utf8')).resolves.toBe(source)
   })
 
@@ -265,40 +268,37 @@ describe('setupZed', () => {
     JSON.stringify({ agent: { commit_message_instructions: ['a'] } }),
     JSON.stringify({ agent: { commit_message_instructions: null } }),
     JSON.stringify({ agent: { commit_message_instructions: {} } })
-  ])(
-    'rejects a non-string commit_message_instructions field %s without writing',
-    async source => {
-      const directory = await createTemporaryDirectory()
-      const settingsPath = join(directory, 'settings.json')
+  ])('rejects a non-string commit_message_instructions field %s without writing', async source => {
+    const directory = await createTemporaryDirectory()
+    const settingsPath = join(directory, 'settings.json')
 
-      await writeFile(settingsPath, source, 'utf8')
+    await writeFile(settingsPath, source, 'utf8')
 
-      await expect(setupZed({ settingsPath }))
-        .rejects.toThrow('agent.commit_message_instructions must be a string in Zed settings')
-      await expect(readFile(settingsPath, 'utf8')).resolves.toBe(source)
-    }
-  )
+    await expect(setupZed({ settingsPath })).rejects.toThrow(
+      'agent.commit_message_instructions must be a string in Zed settings'
+    )
+    await expect(readFile(settingsPath, 'utf8')).resolves.toBe(source)
+  })
 
   test.each([
     '[commitprompt:end]\nSome notes',
     '[commitprompt:end]\n[commitprompt:start]',
     '[commitprompt:start]\n[commitprompt:start]\n[commitprompt:end]',
     '[commitprompt:start]\n[commitprompt:end]\n[commitprompt:end]'
-  ])(
-    'refuses malformed guarded instructions without writing: %j', async instructions => {
-      const directory = await createTemporaryDirectory()
-      const settingsPath = join(directory, 'settings.json')
-      const source = JSON.stringify({
-        agent: { commit_message_instructions: instructions }
-      })
+  ])('refuses malformed guarded instructions without writing: %j', async instructions => {
+    const directory = await createTemporaryDirectory()
+    const settingsPath = join(directory, 'settings.json')
+    const source = JSON.stringify({
+      agent: { commit_message_instructions: instructions }
+    })
 
-      await writeFile(settingsPath, source, 'utf8')
+    await writeFile(settingsPath, source, 'utf8')
 
-      await expect(setupZed({ settingsPath }))
-        .rejects.toThrow('Cannot update an incomplete guarded section in Zed settings')
-      await expect(readFile(settingsPath, 'utf8')).resolves.toBe(source)
-    }
-  )
+    await expect(setupZed({ settingsPath })).rejects.toThrow(
+      'Cannot update an incomplete guarded section in Zed settings'
+    )
+    await expect(readFile(settingsPath, 'utf8')).resolves.toBe(source)
+  })
 
   test('detects a duplicated marker even when the new instructions already match', async () => {
     const directory = await createTemporaryDirectory()
@@ -320,8 +320,9 @@ describe('setupZed', () => {
 
     await writeFile(settingsPath, source, 'utf8')
 
-    await expect(setupZed({ instructions, settingsPath }))
-      .rejects.toThrow('Cannot update an incomplete guarded section in Zed settings')
+    await expect(setupZed({ instructions, settingsPath })).rejects.toThrow(
+      'Cannot update an incomplete guarded section in Zed settings'
+    )
     await expect(readFile(settingsPath, 'utf8')).resolves.toBe(source)
   })
 })

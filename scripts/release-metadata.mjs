@@ -20,13 +20,15 @@ export const validateReleaseMetadata = ({ branch, version, changelog, fragments 
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const { version } = JSON.parse(readFileSync(new URL('../packages/commitprompt/package.json', import.meta.url), 'utf8'))
+  const { version } = JSON.parse(
+    readFileSync(new URL('../packages/commitprompt/package.json', import.meta.url), 'utf8')
+  )
 
   validateReleaseMetadata({
     branch: process.argv[2],
     version,
     changelog: readFileSync(new URL('../packages/commitprompt/CHANGELOG.md', import.meta.url), 'utf8'),
-    fragments: readdirSync(new URL('../.changeset', import.meta.url)),
+    fragments: readdirSync(new URL('../.changeset', import.meta.url))
   })
 
   console.log(`Verified consumed release metadata for ${version}.`)

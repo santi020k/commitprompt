@@ -1,20 +1,16 @@
-import type { CommitAnswers } from './types.js'
+import type { CommitMessageInput } from './types.js'
 
 export const formatCommitMessage = ({
-  body,
-  breaking,
-  issues,
-  scope,
+  body = '',
+  breaking = '',
+  issues = '',
+  scope = '',
   subject,
   type
-}: CommitAnswers): string => {
+}: CommitMessageInput): string => {
   const header = `${type}${scope ? `(${scope})` : ''}${breaking ? '!' : ''}: ${subject}`
 
-  const paragraphs = [
-    body,
-    breaking ? `BREAKING CHANGE: ${breaking}` : '',
-    issues
-  ].filter(Boolean)
+  const paragraphs = [body, breaking ? `BREAKING CHANGE: ${breaking}` : '', issues].filter(Boolean)
 
   return [header, ...paragraphs].join('\n\n')
 }

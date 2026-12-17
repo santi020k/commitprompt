@@ -1,0 +1,181 @@
+---
+import { CopyButton, Field, Input, Label, Segmented, Switch } from '@santi020k/lumen-astro'
+
+import { commitTypes, exampleAnswers, previewCommit } from '../lib/commit-preview'
+
+const preview = previewCommit(exampleAnswers)
+const typeDescription = commitTypes.find(type => type.value === exampleAnswers.type)?.description
+---
+
+<commit-composer class="composer" data-theme="dark">
+  <form class="composer-form" aria-label="Try the prompt">
+    <div class="composer-field">
+      <span class="ui-label" id="composer-type-label">Type of change</span>
+      <Segmented
+        aria-labelledby="composer-type-label"
+        class="composer-types"
+        defaultValue={exampleAnswers.type}
+        name="type"
+        options={commitTypes.map(type => type.value)}
+      />
+      <p class="composer-hint" data-type-description>{typeDescription}</p>
+    </div>
+    <div class="composer-row">
+      <Field>
+        <Label for="composer-scope">Scope <span class="composer-optional">(optional)</span></Label>
+        <Input autocapitalize="none" autocomplete="off" id="composer-scope" name="scope" spellcheck="false" value={exampleAnswers.scope} />
+      </Field>
+      <Field>
+        <Label for="composer-subject">Short imperative description</Label>
+        <Input autocapitalize="none" autocomplete="off" id="composer-subject" name="subject" value={exampleAnswers.subject} />
+      </Field>
+    </div>
+    <div class="composer-breaking">
+      <label class="composer-switch" for="composer-is-breaking">
+        <Switch aria-controls="composer-breaking-field" id="composer-is-breaking" name="isBreaking" />
+        <span>Includes a breaking change</span>
+      </label>
+      <div data-breaking-field hidden id="composer-breaking-field">
+        <Field>
+          <Label for="composer-breaking">Describe the breaking change</Label>
+          <Input autocomplete="off" id="composer-breaking" name="breaking" value="require Node.js 22.18 or newer" />
+        </Field>
+      </div>
+    </div>
+  </form>
+
+  <div class="composer-result">
+    <div class="composer-message" data-message>
+      <p class="composer-header" data-header>{preview.header.map(part => <span data-part={part.kind}>{part.text}</span>)}</p>
+      <p class="composer-details" data-details hidden={preview.details === ''}>{preview.details}</p>
+    </div>
+    <div class="composer-footer">
+      <ul class="composer-rules" aria-label="Checks">
+        {preview.rules.map(rule => (
+          <li data-passed={rule.passed} data-rule={rule.id}>
+            <span data-rule-label>{rule.label}</span>
+            <span class="composer-rule-state" data-rule-state>{rule.passed ? 'passes' : 'fails'}</span>
+          </li>
+        ))}
+      </ul>
+      <CopyButton label="Copy message" value={preview.message} variant="secondary">Copy message</CopyButton>
+    </div>
+    <p class="composer-status" data-status role="status">{preview.valid ? 'Ready to commit.' : 'Revise this commit.'}</p>
+  </div>
+</commit-composer>
+
+<script>
+  import { commitTypes, type HeaderPart, previewCommit, type PreviewRule } from '../lib/commit-preview'
+
+  const setText = (element: Element | null, text: string) => {
+    // Unchanged text stays in place so the status is announced only when it changes.
+    if (element && element.textContent !== text) element.textContent = text
+  }
+
+  const createPart = ({ kind, text }: HeaderPart): HTMLSpanElement => {
+    const span = document.createElement('span')
+
+    span.dataset.part = kind
+
+    span.textContent = text
+
+    return span
+  }
+
+  const readDraft = (form: HTMLFormElement) => {
+    const data = new FormData(form)
+
+    const read = (name: string): string => {
+      const value = data.get(name)
+
+      return typeof value === 'string' ? value : ''
+    }
+
+    const isBreaking = data.has('isBreaking')
+
+    return {
+      body: '',
+      breaking: isBreaking ? read('breaking') : '',
+      isBreaking,
+      issues: '',
+      scope: read('scope'),
+      subject: read('subject'),
+      type: read('type')
+    }
+  }
+
+  const getStatus = (valid: boolean, needsBreakingDescription: boolean): string => {
+    if (needsBreakingDescription) return 'Describe the breaking change to continue.'
+
+    return valid ? 'Ready to commit.' : 'Revise this commit.'
+  }
+
+  class CommitComposer extends HTMLElement {
+    private controller: AbortController | undefined
+
+    connectedCallback() {
+      this.controller = new AbortController()
+
+      const { signal } = this.controller
+      const form = this.querySelector('form')
+
+      form?.addEventListener('input', () => {
+        this.update(form)
+      }, { signal })
+
+      form?.addEventListener('submit', event => {
+        event.preventDefault()
+      }, { signal })
+
+      // Browsers can restore edited fields after the static example was rendered.
+      if (form) this.update(form)
+    }
+
+    disconnectedCallback() {
+      this.controller?.abort()
+    }
+
+    private update(form: HTMLFormElement) {
+      const { isBreaking, ...draft } = readDraft(form)
+      const preview = previewCommit(draft)
+      const details = this.querySelector<HTMLElement>('[data-details]')
+      const breakingField = this.querySelector<HTMLElement>('[data-breaking-field]')
+      const copyButton = this.querySelector<HTMLElement>('[data-ui-copy-button]')
+
+      this.querySelector('[data-header]')?.replaceChildren(...preview.header.map(createPart))
+
+      setText(details, preview.details)
+
+      if (details) details.hidden = preview.details === ''
+
+      if (breakingField) breakingField.hidden = !isBreaking
+
+      if (copyButton) copyButton.dataset.copyValue = preview.message
+
+      setText(
+        this.querySelector('[data-type-description]'),
+        commitTypes.find(option => option.value === draft.type)?.description ?? ''
+      )
+
+      for (const rule of preview.rules) this.updateRule(rule)
+
+      const needsBreakingDescription = isBreaking && draft.breaking.trim() === ''
+
+      setText(this.querySelector('[data-status]'), getStatus(preview.valid, needsBreakingDescription))
+    }
+
+    private updateRule(rule: PreviewRule) {
+      const item = this.querySelector<HTMLElement>(`[data-rule="${rule.id}"]`)
+
+      if (!item) return
+
+      item.dataset.passed = String(rule.passed)
+
+      setText(item.querySelector('[data-rule-label]'), rule.label)
+
+      setText(item.querySelector('[data-rule-state]'), rule.passed ? 'passes' : 'fails')
+    }
+  }
+
+  if (!customElements.get('commit-composer')) customElements.define('commit-composer', CommitComposer)
+</script>

@@ -34,6 +34,7 @@
 - [AI instruction assets](#ai-instruction-assets)
 - [Automation and AI tools](#automation-and-ai-tools)
 - [Programmatic API](#programmatic-api)
+- [Upgrading from version 1](#upgrading-from-version-1)
 - [License](#license)
 - [Resources](#resources)
 
@@ -90,6 +91,11 @@ repairs to anchored or aliased catalogs are rejected before any files change;
 define a separate default catalog to repair those entries. Existing entries
 shared through aliases remain unchanged.
 
+Setup configures the workspace root when you run it inside a package that the
+pnpm, npm, or Yarn workspace includes, and the nearest package otherwise. The search stays within the
+current Git repository. The output starts with the selected project root, and JSON
+results report it as `root`.
+
 Use `--dry-run` to preview changes. Use `--check` as a non-writing CI drift gate;
 it exits with status 1 when setup is required. Both modes support `--json` and
 `--cwd <path>`. Select independent actions with `--only dependency`,
@@ -117,8 +123,14 @@ git add src/
 pnpm commit
 ```
 
-The body accepts multiple lines. Submit an empty line to finish it. Invalid
-messages can be revised without restarting Commitprompt.
+The body accepts multiple lines. Submit an empty line to finish it. When a
+message is invalid, choose to revise it: each question shows your earlier answer.
+Press Enter to keep it, type a replacement, or enter `-` to clear an optional
+field. If Git or a hook rejects the commit, retry the same message after fixing
+the problem, edit the message, or quit.
+
+Run `commitprompt --help` for the command list and `commitprompt <command> --help`
+for the options of one command.
 
 ## Editor AI
 
@@ -182,7 +194,9 @@ ignores, and help URLs to Commitlint. Configured `type-enum` and `scope-enum`
 rules also change the choices shown by the prompt. Enter type or scope names
 without regard to case; Commitprompt preserves the configured spelling. Valid
 menu numbers take precedence over numeric names. Without `scope-enum`, the
-optional scope remains free-form. Repository rules and `extends` entries take
+scope remains free-form. It is optional unless `scope-empty` is set to
+`[2, 'never']`. Type descriptions come from `prompt.questions.type.enum` in the
+Commitlint configuration when the repository defines them. Repository rules and `extends` entries take
 precedence over the built-in fallback, and undeclared rules are not enforced.
 JavaScript, JSON, YAML, and erasable TypeScript configuration files are
 supported through Node.js without adding TypeScript to consumer dependencies.
@@ -228,8 +242,20 @@ commitprompt validate --input "$1"
 
 The hook validates messages created directly by Git, Zed, or VS Code and blocks
 the commit when repository rules fail. Existing unrelated hook commands are
-preserved. A `pre-commit` hook runs before the message exists and is better
+preserved. Like Git, `validate --input` ignores comment lines and the diff that
+`git commit --verbose` adds to the message file. Standard input is validated
+exactly as sent. A `pre-commit` hook runs before the message exists and is better
 suited to staged-file checks.
+
+A hook sees only the message file, not the options passed to `git commit`. This
+leaves a few rare cases where validation can differ from what Git stores:
+
+- Text that exactly copies Git's own status notes, or its scissors line and
+  diff, is ignored even when Git keeps it in the commit.
+- Text below a scissors line that you wrote is checked even when `--verbose`
+  makes Git drop it. Remove that text if it blocks the commit.
+- A one-time `git commit --cleanup` option has no effect on validation. Set
+  `commit.cleanup` in the Git configuration instead.
 
 For npm, the generated step uses Node to import the locally installed scoped
 Commitprompt API. Missing dependencies fail locally without registry or cache
@@ -241,6 +267,12 @@ node node_modules/@santi020k/commitprompt/dist/bin/commitprompt.js validate --in
 pnpm exec commitprompt validate --input "$1"
 yarn run commitprompt validate --input "$1"
 ```
+
+### Recommended: Quality
+
+[Quality](https://quality.santi020k.com) is the recommended way to run hooks. It
+keeps them in `quality.yml`, works with every language, and runs the same checks
+locally and in CI. `--only quality-hook` adds Commitprompt to it.
 
 When validation fails, Commitprompt identifies the violated rules, states that
 the commit was blocked, and tells the author to correct the message in Zed or
@@ -272,13 +304,14 @@ commitprompt format --json <<'JSON'
 {
   "type": "feat",
   "scope": "cli",
-  "subject": "accept structured input",
-  "body": "",
-  "breaking": "",
-  "issues": ""
+  "subject": "accept structured input"
 }
 JSON
 ```
+
+Only `type` and `subject` are required. Add `scope`, `body`, `breaking`, or
+`issues` when they apply. Unknown fields are rejected so a misspelled name cannot
+silently drop content.
 
 Validate a complete message with the consuming repository's rules:
 
@@ -305,19 +338,13 @@ exit-code, and safety contracts.
 The exported formatter and validator remain available for custom integrations:
 
 ```js
-import {
-  createCommitlintValidator,
-  formatCommitMessage
-} from '@santi020k/commitprompt'
+import { createCommitlintValidator, formatCommitMessage } from '@santi020k/commitprompt'
 
 const validator = createCommitlintValidator(process.cwd())
 const message = formatCommitMessage({
   type: 'feat',
   scope: 'cli',
-  subject: 'accept structured input',
-  body: '',
-  breaking: '',
-  issues: ''
+  subject: 'accept structured input'
 })
 const result = await validator.validate(message)
 
@@ -353,11 +380,12 @@ entry points.
 
 - `formatCommitMessage(answers)` formats structured fields without touching Git.
 - `createCommitlintValidator(cwd)` returns cached `validate(message)`,
-  `getTypes()`, and `getScopes()` operations.
+  `getTypes()`, `getScopes()`, and `isScopeRequired()` operations.
 - `createGitClient(cwd, options?)` checks the index and creates commits without
   using a package-manager-specific command.
 - `runAutomation(options)` powers structured discovery, formatting, validation,
-  and explicitly confirmed commit operations.
+  and explicitly confirmed commit operations. Set `stripComments` when `validate`
+  input comes from a Git commit message file.
 - `runCommitFlow(options)` composes prompts, validation, confirmation, and Git
   operations for custom interactive integrations.
 - The editor setup functions update Zed or VS Code settings while preserving
@@ -370,6 +398,26 @@ entry points.
 Commitprompt requires Node.js 22.18 or newer. Within a major version, additions
 may extend returned objects, exported unions, or optional options; existing
 documented behavior and required inputs will not change incompatibly.
+
+## Upgrading from version 1
+
+Most repositories only need to update the dependency. Check these changes if you
+script the CLI or import the package:
+
+- Options that a command does not use are now errors. For example, remove `--cwd`
+  from `commitprompt format` and `--yes` from anything other than `commit`.
+- Unknown fields in `format` and `commit` input are now errors. Optional fields
+  can be omitted, and existing input that sends all six fields still works.
+- `setup project` targets the workspace root when run from a workspace package.
+  In version 1 it always configured the current directory.
+- The package root no longer exports `collectCommitAnswers`, `confirmCommit`,
+  `confirmRetry`, `resolveVSCodeSettingsPath`, `resolveZedSettingsPath`,
+  `AGENT_SKILL_TEMPLATE`, `INSTRUCTION_START_MARKER`, `INSTRUCTION_END_MARKER`,
+  `PROJECT_INSTRUCTION_BODY`, `PROJECT_INSTRUCTION_SECTION`, or
+  `ZED_COMMIT_MESSAGE_INSTRUCTIONS`, nor the `ResolveVSCodeSettingsPathOptions`
+  and `ResolveZedSettingsPathOptions` types. Use `runCommitFlow` for custom
+  prompts, the files under `templates/` for instructions, and
+  `COMMIT_MESSAGE_INSTRUCTIONS` instead of the Zed alias.
 
 ## License
 

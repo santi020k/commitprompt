@@ -59,16 +59,28 @@ The comparison uses the merge base, includes deleted paths and both sides of ren
 committed, staged, unstaged, and untracked paths unless `CI_HEAD_SHA` selects an explicit commit.
 Git environment overrides cannot redirect that comparison. Uncertain history means full validation.
 
-The rollout updates vulnerable Storybook, Zod, Undici, and URI parser dependencies within their
+The rollout updates vulnerable Zod, Undici, and URI parser dependencies within their
 existing major versions. Remove the scoped overrides when upstream ranges resolve patched versions.
 Rollback is a corrective PR restoring full checks; never bypass release validation or replace
 published version tags.
 
+## Linting and formatting
+
+[Pawl](https://pawl.santi020k.com) lints and formats the repository with Biome, using the
+shared policy and the exceptions in `pawl.config.ts`. Quality runs it as a required task.
+
+- `pnpm run lint:repo` checks the repository, and `pnpm run lint:fix` applies safe fixes.
+- Run `pnpm exec pawl sync` after changing `pawl.config.ts`, and commit `biome.json`.
+- `astro check` and Astro Doctor cover what Biome cannot see in Astro files.
+
 ## Documentation design
 
-The documentation uses Lumen v4 and preserves Commitprompt’s yellow/gold and
-teal identity. Follow [the documentation style guide](docs/design-guide.md)
+The documentation uses Lumen v6 and builds on the Commitprompt 2 mark: brand
+yellow, ink, and cream. Follow [the documentation style guide](docs/design-guide.md)
 for page structure, semantic tokens, motion, and browser verification.
+
+Run `pnpm --filter commitprompt-docs run doctor` to scan the Astro files with Astro Doctor.
+The documentation lint script also runs it and fails on warnings.
 
 ## Changesets
 
@@ -79,6 +91,23 @@ major according to semantic versioning and describe the effect for users.
 
 Use a Conventional Commit title, keep changes focused, and include tests for
 behavior changes.
+
+## npm trusted publishing
+
+The Release workflow publishes through [npm trusted publishing](https://docs.npmjs.com/trusted-publishers).
+npm verifies the GitHub OIDC identity of the job, so the repository stores no npm token.
+In the npm settings for `@santi020k/commitprompt`, the trusted publisher must use:
+
+- Provider: GitHub Actions
+- Organization or user: `santi020k`
+- Repository: `commitprompt`
+- Workflow filename: `release.yml`
+- Environment name: `release`
+
+Before publishing, the workflow performs the same token exchange as `npm publish` and stops
+with a clear error if npm rejects it. To run only that check, select **Check npm trusted
+publishing without publishing**, or use `gh workflow run release.yml --ref main -f check_npm_only=true`.
+It does not create a release PR, publish, or tag.
 
 ## Published package verification
 
@@ -118,9 +147,9 @@ Installation, browser downloads, and the Node 24/Windows jobs are excluded; comp
 caches were prewarmed equally and remote caching was disabled. These measurements
 establish local task savings, not a prediction of total hosted CI duration.
 
-### Quality v2 and deployment reuse
+### Quality and deployment reuse
 
-Use Quality 2.0.0 (`.quality-version`). Shared setup references are pinned to its
+Use Quality 3.0.0 (`.quality-version`). Shared setup references are pinned to its
 immutable release revision. The independent CI impact job records a committed-source
 shadow plan and exercises the real CLI against representative changes. It does not
 replace existing affected checks or full release qualification. Unknown paths,
@@ -139,23 +168,16 @@ a corrective PR restoring build-and-deploy, retaining all required checks.
 
 ### Shared cache inputs and security qualification
 
-Turbo hashes the shared compiler, ESLint and spelling configuration explicitly.
+Turbo hashes the shared compiler and spelling configuration explicitly. Pawl always runs.
 The resolved CI runtime identity also invalidates task hashes across Node/pnpm changes.
 The docs build hashes `PUBLIC_SITE_URL`, including downstream browser consumers.
 Actual Turbo regression fixtures verify configuration/environment invalidation
 and preserve cache hits for unrelated root README changes.
 
-Release tooling uses Astro 7.4.12, scoped glob 14.0.6/minimatch 11.0.9 fixes and
-import-x 4.18.1 compatibility. Root/docs development needs Node 22.23.4; the
-published CLI engine contract is unchanged. Actual Markdown-toolchain glob and
-shared ESLint boundary tests qualify these overrides. A scoped package extension
-provides astro2tsx 0.1.2 with runtime 1.11.3 to match its core dependency; this
-prevents an incompatible bundler runtime satisfying the missing peer. Remove
-the overrides/extension when upstream dependencies declare compatible fixes.
+Scoped `pnpm-workspace.yaml` overrides keep transitive dependencies on patched versions.
+Remove each one when the upstream range resolves a fixed version. Root and docs development
+needs Node 22.23.4; the published CLI engine contract is unchanged.
 
-See [glob migration notes](https://github.com/isaacs/node-glob/blob/main/changelog.md),
-[minimatch migration notes](https://github.com/isaacs/minimatch/blob/main/changelog.md)
-and [import-x releases](https://github.com/un-ts/eslint-plugin-import-x/blob/master/CHANGELOG.md).
 The live dependency audit reported zero vulnerabilities on 2026-11-23. This is a
 time-specific registry result, not evidence that the previously reported picomatch
 advisory received a fix. Release audits remain fresh and blocking; no suppression

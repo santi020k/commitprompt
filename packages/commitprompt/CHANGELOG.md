@@ -1,5 +1,47 @@
 # @santi020k/commitprompt
 
+## 2.0.0
+
+### Major Changes
+
+Simplify the CLI, automation input, and programmatic API.
+
+#### Breaking changes
+
+- Reject options that a command does not use, such as `types --yes` or `format --cwd`.
+- Reject unknown fields in `format` and `commit` input so a misspelled name cannot silently drop content.
+- Configure the workspace root when `setup project` runs inside a workspace package, and the nearest package when it runs in a subdirectory. Results include the selected `root`.
+- Remove prompt helpers, settings-path helpers, instruction templates, markers, and the Zed instruction alias from the package root. The [upgrade guide](./README.md#upgrading-from-version-1) lists the removed exports and their replacements.
+
+#### Improvements
+
+- Keep earlier answers when revising an invalid message. Press Enter to keep an answer or enter `-` to clear an optional one.
+- Make `scope`, `body`, `breaking`, and `issues` optional in structured input and `formatCommitMessage()`.
+- Add `--help` to every command and accept inline option values such as `--cwd=path`.
+- Introduce the Commitprompt 2 identity. A commit ring now resolves into a prompt chevron, with custom lettering to match. The package guide, documentation site, icons, and social cards all use the new artwork.
+
+### Patch Changes
+
+- Ignore Git comments and the `git commit --verbose` diff when `validate --input` reads a commit message file. Long staged paths and diff lines no longer block valid commits. Custom `core.commentChar` and `core.commentString` values are respected, and standard input is still validated exactly as sent. Comment lines stay in the checked message when Git keeps them, such as with `commit.cleanup=whitespace`, and a message with only comments is rejected. Run `commitprompt setup project --only quality-hook` again to update an npm Quality hook.
+
+- Offer to retry, edit, or quit when Git or a hook rejects an interactive commit, instead of discarding the answers.
+
+- Require a scope in the prompt and in AI instructions when the repository enables `scope-empty` as an error. `createCommitlintValidator()` now returns `isScopeRequired()`, and `runCommitFlow()` accepts `scopeRequired`.
+
+- Use `husky install` in the `prepare` script unless the repository requires Husky 9 or later. In earlier versions, `husky` alone does not install hooks.
+
+- Replace an existing Commitlint command in the Husky hook where it stands. Hooks such as `commitlint --edit "$1" && exit 0` no longer accept every message after `setup project`, and `npx --no -- commitlint --edit $1` no longer rejects every message. If an earlier setup changed your hook, replace any `true` command it left there with `commitprompt validate --input "$1"`.
+
+- Stop `setup project` when another setup run is writing the same project or when a file it depends on changed, instead of losing a change.
+
+- Show the type descriptions from a repository's Commitlint `prompt` settings.
+
+- Reject a blank `type` or `subject` in structured input, and report a `--cwd` directory that does not exist instead of using the default rules.
+
+- Accept breaking-change headers such as `feat!: drop Node.js 20` in repositories without a Commitlint configuration. The default rules now use the matching Conventional Commits parser.
+
+- Update the bundled Commitlint packages to 21.3, so validation recognizes the `header-breaking-change` rule that `@commitlint/config-conventional` 21.3 enables. Pin the installed preset to the same exact version as the bundled engine, so a newer preset can no longer enable rules that the engine lacks.
+
 ## 1.2.0
 
 ### Minor Changes

@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -21 535 71" fill="none">
+  <g fill="none" stroke="currentColor" stroke-width="9">
+    <path transform="translate(4.5 0)" d="M27.31 4.69A16 16 0 1 0 27.31 27.31"/>
+    <path transform="translate(43.8 0)" d="M16 0A16 16 0 1 0 16 32A16 16 0 1 0 16 0Z"/>
+    <path transform="translate(92.3 0)" d="M0 -4.5V36.5M0 10A9.75 9.75 0 0 1 19.5 10V36.5M19.5 10A9.75 9.75 0 0 1 39 10V36.5"/>
+    <path transform="translate(150.8 0)" d="M0 -4.5V36.5M0 10A9.75 9.75 0 0 1 19.5 10V36.5M19.5 10A9.75 9.75 0 0 1 39 10V36.5"/>
+    <path transform="translate(209.3 0)" d="M0 -4.5V36.5"/>
+    <path transform="translate(222.8 0)" d="M7 -15V23.5Q7 32 15.5 32H20.5M-1 0H20.5"/>
+    <path transform="translate(290.3 0)" d="M0 -4.5V50M16 0A16 16 0 1 0 16 32A16 16 0 1 0 16 0Z"/>
+    <path transform="translate(338.8 0)" d="M0 -4.5V36.5M0 15Q0 0 15 0H16.5"/>
+    <path transform="translate(364.3 0)" d="M16 0A16 16 0 1 0 16 32A16 16 0 1 0 16 0Z"/>
+    <path transform="translate(412.8 0)" d="M0 -4.5V36.5M0 10A9.75 9.75 0 0 1 19.5 10V36.5M19.5 10A9.75 9.75 0 0 1 39 10V36.5"/>
+    <path transform="translate(471.3 0)" d="M0 -4.5V50M16 0A16 16 0 1 0 16 32A16 16 0 1 0 16 0Z"/>
+    <path transform="translate(514.3 0)" d="M7 -15V23.5Q7 32 15.5 32H20.5M-1 0H20.5"/>
+    <path transform="translate(257 0)" stroke="var(--wordmark-prompt, currentColor)" d="M0 2.5L13.5 16L0 29.5"/>
+  </g>
+  <circle cx="209.3" cy="-14.5" r="5.6" fill="currentColor"/>
+</svg>

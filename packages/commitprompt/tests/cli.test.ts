@@ -1,17 +1,9 @@
 import { describe, expect, test, vi } from 'vitest'
 
 import { runCommitFlow } from '../src/cli.js'
-import type {
-  GitClient,
-  MessageValidator,
-  Prompt,
-  RunCommitFlowOptions
-} from '../src/types.js'
+import type { GitClient, MessageValidator, Prompt, RunCommitFlowOptions } from '../src/types.js'
 
-const createOptions = (
-  answers: string[],
-  overrides: Partial<RunCommitFlowOptions> = {}
-): RunCommitFlowOptions => {
+const createOptions = (answers: string[], overrides: Partial<RunCommitFlowOptions> = {}): RunCommitFlowOptions => {
   const git: GitClient = {
     commit: vi.fn(),
     hasStagedChanges: vi.fn(() => true)
@@ -21,11 +13,13 @@ const createOptions = (
     question: vi.fn(() => Promise.resolve(answers.shift() ?? ''))
   }
   const validator: MessageValidator = {
-    validate: vi.fn(() => Promise.resolve({
-      errors: [],
-      valid: true,
-      warnings: []
-    }))
+    validate: vi.fn(() =>
+      Promise.resolve({
+        errors: [],
+        valid: true,
+        warnings: []
+      })
+    )
   }
 
   return {
@@ -62,53 +56,35 @@ describe('runCommitFlow', () => {
   })
 
   test('uses repository-defined scope choices', async () => {
-    const options = createOptions([
-      'feat',
-      '2',
-      'update docs',
-      '',
-      'n',
-      '',
-      'yes'
-    ], {
+    const options = createOptions(['feat', '2', 'update docs', '', 'n', '', 'yes'], {
       scopes: ['cli', 'docs']
     })
 
     await expect(runCommitFlow(options)).resolves.toBe(0)
-    expect(options.validator.validate).toHaveBeenCalledWith(
-      'feat(docs): update docs'
-    )
+    expect(options.validator.validate).toHaveBeenCalledWith('feat(docs): update docs')
   })
 
   test('does not commit an invalid message', async () => {
-    const options = createOptions([
-      'feat',
-      '',
-      'Bad subject',
-      '',
-      'n',
-      '',
-      'no'
-    ], {
+    const options = createOptions(['feat', '', 'Bad subject', '', 'n', '', 'no'], {
       validator: {
-        validate: () => Promise.resolve({
-          errors: ['subject-case: must be lower-case'],
-          valid: false,
-          warnings: []
-        })
+        validate: () =>
+          Promise.resolve({
+            errors: ['subject-case: must be lower-case'],
+            valid: false,
+            warnings: []
+          })
       }
     })
 
     await expect(runCommitFlow(options)).resolves.toBe(1)
     expect(options.git.commit).not.toHaveBeenCalled()
-    expect(options.error).toHaveBeenCalledWith(
-      'error: subject-case: must be lower-case'
-    )
+    expect(options.error).toHaveBeenCalledWith('error: subject-case: must be lower-case')
   })
 
   test('lets the author revise an invalid message', async () => {
     const validator = {
-      validate: vi.fn()
+      validate: vi
+        .fn()
         .mockResolvedValueOnce({
           errors: ['subject-case: must be lower-case'],
           valid: false,
@@ -120,26 +96,50 @@ describe('runCommitFlow', () => {
           warnings: []
         })
     }
-    const options = createOptions([
-      'feat',
-      '',
-      'Bad subject',
-      '',
-      'n',
-      '',
-      '',
-      'feat',
-      '',
-      'repair subject',
-      '',
-      'n',
-      '',
-      'yes'
-    ], { validator })
+    const options = createOptions(
+      ['feat', '', 'Bad subject', '', 'n', '', '', 'feat', '', 'repair subject', '', 'n', '', 'yes'],
+      { validator }
+    )
 
     await expect(runCommitFlow(options)).resolves.toBe(0)
     expect(validator.validate).toHaveBeenCalledTimes(2)
     expect(options.git.commit).toHaveBeenCalledWith('feat: repair subject')
+  })
+
+  test('keeps earlier answers when revising', async () => {
+    const validate = vi
+      .fn()
+      .mockResolvedValueOnce({ errors: ['subject-case: lower'], valid: false, warnings: [] })
+      .mockResolvedValueOnce({ errors: [], valid: true, warnings: [] })
+    const options = createOptions(
+      [
+        'feat',
+        'cli',
+        'Bad subject',
+        'First line.',
+        'Second line.',
+        '',
+        'y',
+        'drop v1',
+        'Closes #1',
+        'y',
+        '',
+        '',
+        'repair subject',
+        '',
+        '',
+        '',
+        '',
+        'y'
+      ],
+      { validator: { validate } }
+    )
+
+    await expect(runCommitFlow(options)).resolves.toBe(0)
+    expect(options.git.commit).toHaveBeenCalledWith(
+      'feat(cli)!: repair subject\n\nFirst line.\nSecond line.\n\nBREAKING CHANGE: drop v1\n\nCloses #1'
+    )
+    expect(options.prompt.question).toHaveBeenCalledWith('Short imperative description [Bad subject]: ')
   })
 
   test('returns success when the user cancels', async () => {
@@ -162,5 +162,46 @@ describe('runCommitFlow', () => {
 
     await expect(runCommitFlow(options)).resolves.toBe(1)
     expect(options.error).toHaveBeenCalledWith('not a Git repository')
+  })
+
+  describe('when Git rejects the commit', () => {
+    const createFailingGit = (): GitClient => ({
+      commit: vi.fn().mockImplementationOnce(() => {
+        throw new Error('git commit failed.')
+      }),
+      hasStagedChanges: () => true
+    })
+
+    test('retries the same message', async () => {
+      const git = createFailingGit()
+      const options = createOptions(['feat', '', 'add a prompt', '', '', '', 'yes', 'what', ''], { git })
+
+      await expect(runCommitFlow(options)).resolves.toBe(0)
+      expect(git.commit).toHaveBeenCalledTimes(2)
+      expect(git.commit).toHaveBeenLastCalledWith('feat: add a prompt')
+      expect(options.error).toHaveBeenCalledWith('git commit failed.')
+      expect(options.error).toHaveBeenCalledWith('Please answer retry, edit, or quit.')
+    })
+
+    test('keeps earlier answers when editing the message', async () => {
+      const git = createFailingGit()
+      const options = createOptions(
+        ['feat', 'cli', 'add a prompt', '', '', '', 'yes', 'e', '', '', 'add a better prompt', '', '', '', 'yes'],
+        { git }
+      )
+
+      await expect(runCommitFlow(options)).resolves.toBe(0)
+      expect(git.commit).toHaveBeenLastCalledWith('feat(cli): add a better prompt')
+    })
+
+    test('prints the message when the author quits', async () => {
+      const git = createFailingGit()
+      const options = createOptions(['feat', '', 'add a prompt', '', '', '', 'yes', 'q'], { git })
+
+      await expect(runCommitFlow(options)).resolves.toBe(1)
+      expect(git.commit).toHaveBeenCalledOnce()
+      expect(options.log).toHaveBeenLastCalledWith('Commit not created. Your message:\n\nfeat: add a prompt\n')
+      expect(options.prompt.close).toHaveBeenCalledOnce()
+    })
   })
 })

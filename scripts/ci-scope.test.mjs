@@ -8,17 +8,35 @@ import test from 'node:test'
 import { classifyPaths, gitEnvironment, planScope } from './ci-scope.mjs'
 
 test('only documentation changes use the docs task graph', () => {
-  for (const paths of [['apps/docs/src/pages/docs.astro'], ['apps/docs/tests/navigation.spec.ts', '.changeset/notes.md'], ['docs/design-guide.md']]) {
+  for (const paths of [
+    ['apps/docs/src/pages/docs.astro'],
+    ['apps/docs/tests/navigation.spec.ts', '.changeset/notes.md'],
+    ['docs/design-guide.md']
+  ]) {
     assert.deepEqual(classifyPaths(paths), { mode: 'affected', docs: true, package: false })
   }
 
-  for (const paths of [[], ['packages/commitprompt/src/index.ts'], ['apps/docs/package.json'], ['apps/docs/astro.config.mjs'], ['scripts/check.mjs'], ['unknown.txt'], ['pnpm-lock.yaml'], ['.changeset/config.json']]) {
+  for (const paths of [
+    [],
+    ['packages/commitprompt/src/index.ts'],
+    ['apps/docs/package.json'],
+    ['apps/docs/astro.config.mjs'],
+    ['scripts/check.mjs'],
+    ['unknown.txt'],
+    ['pnpm-lock.yaml'],
+    ['.changeset/config.json']
+  ]) {
     assert.deepEqual(classifyPaths(paths), { mode: 'full', docs: true, package: true })
   }
 })
 
 test('release, push, dispatch and uncertain history retain full validation', () => {
-  for (const env of [{ GITHUB_HEAD_REF: 'release/v1.2.0' }, { GITHUB_HEAD_REF: 'changeset-release/main' }, { GITHUB_EVENT_NAME: 'push' }, { GITHUB_EVENT_NAME: 'workflow_dispatch' }]) {
+  for (const env of [
+    { GITHUB_HEAD_REF: 'release/v1.2.0' },
+    { GITHUB_HEAD_REF: 'changeset-release/main' },
+    { GITHUB_EVENT_NAME: 'push' },
+    { GITHUB_EVENT_NAME: 'workflow_dispatch' }
+  ]) {
     assert.equal(planScope({ base: 'HEAD', env }).mode, 'full')
   }
 

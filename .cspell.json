@@ -2,19 +2,17 @@
   "version": "0.2",
   "language": "en",
   "useGitignore": true,
-  "ignorePaths": [
-    ".eslint-config-snapshot.json",
-    "apps/docs/public/**/*.svg",
-    "pnpm-lock.yaml"
-  ],
+  "ignorePaths": ["apps/docs/public/**/*.svg", "pnpm-lock.yaml"],
   "words": [
     "Autobuild",
     "Commitizen",
     "Commitprompt",
     "Czg",
+    "IHDR",
     "Turborepo",
     "astrojs",
     "autorelease",
+    "biomejs",
     "commitlint",
     "commitlintrc",
     "contentinfo",
@@ -23,11 +21,11 @@
     "elif",
     "emnapi",
     "esbuild",
-    "eslintcache",
     "fflate",
     "katex",
     "knip",
     "lede",
+    "linejoin",
     "lockfiles",
     "micromark",
     "miniflare",
@@ -44,6 +42,8 @@
     "vitest",
     "webp",
     "wordmark",
-    "workerd"
+    "workerd",
+    "fontsource",
+    "wght"
   ]
 }

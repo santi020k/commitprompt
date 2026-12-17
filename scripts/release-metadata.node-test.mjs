@@ -5,8 +5,10 @@ import test from 'node:test'
 import { validateReleaseMetadata } from './release-metadata.mjs'
 
 const release = {
-  branch: 'release/v1.2.0', version: '1.2.0', changelog: '# Changelog\n\n## 1.2.0\n',
-  fragments: ['README.md', 'config.json'],
+  branch: 'release/v1.2.0',
+  version: '1.2.0',
+  changelog: '# Changelog\n\n## 1.2.0\n',
+  fragments: ['README.md', 'config.json']
 }
 
 test('prepared release metadata accepts matching consumed versions', () => {
@@ -17,10 +19,14 @@ test('prepared release metadata accepts matching consumed versions', () => {
 
 test('prepared release metadata rejects mismatches and pending fragments', () => {
   for (const changes of [
-    { branch: 'release/v1.3.0' }, { branch: 'feature/example' },
-    { version: 'invalid' }, { version: 12 }, { changelog: '## 1.2.1\n' },
-    { fragments: [...release.fragments, 'pending.md'] },
-  ]) assert.throws(() => validateReleaseMetadata({ ...release, ...changes }))
+    { branch: 'release/v1.3.0' },
+    { branch: 'feature/example' },
+    { version: 'invalid' },
+    { version: 12 },
+    { changelog: '## 1.2.1\n' },
+    { fragments: [...release.fragments, 'pending.md'] }
+  ])
+    assert.throws(() => validateReleaseMetadata({ ...release, ...changes }))
 })
 
 test('metadata edits reach the required aggregate before expensive validation', () => {
@@ -41,6 +47,11 @@ test('metadata edits reach the required aggregate before expensive validation', 
   assert.match(metadata, /elif \[\[ "\$SKIP_CHANGELOG" != true \]\]/u)
 })
 
+test('only new commits cancel a validation run in progress', () => {
+  const workflow = readFileSync(new URL('../.github/workflows/ci.yml', import.meta.url), 'utf8')
+
+  assert.match(workflow, /cancel-in-progress: \$\{\{ github\.event\.action == 'synchronize' \}\}/u)
+})
 
 test('fresh dependency audit remains inside required validation for every event', () => {
   const workflow = readFileSync(new URL('../.github/workflows/ci.yml', import.meta.url), 'utf8')

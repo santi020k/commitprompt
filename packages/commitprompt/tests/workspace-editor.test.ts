@@ -1,10 +1,4 @@
-import {
-  mkdir,
-  mkdtemp,
-  readFile,
-  rm,
-  writeFile
-} from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
@@ -19,13 +13,15 @@ const createRepository = async (): Promise<string> => {
 
   temporaryDirectories.push(directory)
   await writeFile(
-    join(directory, 'commitlint.config.mjs'), `export default {
+    join(directory, 'commitlint.config.mjs'),
+    `export default {
   rules: {
     'scope-enum': [2, 'always', ['cli', 'docs']],
     'type-enum': [2, 'always', ['fix', 'release']]
   }
 }
-`, 'utf8'
+`,
+    'utf8'
   )
 
   return directory
@@ -33,10 +29,12 @@ const createRepository = async (): Promise<string> => {
 
 afterEach(async () => {
   await Promise.all(
-    temporaryDirectories.splice(0).map(directory => rm(directory, {
-      force: true,
-      recursive: true
-    }))
+    temporaryDirectories.splice(0).map(directory =>
+      rm(directory, {
+        force: true,
+        recursive: true
+      })
+    )
   )
 })
 
@@ -46,13 +44,17 @@ describe('setupWorkspaceEditors', () => {
     const vscodePath = join(directory, '.vscode', 'settings.json')
     const zedPath = join(directory, '.zed', 'settings.json')
 
-    await expect(setupWorkspaceEditors({
-      cwd: directory,
-      dryRun: true
-    })).resolves.toEqual(expect.objectContaining({
-      changed: false,
-      drift: true
-    }))
+    await expect(
+      setupWorkspaceEditors({
+        cwd: directory,
+        dryRun: true
+      })
+    ).resolves.toEqual(
+      expect.objectContaining({
+        changed: false,
+        drift: true
+      })
+    )
 
     const result = await setupWorkspaceEditors({ cwd: directory })
 
@@ -70,13 +72,17 @@ describe('setupWorkspaceEditors', () => {
     expect(vscode).not.toContain('model')
     expect(zed).not.toContain('model')
 
-    await expect(setupWorkspaceEditors({
-      check: true,
-      cwd: directory
-    })).resolves.toEqual(expect.objectContaining({
-      changed: false,
-      drift: false
-    }))
+    await expect(
+      setupWorkspaceEditors({
+        check: true,
+        cwd: directory
+      })
+    ).resolves.toEqual(
+      expect.objectContaining({
+        changed: false,
+        drift: false
+      })
+    )
   })
 
   test('updates generated rules without replacing custom instructions', async () => {
@@ -88,21 +94,21 @@ describe('setupWorkspaceEditors', () => {
 
     const vscodeBefore = await readFile(vscodePath, 'utf8')
     const vscodeWithCustom = vscodeBefore
-      .replace(
-        '[\n', '[\n    { "text": "Mention the ticket identifier." },\n'
-      )
+      .replace('[\n', '[\n    { "text": "Mention the ticket identifier." },\n')
       .replace('fix, release', 'feat')
     const zedBefore = await readFile(zedPath, 'utf8')
-    const zedWithCustom = zedBefore.replace(
-      '[commitprompt:start]', 'Mention the ticket identifier.\\n\\n[commitprompt:start]'
-    ).replace('fix, release', 'feat')
+    const zedWithCustom = zedBefore
+      .replace('[commitprompt:start]', 'Mention the ticket identifier.\\n\\n[commitprompt:start]')
+      .replace('fix, release', 'feat')
 
     await writeFile(vscodePath, vscodeWithCustom, 'utf8')
     await writeFile(zedPath, zedWithCustom, 'utf8')
-    await expect(setupWorkspaceEditors({
-      check: true,
-      cwd: directory
-    })).resolves.toEqual(expect.objectContaining({ drift: true }))
+    await expect(
+      setupWorkspaceEditors({
+        check: true,
+        cwd: directory
+      })
+    ).resolves.toEqual(expect.objectContaining({ drift: true }))
 
     await setupWorkspaceEditors({ cwd: directory })
 
@@ -125,8 +131,7 @@ describe('setupWorkspaceEditors', () => {
     await mkdir(join(directory, '.zed'), { recursive: true })
     await writeFile(zedPath, '{ invalid', 'utf8')
 
-    await expect(setupWorkspaceEditors({ cwd: directory }))
-      .rejects.toThrow('Cannot update invalid Zed settings')
+    await expect(setupWorkspaceEditors({ cwd: directory })).rejects.toThrow('Cannot update invalid Zed settings')
     await expect(readFile(zedPath, 'utf8')).resolves.toBe('{ invalid')
     await expect(readFile(vscodePath, 'utf8')).rejects.toMatchObject({ code: 'ENOENT' })
   })
@@ -141,9 +146,9 @@ describe('setupWorkspaceEditors', () => {
 
     expect(result.actions).toHaveLength(1)
     expect(result.actions[0]?.editor).toBe('vscode')
-    await expect(readFile(join(directory, '.vscode', 'settings.json'), 'utf8'))
-      .resolves.toContain('Commitprompt repository rules:')
-    await expect(readFile(join(directory, '.zed', 'settings.json'), 'utf8'))
-      .rejects.toMatchObject({ code: 'ENOENT' })
+    await expect(readFile(join(directory, '.vscode', 'settings.json'), 'utf8')).resolves.toContain(
+      'Commitprompt repository rules:'
+    )
+    await expect(readFile(join(directory, '.zed', 'settings.json'), 'utf8')).rejects.toMatchObject({ code: 'ENOENT' })
   })
 })

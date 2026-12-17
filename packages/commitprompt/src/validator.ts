@@ -1,21 +1,17 @@
 import conventionalConfig from '@commitlint/config-conventional'
-import type {
-  LintOptions,
-  QualifiedConfig,
-  QualifiedRules
-} from '@commitlint/types'
+import type { LintOptions, QualifiedConfig, QualifiedRules, UserPromptConfig } from '@commitlint/types'
 import { RuleConfigSeverity } from '@commitlint/types'
 
 import lint from './commitlint-lint.js'
-import { loadCommitlintConfiguration } from './configuration.js'
+import { loadBundledParserPreset, loadCommitlintConfiguration } from './configuration.js'
 import { DEFAULT_COMMIT_TYPES } from './constants.js'
 import type { CommitlintClient, CommitType } from './types.js'
 
-const isParserOptions = (
-  value: unknown
-): value is NonNullable<LintOptions['parserOpts']> => typeof value === 'object' && value !== null
+const isParserOptions = (value: unknown): value is NonNullable<LintOptions['parserOpts']> =>
+  typeof value === 'object' && value !== null
 
-const hasRepositoryConfiguration = (configuration: QualifiedConfig): boolean => configuration.extends.length > 0 ||
+const hasRepositoryConfiguration = (configuration: QualifiedConfig): boolean =>
+  configuration.extends.length > 0 ||
   Object.keys(configuration.rules).length > 0 ||
   configuration.parserPreset !== undefined
 
@@ -36,6 +32,8 @@ const loadConfiguration = async (cwd: string): Promise<LoadedConfiguration> => {
   return {
     configuration: {
       ...configuration,
+      // The default rules need their own parser to read a breaking-change header.
+      parserPreset: await loadBundledParserPreset('@commitlint/config-conventional', conventionalConfig.parserPreset),
       rules: getDefaultRules()
     },
     usesDefaults: true
@@ -45,11 +43,26 @@ const loadConfiguration = async (cwd: string): Promise<LoadedConfiguration> => {
 const describeType = (value: string): CommitType => {
   const knownType = DEFAULT_COMMIT_TYPES.find(type => type.value === value)
 
-  return knownType ?? {
-    description: 'A repository-defined change',
-    value
-  }
+  return (
+    knownType ?? {
+      description: 'A repository-defined change',
+      value
+    }
+  )
 }
+
+const getPromptDescription = (prompt: UserPromptConfig | undefined, value: string): string | undefined =>
+  prompt?.questions?.type?.enum?.[value]?.description?.trim()
+
+/** Prefers descriptions the repository wrote over inherited conventional ones. */
+const applyRepositoryDescriptions = (types: readonly CommitType[], prompt: UserPromptConfig): readonly CommitType[] =>
+  types.map(type => {
+    const description = getPromptDescription(prompt, type.value)
+
+    return !description || description === getPromptDescription(conventionalConfig.prompt, type.value)
+      ? type
+      : { ...type, description }
+  })
 
 const isDefaultTypeSet = (values: readonly string[]): boolean => {
   if (values.length !== DEFAULT_COMMIT_TYPES.length) return false
@@ -59,29 +72,19 @@ const isDefaultTypeSet = (values: readonly string[]): boolean => {
   return DEFAULT_COMMIT_TYPES.every(type => configuredValues.has(type.value))
 }
 
-const getConfiguredTypes = (
-  configuration: QualifiedConfig
-): readonly CommitType[] => {
+const getConfiguredTypes = (configuration: QualifiedConfig): readonly CommitType[] => {
   const typeRule = configuration.rules['type-enum']
 
-  if (
-    !typeRule ||
-    typeRule[0] === RuleConfigSeverity.Disabled ||
-    !Array.isArray(typeRule[2])
-  ) {
+  if (!typeRule || typeRule[0] === RuleConfigSeverity.Disabled || !Array.isArray(typeRule[2])) {
     return DEFAULT_COMMIT_TYPES
   }
 
-  const configuredValues = typeRule[2].filter(
-    (value): value is string => typeof value === 'string' && value.length > 0
-  )
+  const configuredValues = typeRule[2].filter((value): value is string => typeof value === 'string' && value.length > 0)
 
   if (typeRule[1] === 'never') {
     const excludedValues = new Set(configuredValues)
 
-    const allowedTypes = DEFAULT_COMMIT_TYPES.filter(
-      type => !excludedValues.has(type.value)
-    )
+    const allowedTypes = DEFAULT_COMMIT_TYPES.filter(type => !excludedValues.has(type.value))
 
     return allowedTypes.length > 0 ? allowedTypes : DEFAULT_COMMIT_TYPES
   }
@@ -93,9 +96,7 @@ const getConfiguredTypes = (
   return types.length > 0 ? types : DEFAULT_COMMIT_TYPES
 }
 
-const getConfiguredScopes = (
-  configuration: QualifiedConfig
-): readonly string[] => {
+const getConfiguredScopes = (configuration: QualifiedConfig): readonly string[] => {
   const scopeRule = configuration.rules['scope-enum']
 
   if (
@@ -107,9 +108,13 @@ const getConfiguredScopes = (
     return []
   }
 
-  return [...new Set(scopeRule[2].filter(
-    (value): value is string => typeof value === 'string' && value.length > 0
-  ))]
+  return [...new Set(scopeRule[2].filter((value): value is string => typeof value === 'string' && value.length > 0))]
+}
+
+const requiresScope = ({ rules }: QualifiedConfig): boolean => {
+  const scopeRule = rules['scope-empty']
+
+  return scopeRule?.[0] === RuleConfigSeverity.Error && scopeRule[1] === 'never'
 }
 
 export const createCommitlintValidator = (cwd: string): CommitlintClient => {
@@ -119,17 +124,17 @@ export const createCommitlintValidator = (cwd: string): CommitlintClient => {
     getScopes: async () => {
       const loaded = await configuration
 
-      return loaded.usesDefaults ?
-        [] :
-        getConfiguredScopes(loaded.configuration)
+      return loaded.usesDefaults ? [] : getConfiguredScopes(loaded.configuration)
     },
     getTypes: async () => {
       const loaded = await configuration
 
-      return loaded.usesDefaults ?
-        DEFAULT_COMMIT_TYPES :
-        getConfiguredTypes(loaded.configuration)
+      return applyRepositoryDescriptions(
+        loaded.usesDefaults ? DEFAULT_COMMIT_TYPES : getConfiguredTypes(loaded.configuration),
+        loaded.configuration.prompt
+      )
     },
+    isScopeRequired: async () => requiresScope((await configuration).configuration),
     validate: async message => {
       const { configuration: resolvedConfiguration } = await configuration
       const parserOptions = resolvedConfiguration.parserPreset?.parserOpts

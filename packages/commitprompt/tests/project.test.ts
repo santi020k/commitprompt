@@ -1,15 +1,5 @@
 import { spawnSync } from 'node:child_process'
-import {
-  access,
-  chmod,
-  mkdir,
-  mkdtemp,
-  readFile,
-  realpath,
-  rm,
-  stat,
-  writeFile
-} from 'node:fs/promises'
+import { access, chmod, mkdir, mkdtemp, readFile, realpath, rm, stat, writeFile } from 'node:fs/promises'
 import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -20,19 +10,24 @@ import { isScalar, isSeq, parseDocument } from 'yaml'
 
 import { setupProject } from '../src/project.js'
 
-const qualitySetupActions = ['dependency', 'commit-script', 'quality-hook', 'agents-instructions', 'copilot-instructions', 'agent-skill', 'claude-skill'] as const
+const qualitySetupActions = [
+  'dependency',
+  'commit-script',
+  'quality-hook',
+  'agents-instructions',
+  'copilot-instructions',
+  'agent-skill',
+  'claude-skill'
+] as const
 
+const hookSection = '# commitprompt:start\ncommitprompt validate --input "$1"\n# commitprompt:end'
 const temporaryDirectories: string[] = []
 
-const createProject = async (
-  manifest: Record<string, unknown>
-): Promise<string> => {
+const createProject = async (manifest: Record<string, unknown>): Promise<string> => {
   const directory = await mkdtemp(join(tmpdir(), 'commitprompt-project-'))
 
   temporaryDirectories.push(directory)
-  await writeFile(
-    join(directory, 'package.json'), `${JSON.stringify(manifest, undefined, 2)}\n`, 'utf8'
-  )
+  await writeFile(join(directory, 'package.json'), `${JSON.stringify(manifest, undefined, 2)}\n`, 'utf8')
 
   return directory
 }
@@ -49,55 +44,63 @@ const pathExists = async (path: string): Promise<boolean> => {
 
 afterEach(async () => {
   await Promise.all(
-    temporaryDirectories.splice(0).map(directory => rm(directory, {
-      force: true,
-      recursive: true
-    }))
+    temporaryDirectories.splice(0).map(directory =>
+      rm(directory, {
+        force: true,
+        recursive: true
+      })
+    )
   )
 })
 
 describe('setupProject', () => {
-  test.each([false, true])('seeds missing versions while preserving existing Quality hooks: managed=%j', async managed => {
-    const directory = await createProject({ name: 'consumer', packageManager: 'pnpm@10.32.1' })
-    const hookPath = join(directory, 'quality.yml')
-    const source = `# Preserve existing hooks
+  test.each([false, true])(
+    'seeds missing versions while preserving existing Quality hooks: managed=%j',
+    async managed => {
+      const directory = await createProject({ name: 'consumer', packageManager: 'pnpm@10.32.1' })
+      const hookPath = join(directory, 'quality.yml')
+      const source = `# Preserve existing hooks
 hooks:
   pre-push:
     steps:
       - command: pnpm
         args: [test]
-${managed ?
-  `  commit-msg:
+${
+  managed
+    ? `  commit-msg:
     steps:
       - name: Validate commit message with Commitprompt
         command: pnpm
         args: [exec, commitprompt, validate, --input]
         pass_hook_args: true
-` :
-  ''}`
+`
+    : ''
+}`
 
-    await writeFile(hookPath, source)
+      await writeFile(hookPath, source)
 
-    for (const mode of [{ check: true }, { dryRun: true }]) {
-      const result = await setupProject({ ...mode, actions: ['quality-hook'], cwd: directory })
+      for (const mode of [{ check: true }, { dryRun: true }]) {
+        const result = await setupProject({ ...mode, actions: ['quality-hook'], cwd: directory })
 
-      expect(result.changed).toBe(false)
-      expect(result.drift).toBe(true)
-      await expect(readFile(hookPath, 'utf8')).resolves.toBe(source)
+        expect(result.changed).toBe(false)
+        expect(result.drift).toBe(true)
+        await expect(readFile(hookPath, 'utf8')).resolves.toBe(source)
+      }
+
+      await setupProject({ actions: ['quality-hook'], cwd: directory })
+
+      const updated = await readFile(hookPath, 'utf8')
+      const document = parseDocument(updated)
+
+      expect(document.get('version')).toBe(1)
+      expect(updated).toContain('# Preserve existing hooks')
+      expect(document.getIn(['hooks', 'pre-push', 'steps', 0, 'command'])).toBe('pnpm')
+      expect(updated.match(/Validate commit message with Commitprompt/gu)).toHaveLength(1)
+      await expect(setupProject({ actions: ['quality-hook'], check: true, cwd: directory })).resolves.toEqual(
+        expect.objectContaining({ changed: false, drift: false })
+      )
     }
-
-    await setupProject({ actions: ['quality-hook'], cwd: directory })
-
-    const updated = await readFile(hookPath, 'utf8')
-    const document = parseDocument(updated)
-
-    expect(document.get('version')).toBe(1)
-    expect(updated).toContain('# Preserve existing hooks')
-    expect(document.getIn(['hooks', 'pre-push', 'steps', 0, 'command'])).toBe('pnpm')
-    expect(updated.match(/Validate commit message with Commitprompt/gu)).toHaveLength(1)
-    await expect(setupProject({ actions: ['quality-hook'], check: true, cwd: directory }))
-      .resolves.toEqual(expect.objectContaining({ changed: false, drift: false }))
-  })
+  )
 
   test.each(['', '\n', '# Preserve this note\n'])('seeds version 1 for an empty Quality document: %j', async source => {
     const directory = await createProject({ name: 'consumer' })
@@ -110,12 +113,14 @@ ${managed ?
     const document = parseDocument(updated)
 
     expect(document.get('version')).toBe(1)
-    expect(document.getIn(['hooks', 'commit-msg', 'steps', 0, 'name']))
-      .toBe('Validate commit message with Commitprompt')
+    expect(document.getIn(['hooks', 'commit-msg', 'steps', 0, 'name'])).toBe(
+      'Validate commit message with Commitprompt'
+    )
     expect(updated.includes('# Preserve this note')).toBe(source.includes('#'))
 
-    await expect(setupProject({ actions: ['quality-hook'], check: true, cwd: directory }))
-      .resolves.toEqual(expect.objectContaining({ drift: false }))
+    await expect(setupProject({ actions: ['quality-hook'], check: true, cwd: directory })).resolves.toEqual(
+      expect.objectContaining({ drift: false })
+    )
   })
 
   test.each([
@@ -139,8 +144,9 @@ hooks:
 
     await writeFile(hookPath, source)
 
-    await expect(setupProject({ ...mode, actions: qualitySetupActions, cwd: directory }))
-      .rejects.toThrow('duplicate managed Quality hook steps')
+    await expect(setupProject({ ...mode, actions: qualitySetupActions, cwd: directory })).rejects.toThrow(
+      'duplicate managed Quality hook steps'
+    )
     await expect(readFile(manifestPath, 'utf8')).resolves.toBe(originalManifest)
     await expect(readFile(hookPath, 'utf8')).resolves.toBe(source)
     await expect(pathExists(join(directory, 'AGENTS.md'))).resolves.toBe(false)
@@ -157,15 +163,23 @@ hooks:
       const packageDirectory = join(directory, 'node_modules', '@santi020k', 'commitprompt')
 
       await mkdir(packageDirectory, { recursive: true })
-      await writeFile(join(packageDirectory, 'package.json'), JSON.stringify({
-        exports: './index.mjs', name: '@santi020k/commitprompt', type: 'module'
-      }))
-      await writeFile(join(packageDirectory, 'index.mjs'), `import { realpath, writeFile } from 'node:fs/promises'
+      await writeFile(
+        join(packageDirectory, 'package.json'),
+        JSON.stringify({
+          exports: './index.mjs',
+          name: '@santi020k/commitprompt',
+          type: 'module'
+        })
+      )
+      await writeFile(
+        join(packageDirectory, 'index.mjs'),
+        `import { realpath, writeFile } from 'node:fs/promises'
 export const runAutomation = async ({ command, cwd, input }) => {
   await writeFile('received.json', JSON.stringify({ command, cwd: await realpath(cwd), input }))
   return 0
 }
-`)
+`
+      )
     }
 
     await setupProject({ actions: ['quality-hook'], cwd: directory })
@@ -191,13 +205,49 @@ export const runAutomation = async ({ command, cwd, input }) => {
     expect(result.stderr).toMatch(installed ? /^$/u : /Cannot find package '@santi020k\/commitprompt'/u)
     await expect(pathExists(join(directory, 'node_modules'))).resolves.toBe(installed)
 
-    const received: unknown = installed ?
-      JSON.parse(await readFile(join(directory, 'received.json'), 'utf8')) :
-      undefined
+    const received: unknown = installed
+      ? JSON.parse(await readFile(join(directory, 'received.json'), 'utf8'))
+      : undefined
 
-    expect(received).toEqual(installed ?
-      { command: 'validate', cwd: await realpath(directory), input: message } :
-      undefined)
+    expect(received).toEqual(
+      installed ? { command: 'validate', cwd: await realpath(directory), input: message } : undefined
+    )
+  })
+
+  test.each([
+    ['commitlint --edit "$1"\nexit 0\n', `${hookSection}\nexit 0\n`],
+    ['npx --no -- commitlint --edit $1\n', `${hookSection}\n`],
+    [`echo a\npnpm exec commitlint --edit "\${1}"\necho b\n`, `echo a\n${hookSection}\necho b\n`],
+    [
+      'commitlint --edit "$1" && exit 0\nexit 1\n',
+      `commitprompt validate --input "$1" && exit 0\nexit 1\n\n${hookSection}\n`
+    ],
+    [
+      'if yarn run commitlint --edit $1; then\n  exit 0\nfi\nexit 1\n',
+      `if commitprompt validate --input "$1"; then\n  exit 0\nfi\nexit 1\n\n${hookSection}\n`
+    ],
+    [
+      'cat <<EOF\ncommitlint --edit "$1"\nEOF\n',
+      `cat <<EOF\ncommitprompt validate --input "$1"\nEOF\n\n${hookSection}\n`
+    ],
+    ["echo '\ncommitlint --edit $1\n'\n", `echo '\ncommitprompt validate --input "$1"\n'\n\n${hookSection}\n`],
+    ['exec commitlint --edit $1\n', `exec commitprompt validate --input "$1"\n\n${hookSection}\n`],
+    ['commitlint --edit "$1" --verbose\n', `commitlint --edit "$1" --verbose\n\n${hookSection}\n`],
+    [
+      `commitlint --edit "$1" && exit 0\n${hookSection}\n`,
+      `commitprompt validate --input "$1" && exit 0\n${hookSection}\n`
+    ]
+  ])('keeps validating in the place of an existing Commitlint command: %j', async (source, expected) => {
+    const directory = await createProject({ name: 'consumer' })
+    const hookPath = join(directory, '.husky', 'commit-msg')
+    const options = { actions: ['husky-hook'] as const, cwd: directory, packageVersion: '1.2.3' }
+
+    await mkdir(join(directory, '.husky'))
+    await writeFile(hookPath, source)
+    await setupProject(options)
+
+    await expect(readFile(hookPath, 'utf8')).resolves.toBe(expected)
+    await expect(setupProject(options)).resolves.toMatchObject({ drift: false })
   })
 
   test('supports the released explicit Husky setup action', async () => {
@@ -217,15 +267,44 @@ export const runAutomation = async ({ command, cwd, input }) => {
       packageVersion: '1.2.3'
     })
 
-    const manifest = JSON.parse(
-      await readFile(join(directory, 'package.json'), 'utf8')
-    ) as {
+    const manifest = JSON.parse(await readFile(join(directory, 'package.json'), 'utf8')) as {
       devDependencies: Record<string, string>
       scripts: Record<string, string>
     }
 
     expect(manifest.devDependencies.husky).toBe('^8.0.0')
-    expect(manifest.scripts.prepare).toBe('node scripts/prepare.mjs && husky')
+    expect(manifest.scripts.prepare).toBe('node scripts/prepare.mjs && husky install')
+  })
+
+  test.each([
+    ['^8.0.0', undefined, 'husky install'],
+    ['^8.0.0', 'tsc', 'tsc && husky install'],
+    ['^9.0.0', 'tsc && husky install', 'tsc && husky'],
+    ['catalog:', 'husky install', 'husky install'],
+    ['catalog:', undefined, 'husky install'],
+    ['latest', 'tsc', 'tsc && husky install'],
+    ['<9', 'husky install', 'husky install'],
+    ['^8 || ^9', 'husky install', 'husky install'],
+    ['^9 || ^8', 'husky install', 'husky install'],
+    ['>=9.1 <10', 'husky install', 'husky'],
+    [undefined, 'husky install', 'husky']
+  ])('keeps the prepare command compatible with Husky %s: %s', async (husky, prepare, expected) => {
+    const directory = await createProject({
+      devDependencies: { husky },
+      name: 'consumer',
+      scripts: { prepare }
+    })
+
+    const options = { actions: ['husky-hook'] as const, cwd: directory, packageVersion: '1.2.3' }
+
+    await setupProject({ ...options, actions: [...options.actions] })
+
+    const manifest = JSON.parse(await readFile(join(directory, 'package.json'), 'utf8')) as {
+      scripts: Record<string, string>
+    }
+
+    expect(manifest.scripts.prepare).toBe(expected)
+    await expect(setupProject({ ...options, actions: [...options.actions] })).resolves.toMatchObject({ drift: false })
   })
 
   test('preserves default Husky setup and existing authored hook commands', async () => {
@@ -251,26 +330,26 @@ export const runAutomation = async ({ command, cwd, input }) => {
 
     await writeFile(agentsPath, '# Project guidance\n', 'utf8')
     await mkdir(join(directory, '.husky'))
-    await writeFile(
-      hookPath, 'node scripts/check-ticket.mjs\npnpm exec commitlint --edit "$1"\n', 'utf8'
-    )
+    await writeFile(hookPath, 'node scripts/check-ticket.mjs\npnpm exec commitlint --edit "$1"\n', 'utf8')
 
     const firstResult = await setupProject({
       cwd: directory,
       packageVersion: '1.2.3'
     })
 
-    expect(firstResult).toEqual(expect.objectContaining({
-      changed: true,
-      drift: true,
-      obsolete: [
-        'dependency:commitizen',
-        'dependency:czg',
-        'package.json:config.commitizen',
-        'package.json:scripts.legacyCommit'
-      ],
-      packageManager: 'npm'
-    }))
+    expect(firstResult).toEqual(
+      expect.objectContaining({
+        changed: true,
+        drift: true,
+        obsolete: [
+          'dependency:commitizen',
+          'dependency:czg',
+          'package.json:config.commitizen',
+          'package.json:scripts.legacyCommit'
+        ],
+        packageManager: 'npm'
+      })
+    )
     expect(firstResult.actions.map(action => action.id)).toEqual([
       'dependency',
       'commit-script',
@@ -281,9 +360,7 @@ export const runAutomation = async ({ command, cwd, input }) => {
       'claude-skill'
     ])
 
-    const manifest = JSON.parse(
-      await readFile(join(directory, 'package.json'), 'utf8')
-    ) as {
+    const manifest = JSON.parse(await readFile(join(directory, 'package.json'), 'utf8')) as {
       config: { commitizen: unknown }
       devDependencies: Record<string, string>
       scripts: Record<string, string>
@@ -314,13 +391,9 @@ export const runAutomation = async ({ command, cwd, input }) => {
     expect(process.platform === 'win32' || hookIsExecutable).toBe(true)
 
     const agents = await readFile(agentsPath, 'utf8')
-    const copilot = await readFile(
-      join(directory, '.github', 'copilot-instructions.md'), 'utf8'
-    )
-    const agentSkillPath =
-      join(directory, '.agents', 'skills', 'commitprompt', 'SKILL.md')
-    const claudeSkillPath =
-      join(directory, '.claude', 'skills', 'commitprompt', 'SKILL.md')
+    const copilot = await readFile(join(directory, '.github', 'copilot-instructions.md'), 'utf8')
+    const agentSkillPath = join(directory, '.agents', 'skills', 'commitprompt', 'SKILL.md')
+    const claudeSkillPath = join(directory, '.claude', 'skills', 'commitprompt', 'SKILL.md')
     const agentSkill = await readFile(agentSkillPath, 'utf8')
     const claudeSkill = await readFile(claudeSkillPath, 'utf8')
 
@@ -346,14 +419,16 @@ export const runAutomation = async ({ command, cwd, input }) => {
     expect(secondResult.changed).toBe(false)
     expect(secondResult.drift).toBe(false)
     expect(secondResult.actions.every(action => !action.changed)).toBe(true)
-    await expect(Promise.all([
-      readFile(join(directory, 'package.json'), 'utf8'),
-      readFile(agentsPath, 'utf8'),
-      readFile(hookPath, 'utf8'),
-      readFile(join(directory, '.github', 'copilot-instructions.md'), 'utf8'),
-      readFile(agentSkillPath, 'utf8'),
-      readFile(claudeSkillPath, 'utf8')
-    ])).resolves.toEqual(filesAfterFirstRun)
+    await expect(
+      Promise.all([
+        readFile(join(directory, 'package.json'), 'utf8'),
+        readFile(agentsPath, 'utf8'),
+        readFile(hookPath, 'utf8'),
+        readFile(join(directory, '.github', 'copilot-instructions.md'), 'utf8'),
+        readFile(agentSkillPath, 'utf8'),
+        readFile(claudeSkillPath, 'utf8')
+      ])
+    ).resolves.toEqual(filesAfterFirstRun)
   })
 
   test('configures a repository and preserves obsolete prompt tooling', async () => {
@@ -379,7 +454,9 @@ export const runAutomation = async ({ command, cwd, input }) => {
 
     await writeFile(agentsPath, '# Project guidance\n', 'utf8')
     await writeFile(
-      hookPath, 'version: 1\nhooks:\n  pre-push:\n    steps:\n      - command: npm\n        args: [test]\n', 'utf8'
+      hookPath,
+      'version: 1\nhooks:\n  pre-push:\n    steps:\n      - command: npm\n        args: [test]\n',
+      'utf8'
     )
 
     const firstResult = await setupProject({
@@ -388,17 +465,19 @@ export const runAutomation = async ({ command, cwd, input }) => {
       packageVersion: '1.2.3'
     })
 
-    expect(firstResult).toEqual(expect.objectContaining({
-      changed: true,
-      drift: true,
-      obsolete: [
-        'dependency:commitizen',
-        'dependency:czg',
-        'package.json:config.commitizen',
-        'package.json:scripts.legacyCommit'
-      ],
-      packageManager: 'npm'
-    }))
+    expect(firstResult).toEqual(
+      expect.objectContaining({
+        changed: true,
+        drift: true,
+        obsolete: [
+          'dependency:commitizen',
+          'dependency:czg',
+          'package.json:config.commitizen',
+          'package.json:scripts.legacyCommit'
+        ],
+        packageManager: 'npm'
+      })
+    )
     expect(firstResult.actions.map(action => action.id)).toEqual([
       'dependency',
       'commit-script',
@@ -409,9 +488,7 @@ export const runAutomation = async ({ command, cwd, input }) => {
       'claude-skill'
     ])
 
-    const manifest = JSON.parse(
-      await readFile(join(directory, 'package.json'), 'utf8')
-    ) as {
+    const manifest = JSON.parse(await readFile(join(directory, 'package.json'), 'utf8')) as {
       config: { commitizen: unknown }
       devDependencies: Record<string, string>
       scripts: Record<string, string>
@@ -436,13 +513,9 @@ export const runAutomation = async ({ command, cwd, input }) => {
     expect(hook).toContain('pass_hook_args: true')
 
     const agents = await readFile(agentsPath, 'utf8')
-    const copilot = await readFile(
-      join(directory, '.github', 'copilot-instructions.md'), 'utf8'
-    )
-    const agentSkillPath =
-      join(directory, '.agents', 'skills', 'commitprompt', 'SKILL.md')
-    const claudeSkillPath =
-      join(directory, '.claude', 'skills', 'commitprompt', 'SKILL.md')
+    const copilot = await readFile(join(directory, '.github', 'copilot-instructions.md'), 'utf8')
+    const agentSkillPath = join(directory, '.agents', 'skills', 'commitprompt', 'SKILL.md')
+    const claudeSkillPath = join(directory, '.claude', 'skills', 'commitprompt', 'SKILL.md')
     const agentSkill = await readFile(agentSkillPath, 'utf8')
     const claudeSkill = await readFile(claudeSkillPath, 'utf8')
 
@@ -469,14 +542,16 @@ export const runAutomation = async ({ command, cwd, input }) => {
     expect(secondResult.changed).toBe(false)
     expect(secondResult.drift).toBe(false)
     expect(secondResult.actions.every(action => !action.changed)).toBe(true)
-    await expect(Promise.all([
-      readFile(join(directory, 'package.json'), 'utf8'),
-      readFile(agentsPath, 'utf8'),
-      readFile(hookPath, 'utf8'),
-      readFile(join(directory, '.github', 'copilot-instructions.md'), 'utf8'),
-      readFile(agentSkillPath, 'utf8'),
-      readFile(claudeSkillPath, 'utf8')
-    ])).resolves.toEqual(filesAfterFirstRun)
+    await expect(
+      Promise.all([
+        readFile(join(directory, 'package.json'), 'utf8'),
+        readFile(agentsPath, 'utf8'),
+        readFile(hookPath, 'utf8'),
+        readFile(join(directory, '.github', 'copilot-instructions.md'), 'utf8'),
+        readFile(agentSkillPath, 'utf8'),
+        readFile(claudeSkillPath, 'utf8')
+      ])
+    ).resolves.toEqual(filesAfterFirstRun)
   })
 
   test('preserves existing quality hook steps', async () => {
@@ -508,7 +583,9 @@ export const runAutomation = async ({ command, cwd, input }) => {
     })
     const hookPath = join(directory, 'quality.yml')
 
-    await writeFile(hookPath, `version: 1
+    await writeFile(
+      hookPath,
+      `version: 1
 hooks:
   pre-commit:
     steps:
@@ -527,7 +604,9 @@ hooks:
       - name: Inspect changes
         command: git
         args: [diff, --check]
-`, 'utf8')
+`,
+      'utf8'
+    )
 
     const first = await setupProject({
       actions: ['quality-hook'],
@@ -542,11 +621,13 @@ hooks:
       name: 'Check ticket'
     }
 
-    expect(first.actions).toEqual([{
-      changed: true,
-      id: 'quality-hook',
-      path: hookPath
-    }])
+    expect(first.actions).toEqual([
+      {
+        changed: true,
+        id: 'quality-hook',
+        path: hookPath
+      }
+    ])
     expect(configuration).toEqual({
       hooks: {
         'commit-msg': {
@@ -572,11 +653,13 @@ hooks:
     expect(source).toContain('# Shared repository policy.')
     expect(source).toContain('*ticket-check')
 
-    await expect(setupProject({
-      actions: ['quality-hook'],
-      cwd: directory,
-      packageVersion: '1.2.3'
-    })).resolves.toEqual(expect.objectContaining({ changed: false, drift: false }))
+    await expect(
+      setupProject({
+        actions: ['quality-hook'],
+        cwd: directory,
+        packageVersion: '1.2.3'
+      })
+    ).resolves.toEqual(expect.objectContaining({ changed: false, drift: false }))
     await expect(readFile(hookPath, 'utf8')).resolves.toBe(source)
   })
 
@@ -596,20 +679,20 @@ hooks:
       cwd: directory,
       packageVersion: '1.2.3'
     })
-    const configuration: unknown = parseDocument(
-      await readFile(join(directory, 'quality.yml'), 'utf8')
-    ).toJS()
+    const configuration: unknown = parseDocument(await readFile(join(directory, 'quality.yml'), 'utf8')).toJS()
 
     expect(result.packageManager).toBe(manager)
     expect(configuration).toEqual({
       hooks: {
         'commit-msg': {
-          steps: [{
-            args,
-            command,
-            name: 'Validate commit message with Commitprompt',
-            pass_hook_args: true
-          }]
+          steps: [
+            {
+              args,
+              command,
+              name: 'Validate commit message with Commitprompt',
+              pass_hook_args: true
+            }
+          ]
         }
       },
       version: 1
@@ -628,8 +711,7 @@ hooks:
     })
 
     expect(result.packageManager).toBe('yarn')
-    await expect(readFile(join(directory, 'quality.yml'), 'utf8'))
-      .resolves.toContain('command: yarn')
+    await expect(readFile(join(directory, 'quality.yml'), 'utf8')).resolves.toContain('command: yarn')
   })
 
   test('forwards validation flags and a spaced message path through Yarn Classic', async () => {
@@ -684,9 +766,7 @@ writeFileSync(join(__dirname, 'received-arguments.json'), JSON.stringify(process
     expect(result.error).toBeUndefined()
     expect(result.status, `${result.stdout}\n${result.stderr}`).toBe(0)
 
-    const received: unknown = JSON.parse(
-      await readFile(join(binDirectory, 'received-arguments.json'), 'utf8')
-    )
+    const received: unknown = JSON.parse(await readFile(join(binDirectory, 'received-arguments.json'), 'utf8'))
 
     expect(received).toEqual(['validate', '--input', messagePath])
   })
@@ -702,17 +782,17 @@ writeFileSync(join(__dirname, 'received-arguments.json'), JSON.stringify(process
     await writeFile(hookPath, invalidHook, 'utf8')
     await writeFile(agentsPath, '# Preserve repository guidance\n', 'utf8')
 
-    await expect(setupProject({
-      actions: qualitySetupActions,
-      cwd: directory,
-      packageVersion: '1.2.3'
-    })).rejects.toThrow('Cannot update invalid quality configuration')
+    await expect(
+      setupProject({
+        actions: qualitySetupActions,
+        cwd: directory,
+        packageVersion: '1.2.3'
+      })
+    ).rejects.toThrow('Cannot update invalid quality configuration')
     await expect(readFile(manifestPath, 'utf8')).resolves.toBe(originalManifest)
     await expect(readFile(hookPath, 'utf8')).resolves.toBe(invalidHook)
-    await expect(readFile(agentsPath, 'utf8'))
-      .resolves.toBe('# Preserve repository guidance\n')
-    await expect(pathExists(join(directory, '.github', 'copilot-instructions.md')))
-      .resolves.toBe(false)
+    await expect(readFile(agentsPath, 'utf8')).resolves.toBe('# Preserve repository guidance\n')
+    await expect(pathExists(join(directory, '.github', 'copilot-instructions.md'))).resolves.toBe(false)
   })
 
   test('propagates an unreadable quality configuration without applying partial setup', async () => {
@@ -722,11 +802,13 @@ writeFileSync(join(__dirname, 'received-arguments.json'), JSON.stringify(process
 
     await mkdir(join(directory, 'quality.yml'))
 
-    await expect(setupProject({
-      actions: qualitySetupActions,
-      cwd: directory,
-      packageVersion: '1.2.3'
-    })).rejects.toMatchObject({ code: 'EISDIR' })
+    await expect(
+      setupProject({
+        actions: qualitySetupActions,
+        cwd: directory,
+        packageVersion: '1.2.3'
+      })
+    ).rejects.toMatchObject({ code: 'EISDIR' })
     await expect(readFile(manifestPath, 'utf8')).resolves.toBe(originalManifest)
     await expect(pathExists(join(directory, 'AGENTS.md'))).resolves.toBe(false)
   })
@@ -747,14 +829,15 @@ writeFileSync(join(__dirname, 'received-arguments.json'), JSON.stringify(process
       packageVersion: '1.2.3'
     })
 
-    expect(result).toEqual(expect.objectContaining({
-      changed: false,
-      drift: true,
-      packageManager: 'pnpm'
-    }))
+    expect(result).toEqual(
+      expect.objectContaining({
+        changed: false,
+        drift: true,
+        packageManager: 'pnpm'
+      })
+    )
     await expect(readFile(manifestPath, 'utf8')).resolves.toBe(originalManifest)
-    await expect(pathExists(join(directory, '.husky', 'commit-msg')))
-      .resolves.toBe(false)
+    await expect(pathExists(join(directory, '.husky', 'commit-msg'))).resolves.toBe(false)
     await expect(pathExists(join(directory, 'AGENTS.md'))).resolves.toBe(false)
   })
 
@@ -767,12 +850,14 @@ writeFileSync(join(__dirname, 'received-arguments.json'), JSON.stringify(process
     const workspacePath = join(directory, 'pnpm-workspace.yaml')
 
     await writeFile(
-      workspacePath, `packages:
+      workspacePath,
+      `packages:
   - "packages/*"
 
 catalog:
   typescript: ^6.0.3
-`, 'utf8'
+`,
+      'utf8'
     )
 
     const first = await setupProject({
@@ -780,29 +865,30 @@ catalog:
       cwd: directory,
       packageVersion: '1.2.3'
     })
-    const manifest = JSON.parse(
-      await readFile(join(directory, 'package.json'), 'utf8')
-    ) as { devDependencies: Record<string, string> }
+    const manifest = JSON.parse(await readFile(join(directory, 'package.json'), 'utf8')) as {
+      devDependencies: Record<string, string>
+    }
     const workspace = await readFile(workspacePath, 'utf8')
 
     expect(first.drift).toBe(true)
-    expect(first.actions).toEqual([{
-      changed: true,
-      id: 'dependency',
-      path: join(directory, 'package.json')
-    }])
-    expect(manifest.devDependencies['@santi020k/commitprompt'])
-      .toBe('catalog:')
-    expect(workspace).toContain(
-      '"@santi020k/commitprompt": ^1.2.3'
-    )
+    expect(first.actions).toEqual([
+      {
+        changed: true,
+        id: 'dependency',
+        path: join(directory, 'package.json')
+      }
+    ])
+    expect(manifest.devDependencies['@santi020k/commitprompt']).toBe('catalog:')
+    expect(workspace).toContain('"@santi020k/commitprompt": ^1.2.3')
 
-    await expect(setupProject({
-      actions: ['dependency'],
-      check: true,
-      cwd: directory,
-      packageVersion: '1.2.3'
-    })).resolves.toEqual(expect.objectContaining({ drift: false }))
+    await expect(
+      setupProject({
+        actions: ['dependency'],
+        check: true,
+        cwd: directory,
+        packageVersion: '1.2.3'
+      })
+    ).resolves.toEqual(expect.objectContaining({ drift: false }))
   })
 
   test('repairs a missing default catalog entry without changing named catalogs', async () => {
@@ -815,13 +901,17 @@ catalog:
     const originalManifest = await readFile(manifestPath, 'utf8')
     const workspacePath = join(directory, 'pnpm-workspace.yaml')
 
-    await writeFile(workspacePath, `packages:
+    await writeFile(
+      workspacePath,
+      `packages:
   - packages/*
 catalog: # Shared dependencies
 catalogs:
   previous:
     "@santi020k/commitprompt": ^0.9.0
-`, 'utf8')
+`,
+      'utf8'
+    )
 
     const result = await setupProject({
       actions: ['dependency'],
@@ -831,11 +921,13 @@ catalogs:
     const workspace = await readFile(workspacePath, 'utf8')
     const configuration: unknown = parseDocument(workspace).toJS()
 
-    expect(result.actions).toEqual([{
-      changed: true,
-      id: 'dependency',
-      path: workspacePath
-    }])
+    expect(result.actions).toEqual([
+      {
+        changed: true,
+        id: 'dependency',
+        path: workspacePath
+      }
+    ])
     expect(configuration).toEqual({
       catalog: { '@santi020k/commitprompt': '^1.2.3' },
       catalogs: { previous: { '@santi020k/commitprompt': '^0.9.0' } },
@@ -843,47 +935,50 @@ catalogs:
     })
     expect(workspace).toContain('# Shared dependencies')
     await expect(readFile(manifestPath, 'utf8')).resolves.toBe(originalManifest)
-    await expect(setupProject({
-      actions: ['dependency'],
-      check: true,
-      cwd: directory,
-      packageVersion: '1.2.3'
-    })).resolves.toEqual(expect.objectContaining({ changed: false, drift: false }))
+    await expect(
+      setupProject({
+        actions: ['dependency'],
+        check: true,
+        cwd: directory,
+        packageVersion: '1.2.3'
+      })
+    ).resolves.toEqual(expect.objectContaining({ changed: false, drift: false }))
   })
 
-  test.each([
-    { check: true },
-    { dryRun: true }
-  ])('reports catalog-only drift without writing files with %j', async mode => {
-    const directory = await createProject({
-      devDependencies: { '@santi020k/commitprompt': 'catalog:' },
-      name: 'consumer',
-      packageManager: 'pnpm@10.32.1'
-    })
-    const manifestPath = join(directory, 'package.json')
-    const originalManifest = await readFile(manifestPath, 'utf8')
-    const workspacePath = join(directory, 'pnpm-workspace.yaml')
-    const originalWorkspace = 'catalog:\n  typescript: ^6.0.3\n'
+  test.each([{ check: true }, { dryRun: true }])(
+    'reports catalog-only drift without writing files with %j',
+    async mode => {
+      const directory = await createProject({
+        devDependencies: { '@santi020k/commitprompt': 'catalog:' },
+        name: 'consumer',
+        packageManager: 'pnpm@10.32.1'
+      })
+      const manifestPath = join(directory, 'package.json')
+      const originalManifest = await readFile(manifestPath, 'utf8')
+      const workspacePath = join(directory, 'pnpm-workspace.yaml')
+      const originalWorkspace = 'catalog:\n  typescript: ^6.0.3\n'
 
-    await writeFile(workspacePath, originalWorkspace, 'utf8')
+      await writeFile(workspacePath, originalWorkspace, 'utf8')
 
-    const result = await setupProject({
-      ...mode,
-      actions: ['dependency'],
-      cwd: directory,
-      packageVersion: '1.2.3'
-    })
+      const result = await setupProject({
+        ...mode,
+        actions: ['dependency'],
+        cwd: directory,
+        packageVersion: '1.2.3'
+      })
 
-    expect(result).toEqual({
-      actions: [{ changed: true, id: 'dependency', path: workspacePath }],
-      changed: false,
-      drift: true,
-      obsolete: [],
-      packageManager: 'pnpm'
-    })
-    await expect(readFile(manifestPath, 'utf8')).resolves.toBe(originalManifest)
-    await expect(readFile(workspacePath, 'utf8')).resolves.toBe(originalWorkspace)
-  })
+      expect(result).toEqual({
+        actions: [{ changed: true, id: 'dependency', path: workspacePath }],
+        changed: false,
+        drift: true,
+        obsolete: [],
+        packageManager: 'pnpm',
+        root: directory
+      })
+      await expect(readFile(manifestPath, 'utf8')).resolves.toBe(originalManifest)
+      await expect(readFile(workspacePath, 'utf8')).resolves.toBe(originalWorkspace)
+    }
+  )
 
   test('reports the manifest when moving a catalog dependency into development dependencies', async () => {
     const directory = await createProject({
@@ -902,11 +997,13 @@ catalogs:
       packageVersion: '1.2.3'
     })
 
-    expect(result.actions).toEqual([{
-      changed: true,
-      id: 'dependency',
-      path: manifestPath
-    }])
+    expect(result.actions).toEqual([
+      {
+        changed: true,
+        id: 'dependency',
+        path: manifestPath
+      }
+    ])
     const manifest: unknown = JSON.parse(await readFile(manifestPath, 'utf8'))
 
     expect(manifest).toEqual({
@@ -915,8 +1012,7 @@ catalogs:
       name: 'consumer',
       packageManager: 'pnpm@10.32.1'
     })
-    await expect(readFile(workspacePath, 'utf8'))
-      .resolves.toContain('"@santi020k/commitprompt": ^1.2.3')
+    await expect(readFile(workspacePath, 'utf8')).resolves.toContain('"@santi020k/commitprompt": ^1.2.3')
   })
 
   test.each([
@@ -950,9 +1046,13 @@ catalogs:
         packageVersion: '1.2.3'
       })
 
-      expect(result.actions).toEqual([{
-        changed: true, id: 'dependency', path: workspacePath
-      }])
+      expect(result.actions).toEqual([
+        {
+          changed: true,
+          id: 'dependency',
+          path: workspacePath
+        }
+      ])
       expect(result.changed).toBe(false)
       expect(result.drift).toBe(true)
       await expect(readFile(workspacePath, 'utf8')).resolves.toBe(originalWorkspace)
@@ -970,8 +1070,9 @@ catalogs:
     expect(updatedWorkspace).toContain(namedCatalogs)
     expect(updatedWorkspace.replaceAll(newline, '')).not.toContain('\n')
     await expect(readFile(manifestPath, 'utf8')).resolves.toBe(originalManifest)
-    await expect(setupProject({ actions: ['dependency'], check: true, cwd: directory }))
-      .resolves.toEqual(expect.objectContaining({ changed: false, drift: false }))
+    await expect(setupProject({ actions: ['dependency'], check: true, cwd: directory })).resolves.toEqual(
+      expect.objectContaining({ changed: false, drift: false })
+    )
   })
 
   test.each([
@@ -991,8 +1092,9 @@ catalogs:
     const workspacePath = join(directory, 'pnpm-workspace.yaml')
 
     await writeFile(workspacePath, workspace, 'utf8')
-    await expect(setupProject({ cwd: directory, packageVersion: '1.2.3' }))
-      .rejects.toThrow(/pnpm (?:workspace configuration|catalog)/u)
+    await expect(setupProject({ cwd: directory, packageVersion: '1.2.3' })).rejects.toThrow(
+      /pnpm (?:workspace configuration|catalog)/u
+    )
     await expect(readFile(manifestPath, 'utf8')).resolves.toBe(originalManifest)
     await expect(readFile(workspacePath, 'utf8')).resolves.toBe(workspace)
     await expect(pathExists(join(directory, 'AGENTS.md'))).resolves.toBe(false)
@@ -1008,8 +1110,9 @@ catalogs:
     const workspace = 'catalogs: { previous: &shared { "@santi020k/commitprompt": ^0.9.0 } }\ncatalog: *shared\n'
 
     await writeFile(workspacePath, workspace, 'utf8')
-    await expect(setupProject({ actions: ['dependency'], cwd: directory }))
-      .resolves.toEqual(expect.objectContaining({ changed: false, drift: false }))
+    await expect(setupProject({ actions: ['dependency'], cwd: directory })).resolves.toEqual(
+      expect.objectContaining({ changed: false, drift: false })
+    )
     await expect(readFile(workspacePath, 'utf8')).resolves.toBe(workspace)
   })
 
@@ -1027,9 +1130,7 @@ catalogs:
       cwd: directory,
       packageVersion: '1.2.3'
     })
-    const manifest: unknown = JSON.parse(
-      await readFile(join(directory, 'package.json'), 'utf8')
-    )
+    const manifest: unknown = JSON.parse(await readFile(join(directory, 'package.json'), 'utf8'))
 
     expect(manifest).toEqual({
       devDependencies: { '@santi020k/commitprompt': '^1.2.3' },
@@ -1052,33 +1153,33 @@ catalogs:
 
     await writeFile(workspacePath, workspace, 'utf8')
 
-    await expect(setupProject({
-      actions: ['dependency'],
-      cwd: directory,
-      packageVersion: '1.2.3'
-    })).resolves.toEqual(expect.objectContaining({ changed: false, drift: false }))
+    await expect(
+      setupProject({
+        actions: ['dependency'],
+        cwd: directory,
+        packageVersion: '1.2.3'
+      })
+    ).resolves.toEqual(expect.objectContaining({ changed: false, drift: false }))
     await expect(readFile(manifestPath, 'utf8')).resolves.toBe(originalManifest)
     await expect(readFile(workspacePath, 'utf8')).resolves.toBe(workspace)
   })
 
   test('uses the installed package version when none is supplied', async () => {
     const directory = await createProject({ name: 'consumer' })
-    const metadata: unknown = JSON.parse(
-      await readFile(new URL('../package.json', import.meta.url), 'utf8')
-    )
+    const metadata: unknown = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'))
 
     if (
-      typeof metadata !== 'object' || metadata === null ||
-      !('version' in metadata) || typeof metadata.version !== 'string'
+      typeof metadata !== 'object' ||
+      metadata === null ||
+      !('version' in metadata) ||
+      typeof metadata.version !== 'string'
     ) {
       throw new Error('The installed package must declare its version.')
     }
 
     await setupProject({ actions: ['dependency'], cwd: directory })
 
-    const manifest: unknown = JSON.parse(
-      await readFile(join(directory, 'package.json'), 'utf8')
-    )
+    const manifest: unknown = JSON.parse(await readFile(join(directory, 'package.json'), 'utf8'))
 
     expect(manifest).toEqual({
       devDependencies: { '@santi020k/commitprompt': `^${metadata.version}` },
@@ -1106,19 +1207,19 @@ catalogs:
       cwd: directory,
       packageVersion: '1.2.3'
     })
-    const manifest = JSON.parse(
-      await readFile(join(directory, 'package.json'), 'utf8')
-    ) as {
+    const manifest = JSON.parse(await readFile(join(directory, 'package.json'), 'utf8')) as {
       dependencies: Record<string, string>
       devDependencies: Record<string, string>
       scripts: Record<string, string>
     }
 
-    expect(result.actions).toEqual([{
-      changed: true,
-      id: 'dependency',
-      path: join(directory, 'package.json')
-    }])
+    expect(result.actions).toEqual([
+      {
+        changed: true,
+        id: 'dependency',
+        path: join(directory, 'package.json')
+      }
+    ])
     expect(manifest.dependencies).toEqual({})
     expect(manifest.devDependencies).toEqual({
       '@santi020k/commitprompt': '~0.9.0',
@@ -1128,8 +1229,7 @@ catalogs:
       prepare: 'husky install',
       test: 'node --test'
     })
-    await expect(pathExists(join(directory, '.husky', 'commit-msg')))
-      .resolves.toBe(false)
+    await expect(pathExists(join(directory, '.husky', 'commit-msg'))).resolves.toBe(false)
     await expect(pathExists(join(directory, 'AGENTS.md'))).resolves.toBe(false)
   })
 
@@ -1150,17 +1250,16 @@ catalogs:
       packageVersion: '1.2.3'
     })
 
-    const manifest = JSON.parse(
-      await readFile(join(directory, 'package.json'), 'utf8')
-    ) as {
+    const manifest = JSON.parse(await readFile(join(directory, 'package.json'), 'utf8')) as {
       devDependencies: Record<string, string>
       scripts: Record<string, string>
     }
 
     expect(manifest.devDependencies.husky).toBe('^8.0.0')
     expect(manifest.scripts.prepare).toBe('node scripts/prepare.mjs && husky install')
-    await expect(readFile(join(directory, 'quality.yml'), 'utf8'))
-      .resolves.toContain('Validate commit message with Commitprompt')
+    await expect(readFile(join(directory, 'quality.yml'), 'utf8')).resolves.toContain(
+      'Validate commit message with Commitprompt'
+    )
   })
 
   test('preserves unrelated workspace catalog dependencies', async () => {
@@ -1176,9 +1275,9 @@ catalogs:
       packageVersion: '1.2.3'
     })
 
-    const manifest = JSON.parse(
-      await readFile(join(directory, 'package.json'), 'utf8')
-    ) as { devDependencies: Record<string, string> }
+    const manifest = JSON.parse(await readFile(join(directory, 'package.json'), 'utf8')) as {
+      devDependencies: Record<string, string>
+    }
 
     expect(manifest.devDependencies.husky).toBe('catalog:')
   })
@@ -1195,9 +1294,9 @@ catalogs:
       packageVersion: '1.2.3'
     })
 
-    const manifest = JSON.parse(
-      await readFile(join(directory, 'package.json'), 'utf8')
-    ) as { scripts: Record<string, string> }
+    const manifest = JSON.parse(await readFile(join(directory, 'package.json'), 'utf8')) as {
+      scripts: Record<string, string>
+    }
 
     expect(manifest.scripts.prepare).toBe('node scripts/prepare.mjs')
   })
@@ -1205,11 +1304,13 @@ catalogs:
   test('rejects an empty project action selection', async () => {
     const directory = await createProject({ name: 'consumer' })
 
-    await expect(setupProject({
-      actions: [],
-      cwd: directory,
-      packageVersion: '1.2.3'
-    })).rejects.toThrow('Project setup requires at least one action.')
+    await expect(
+      setupProject({
+        actions: [],
+        cwd: directory,
+        packageVersion: '1.2.3'
+      })
+    ).rejects.toThrow('Project setup requires at least one action.')
   })
 
   test('uses check mode to detect and clear repository drift', async () => {
@@ -1218,30 +1319,38 @@ catalogs:
       packageManager: 'yarn@4.9.2'
     })
 
-    await expect(setupProject({
-      check: true,
-      cwd: directory,
-      packageVersion: '1.2.3'
-    })).resolves.toEqual(expect.objectContaining({
-      changed: false,
-      drift: true,
-      packageManager: 'yarn'
-    }))
+    await expect(
+      setupProject({
+        check: true,
+        cwd: directory,
+        packageVersion: '1.2.3'
+      })
+    ).resolves.toEqual(
+      expect.objectContaining({
+        changed: false,
+        drift: true,
+        packageManager: 'yarn'
+      })
+    )
 
     await setupProject({
       cwd: directory,
       packageVersion: '1.2.3'
     })
 
-    await expect(setupProject({
-      check: true,
-      cwd: directory,
-      packageVersion: '1.2.3'
-    })).resolves.toEqual(expect.objectContaining({
-      changed: false,
-      drift: false,
-      packageManager: 'yarn'
-    }))
+    await expect(
+      setupProject({
+        check: true,
+        cwd: directory,
+        packageVersion: '1.2.3'
+      })
+    ).resolves.toEqual(
+      expect.objectContaining({
+        changed: false,
+        drift: false,
+        packageManager: 'yarn'
+      })
+    )
   })
 
   test.each([
@@ -1253,45 +1362,56 @@ catalogs:
     { indent: '\t', newline: '\r\n', lineEnding: '\r\n' },
     { indent: '    ', newline: '', lineEnding: '\r\n' },
     { indent: '    ', newline: '\r\n', lineEnding: '\r\n' }
-  ])('preserves indentation and trailing newline when updating a manifest: %j', async ({ indent, newline, lineEnding = '\n' }) => {
-    const directory = await createProject({ name: 'consumer' })
-    const manifestPath = join(directory, 'package.json')
-    const source = `{${lineEnding}${indent}"name": "consumer"${lineEnding}}${newline}`
+  ])(
+    'preserves indentation and trailing newline when updating a manifest: %j',
+    async ({ indent, newline, lineEnding = '\n' }) => {
+      const directory = await createProject({ name: 'consumer' })
+      const manifestPath = join(directory, 'package.json')
+      const source = `{${lineEnding}${indent}"name": "consumer"${lineEnding}}${newline}`
 
-    await writeFile(manifestPath, source, 'utf8')
+      await writeFile(manifestPath, source, 'utf8')
 
-    const result = await setupProject({
-      actions: ['commit-script'], cwd: directory, packageVersion: '1.2.3'
-    })
-    const updated = await readFile(manifestPath, 'utf8')
-    const manifest: unknown = JSON.parse(updated)
+      const result = await setupProject({
+        actions: ['commit-script'],
+        cwd: directory,
+        packageVersion: '1.2.3'
+      })
+      const updated = await readFile(manifestPath, 'utf8')
+      const manifest: unknown = JSON.parse(updated)
 
-    expect(result.changed).toBe(true)
-    expect(manifest).toEqual({ name: 'consumer', scripts: { commit: 'commitprompt' } })
-    expect(updated).toContain(`${lineEnding}${indent}"name": "consumer"`)
-    expect(updated).toContain(`${lineEnding}${indent}"scripts": {${lineEnding}${indent}${indent}"commit": "commitprompt"`)
-    expect(updated.endsWith('\n')).toBe(newline.length > 0)
-    expect(updated.replaceAll(lineEnding, '')).not.toContain('\n')
-  })
+      expect(result.changed).toBe(true)
+      expect(manifest).toEqual({ name: 'consumer', scripts: { commit: 'commitprompt' } })
+      expect(updated).toContain(`${lineEnding}${indent}"name": "consumer"`)
+      expect(updated).toContain(
+        `${lineEnding}${indent}"scripts": {${lineEnding}${indent}${indent}"commit": "commitprompt"`
+      )
+      expect(updated.endsWith('\n')).toBe(newline.length > 0)
+      expect(updated.replaceAll(lineEnding, '')).not.toContain('\n')
+    }
+  )
 
-  test.each([
-    ['quality-hook'],
-    ['agents-instructions'],
-    ['dependency', 'commit-script']
-  ] as const)('preserves manifest formatting for unchanged manifest actions %j', async (...actions) => {
-    const directory = await createProject({ name: 'consumer' })
-    const manifestPath = join(directory, 'package.json')
-    const source = '{"name":"consumer","devDependencies":{"@santi020k/commitprompt":"^1.2.3"},"scripts":{"commit":"commitprompt"}}'
+  test.each([['quality-hook'], ['agents-instructions'], ['dependency', 'commit-script']] as const)(
+    'preserves manifest formatting for unchanged manifest actions %j',
+    async (...actions) => {
+      const directory = await createProject({ name: 'consumer' })
+      const manifestPath = join(directory, 'package.json')
+      const source =
+        '{"name":"consumer","devDependencies":{"@santi020k/commitprompt":"^1.2.3"},"scripts":{"commit":"commitprompt"}}'
 
-    await writeFile(manifestPath, source, 'utf8')
-    await setupProject({ actions, cwd: directory, packageVersion: '1.2.3' })
-    await expect(readFile(manifestPath, 'utf8')).resolves.toBe(source)
+      await writeFile(manifestPath, source, 'utf8')
+      await setupProject({ actions, cwd: directory, packageVersion: '1.2.3' })
+      await expect(readFile(manifestPath, 'utf8')).resolves.toBe(source)
 
-    await expect(setupProject({
-      actions, cwd: directory, packageVersion: '1.2.3'
-    })).resolves.toEqual(expect.objectContaining({ changed: false, drift: false }))
-    await expect(readFile(manifestPath, 'utf8')).resolves.toBe(source)
-  })
+      await expect(
+        setupProject({
+          actions,
+          cwd: directory,
+          packageVersion: '1.2.3'
+        })
+      ).resolves.toEqual(expect.objectContaining({ changed: false, drift: false }))
+      await expect(readFile(manifestPath, 'utf8')).resolves.toBe(source)
+    }
+  )
 
   test.each([
     { scripts: { test: 1 } },
@@ -1312,9 +1432,12 @@ catalogs:
     const guidance = '# Preserve project guidance\n'
 
     await writeFile(agentsPath, guidance, 'utf8')
-    await expect(setupProject({
-      cwd: directory, packageVersion: '1.2.3'
-    })).rejects.toThrow('Invalid package manifest field')
+    await expect(
+      setupProject({
+        cwd: directory,
+        packageVersion: '1.2.3'
+      })
+    ).rejects.toThrow('Invalid package manifest field')
     await expect(readFile(manifestPath, 'utf8')).resolves.toBe(source)
     await expect(readFile(agentsPath, 'utf8')).resolves.toBe(guidance)
     await expect(pathExists(join(directory, 'quality.yml'))).resolves.toBe(false)
@@ -1333,9 +1456,12 @@ catalogs:
     const agentsPath = join(directory, 'AGENTS.md')
 
     await writeFile(agentsPath, source, 'utf8')
-    await expect(setupProject({
-      cwd: directory, packageVersion: '1.2.3'
-    })).rejects.toThrow('Cannot update an incomplete guarded section')
+    await expect(
+      setupProject({
+        cwd: directory,
+        packageVersion: '1.2.3'
+      })
+    ).rejects.toThrow('Cannot update an incomplete guarded section')
     await expect(readFile(agentsPath, 'utf8')).resolves.toBe(source)
     await expect(readFile(manifestPath, 'utf8')).resolves.toBe(manifestSource)
     await expect(pathExists(join(directory, 'quality.yml'))).resolves.toBe(false)
@@ -1347,24 +1473,29 @@ catalogs:
 
     await writeFile(manifestPath, '{ invalid', 'utf8')
 
-    await expect(setupProject({
-      cwd: directory,
-      packageVersion: '1.2.3'
-    })).rejects.toThrow('Cannot update invalid package manifest')
+    await expect(
+      setupProject({
+        cwd: directory,
+        packageVersion: '1.2.3'
+      })
+    ).rejects.toThrow('Cannot update invalid package manifest')
     await expect(readFile(manifestPath, 'utf8')).resolves.toBe('{ invalid')
   })
 
   test.each(['null', '[]', '"consumer"', '42'])(
-    'rejects a non-object package manifest %s without writing', async source => {
+    'rejects a non-object package manifest %s without writing',
+    async source => {
       const directory = await createProject({ name: 'consumer' })
       const manifestPath = join(directory, 'package.json')
 
       await writeFile(manifestPath, source, 'utf8')
 
-      await expect(setupProject({
-        cwd: directory,
-        packageVersion: '1.2.3'
-      })).rejects.toThrow('Package manifest must contain an object')
+      await expect(
+        setupProject({
+          cwd: directory,
+          packageVersion: '1.2.3'
+        })
+      ).rejects.toThrow('Package manifest must contain an object')
       await expect(readFile(manifestPath, 'utf8')).resolves.toBe(source)
       await expect(pathExists(join(directory, 'quality.yml'))).resolves.toBe(false)
     }
@@ -1374,18 +1505,16 @@ catalogs:
     const directory = await createProject({ name: 'consumer' })
     const agentsPath = join(directory, 'AGENTS.md')
 
-    await writeFile(
-      agentsPath, '<!-- commitprompt:start -->\nIncomplete instructions\n', 'utf8'
-    )
+    await writeFile(agentsPath, '<!-- commitprompt:start -->\nIncomplete instructions\n', 'utf8')
 
-    await expect(setupProject({
-      actions: ['agents-instructions'],
-      cwd: directory,
-      packageVersion: '1.2.3'
-    })).rejects.toThrow('Cannot update an incomplete guarded section')
-    await expect(readFile(agentsPath, 'utf8')).resolves.toContain(
-      'Incomplete instructions'
-    )
+    await expect(
+      setupProject({
+        actions: ['agents-instructions'],
+        cwd: directory,
+        packageVersion: '1.2.3'
+      })
+    ).rejects.toThrow('Cannot update an incomplete guarded section')
+    await expect(readFile(agentsPath, 'utf8')).resolves.toContain('Incomplete instructions')
   })
 
   test('leaves an already-correct hand-authored hook step untouched', async () => {
@@ -1448,11 +1577,13 @@ hooks:
     await expect(readFile(hookPath, 'utf8')).resolves.toBe(source)
     expect(source.match(/Validate commit message with Commitprompt/gu)).toHaveLength(1)
 
-    await expect(setupProject({
-      actions: ['quality-hook'],
-      cwd: directory,
-      packageVersion: '1.2.3'
-    })).resolves.toEqual(expect.objectContaining({ changed: false, drift: false }))
+    await expect(
+      setupProject({
+        actions: ['quality-hook'],
+        cwd: directory,
+        packageVersion: '1.2.3'
+      })
+    ).resolves.toEqual(expect.objectContaining({ changed: false, drift: false }))
     await expect(readFile(hookPath, 'utf8')).resolves.toBe(source)
   })
 
@@ -1488,13 +1619,15 @@ hooks:
     expect(configuration).toEqual({
       hooks: {
         'commit-msg': {
-          steps: [{
-            args: ['exec', 'commitprompt', 'validate', '--input'],
-            command: 'pnpm',
-            name: 'Validate commit message with Commitprompt',
-            pass_hook_args: true,
-            timeout: 30
-          }]
+          steps: [
+            {
+              args: ['exec', 'commitprompt', 'validate', '--input'],
+              command: 'pnpm',
+              name: 'Validate commit message with Commitprompt',
+              pass_hook_args: true,
+              timeout: 30
+            }
+          ]
         }
       },
       version: 1
@@ -1504,11 +1637,13 @@ hooks:
     expect(updated).toContain('# preserve timeout note')
     expect(updated.match(/Validate commit message with Commitprompt/gu)).toHaveLength(1)
 
-    await expect(setupProject({
-      actions: ['quality-hook'],
-      cwd: directory,
-      packageVersion: '1.2.3'
-    })).resolves.toEqual(expect.objectContaining({ changed: false, drift: false }))
+    await expect(
+      setupProject({
+        actions: ['quality-hook'],
+        cwd: directory,
+        packageVersion: '1.2.3'
+      })
+    ).resolves.toEqual(expect.objectContaining({ changed: false, drift: false }))
     await expect(readFile(hookPath, 'utf8')).resolves.toBe(updated)
   })
 
@@ -1522,7 +1657,7 @@ hooks:
     await writeFile(
       hookPath,
       'version: 1\r\nhooks:\r\n  commit-msg:\r\n    steps:\r\n' +
-      '      - name: Check ticket\r\n        command: node\r\n        args: [scripts/check-ticket.mjs]\r\n',
+        '      - name: Check ticket\r\n        command: node\r\n        args: [scripts/check-ticket.mjs]\r\n',
       'utf8'
     )
 
@@ -1556,11 +1691,13 @@ hooks:
     const hookPath = join(directory, 'quality.yml')
 
     await writeFile(hookPath, source, 'utf8')
-    await expect(setupProject({
-      actions: ['commit-script', 'quality-hook'],
-      cwd: directory,
-      packageVersion: '1.2.3'
-    })).rejects.toThrow('Cannot update invalid quality configuration')
+    await expect(
+      setupProject({
+        actions: ['commit-script', 'quality-hook'],
+        cwd: directory,
+        packageVersion: '1.2.3'
+      })
+    ).rejects.toThrow('Cannot update invalid quality configuration')
     await expect(readFile(hookPath, 'utf8')).resolves.toBe(source)
     await expect(readFile(manifestPath, 'utf8')).resolves.toBe(originalManifest)
   })
@@ -1573,7 +1710,9 @@ hooks:
     await writeFile(manifestPath, source, 'utf8')
 
     const result = await setupProject({
-      actions: ['commit-script'], cwd: directory, packageVersion: '1.2.3'
+      actions: ['commit-script'],
+      cwd: directory,
+      packageVersion: '1.2.3'
     })
     const updated = await readFile(manifestPath, 'utf8')
     const manifest: unknown = JSON.parse(updated)
@@ -1583,9 +1722,13 @@ hooks:
     expect(updated).toContain('\r\n  "scripts": {\r\n    "commit": "commitprompt"\r\n  }\r\n')
     expect(updated.replaceAll('\r\n', '')).not.toContain('\n')
 
-    await expect(setupProject({
-      actions: ['commit-script'], cwd: directory, packageVersion: '1.2.3'
-    })).resolves.toEqual(expect.objectContaining({ changed: false, drift: false }))
+    await expect(
+      setupProject({
+        actions: ['commit-script'],
+        cwd: directory,
+        packageVersion: '1.2.3'
+      })
+    ).resolves.toEqual(expect.objectContaining({ changed: false, drift: false }))
     await expect(readFile(manifestPath, 'utf8')).resolves.toBe(updated)
   })
 
@@ -1607,8 +1750,7 @@ hooks:
     const second = await readFile(join(directory, 'quality.yml'), 'utf8')
 
     expect(second).toBe(first)
-    expect(second.match(/Validate commit message with Commitprompt/gu))
-      .toHaveLength(1)
+    expect(second.match(/Validate commit message with Commitprompt/gu)).toHaveLength(1)
     expect(second).toContain('pass_hook_args: true')
   })
 })

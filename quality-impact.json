@@ -10,14 +10,13 @@
     "pnpm-lock.yaml",
     "pnpm-workspace.yaml",
     "turbo.json",
-    "eslint.config.mjs"
+    "biome.json",
+    "pawl.config.ts"
   ],
   "ignored_inputs": [],
   "nodes": {
     "package": {
-      "inputs": [
-        "packages/commitprompt/"
-      ],
+      "inputs": ["packages/commitprompt/"],
       "command": "pnpm",
       "args": [
         "exec",
@@ -33,36 +32,25 @@
     "docs": {
       "inputs": [
         "apps/docs/",
-        "docs/"
+        "docs/",
+        "packages/commitprompt/src/constants.ts",
+        "packages/commitprompt/src/message.ts",
+        "packages/commitprompt/src/types.ts"
       ],
       "command": "pnpm",
-      "args": [
-        "run",
-        "docs:build"
-      ]
+      "args": ["run", "docs:build"]
     },
     "docs-browser": {
       "inputs": [],
-      "depends_on": [
-        "docs"
-      ],
+      "depends_on": ["docs"],
       "command": "pnpm",
-      "args": [
-        "--filter",
-        "commitprompt-docs",
-        "run",
-        "test"
-      ]
+      "args": ["--filter", "commitprompt-docs", "run", "test"]
     },
     "security": {
       "inputs": [],
       "always": true,
       "command": "pnpm",
-      "args": [
-        "audit",
-        "--audit-level",
-        "moderate"
-      ]
+      "args": ["audit", "--audit-level", "moderate"]
     }
   }
 }

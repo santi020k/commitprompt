@@ -5,9 +5,9 @@ coverage
 playwright-report
 test-results
 *.tsbuildinfo
-.eslintcache
 .cspellcache
 .astro
 .env
 .env.local
 apps/docs/build-evidence.json
+.pawl/backups/
