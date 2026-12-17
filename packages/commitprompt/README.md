@@ -247,6 +247,16 @@ preserved. Like Git, `validate --input` ignores comment lines and the diff that
 exactly as sent. A `pre-commit` hook runs before the message exists and is better
 suited to staged-file checks.
 
+A hook sees only the message file, not the options passed to `git commit`. This
+leaves a few rare cases where validation can differ from what Git stores:
+
+- Text that exactly copies Git's own status notes, or its scissors line and
+  diff, is ignored even when Git keeps it in the commit.
+- Text below a scissors line that you wrote is checked even when `--verbose`
+  makes Git drop it. Remove that text if it blocks the commit.
+- A one-time `git commit --cleanup` option has no effect on validation. Set
+  `commit.cleanup` in the Git configuration instead.
+
 For npm, the generated step uses Node to import the locally installed scoped
 Commitprompt API. Missing dependencies fail locally without registry or cache
 fallback. pnpm and Yarn steps invoke their local package binaries.
