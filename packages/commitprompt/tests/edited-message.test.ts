@@ -65,10 +65,27 @@ describe('cleanMessageFile', () => {
     expect(clean(message, { mode }).includes('authored below')).toBe(mode !== 'scissors')
   })
 
-  test.each(['', 'Submodule lib 1234567..89abcde:'])('cuts at the Git scissors line above %j', below => {
-    expect(clean(`feat: add a flag\n\n${scissors}\n${explanation}\n${below}`, { mode: 'verbatim' })).toBe(
-      'feat: add a flag'
-    )
+  test.each([
+    ['only comments', '# authored'],
+    ['a line that only resembles a diff', '# authored\ndiff between the two versions'],
+    ['a line that only resembles a submodule', '# authored\nSubmodule updates are next']
+  ])('keeps %s below an authored scissors line', (_content, below) => {
+    const message = `feat: add a flag\n\nBody.\n${scissors}\n${below}`
+
+    expect(clean(message, { mode: 'whitespace' })).toBe(message)
+    expect(clean(message, { mode: 'verbatim' })).toBe(message)
+  })
+
+  test.each([
+    'diff --cc a',
+    'diff --combined a',
+    'Submodule lib 1234567..89abcde:',
+    'Submodule lib 0000000...89abcde (new submodule)',
+    'Submodule lib contains modified content'
+  ])('cuts at the Git scissors line above %j', below => {
+    const message = `feat: add a flag\n\n${scissors}\n${explanation}\n${below}`
+
+    expect(clean(message, { mode: 'verbatim' })).toBe('feat: add a flag')
   })
 
   test('recognizes the notes that Git writes when a caller skips the editor', () => {

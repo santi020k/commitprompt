@@ -14,18 +14,21 @@ export interface GitCleanup {
   mode: string
 }
 
+/** The first line of each change in a diff, also for merges and submodules. */
+const DIFF_HEADER =
+  /^(?:diff --(?:git|cc|combined) |Submodule \S.* [\da-f]{7,}\.{2,3}[\da-f]{7,}|Submodule \S.* contains )/u
+
 /**
  * Git follows its scissors line with comment lines that explain it, and then
- * with the diff or the end of the file. Other text there belongs to the author.
+ * with the diff. Other text there belongs to the author, and Git can keep it.
  */
 const isGitScissors = (lines: readonly string[], index: number, commentString: string): boolean => {
-  if (lines[index] !== `${commentString} ${SCISSORS}` || index === lines.length - 1) return false
+  if (lines[index] !== `${commentString} ${SCISSORS}`) return false
 
   const below = lines.slice(index + 1)
   const diffIndex = below.findIndex(line => !line.startsWith(commentString))
-  const diff = diffIndex === -1 ? [] : below.slice(diffIndex)
 
-  return diffIndex !== 0 && (/^(?:diff|Submodule) /u.test(diff[0] ?? '') || diff.every(line => line.trim() === ''))
+  return diffIndex > 0 && DIFF_HEADER.test(below[diffIndex] ?? '')
 }
 
 /**
