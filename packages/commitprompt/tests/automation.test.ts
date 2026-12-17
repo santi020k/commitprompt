@@ -9,8 +9,12 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock('../src/git.js', () => ({
   createGitClient: mocks.createGitClient,
-  getCommentCleanup: () => 'all',
-  getCommentString: () => '#'
+  getGitCleanup: () => ({
+    commentString: '#',
+    editorSkipped: false,
+    getStatusHeading: () => undefined,
+    mode: ''
+  })
 }))
 vi.mock('../src/validator.js', () => ({
   createCommitlintValidator: mocks.createValidator

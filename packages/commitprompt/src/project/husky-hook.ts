@@ -13,20 +13,20 @@ const HOOK_START_MARKER = '# commitprompt:start'
 const HOOK_END_MARKER = '# commitprompt:end'
 const HOOK_SECTION = `${HOOK_START_MARKER}\n${HOOK_COMMAND}\n${HOOK_END_MARKER}`
 
-const getHuskyMajorVersion = (manifest: PackageManifest): number | undefined => {
-  const major = /\d+/u.exec(manifest.devDependencies?.husky ?? '')?.[0]
-
-  return major === undefined ? undefined : Number(major)
-}
+/** Checks that every range in the version starts at Husky 9 or later. */
+const requiresHusky9 = (manifest: PackageManifest): boolean =>
+  (manifest.devDependencies?.husky ?? '')
+    .split('||')
+    .every(range => Number(/^[\^~>=v\s]*(\d+)/u.exec(range)?.[1] ?? 0) >= 9)
 
 /**
  * Husky 8 and earlier install hooks only with `husky install`. That command
- * still works in later versions, so an unknown version keeps it.
+ * still works in version 9, so older and unknown versions use it.
  */
 const ensurePrepareScript = (manifest: PackageManifest): boolean => {
   const existing = manifest.scripts?.prepare
-  const majorVersion = getHuskyMajorVersion(manifest) ?? Number.NaN
-  const installCommand = majorVersion < 9 ? 'husky install' : 'husky'
+  const isHusky9 = requiresHusky9(manifest)
+  const installCommand = isHusky9 ? 'husky' : 'husky install'
 
   if (existing === undefined) return setScript(manifest, 'prepare', installCommand)
 
@@ -34,7 +34,7 @@ const ensurePrepareScript = (manifest: PackageManifest): boolean => {
     return setScript(manifest, 'prepare', `${existing} && ${installCommand}`)
   }
 
-  if (!(majorVersion >= 9)) return false
+  if (!isHusky9) return false
 
   return setScript(manifest, 'prepare', existing.replace(/(^|&&)(\s*)husky install(?=\s*(?:&&|$))/gu, '$1$2husky'))
 }

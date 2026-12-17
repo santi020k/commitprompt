@@ -1,6 +1,6 @@
 import { chmod, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { writeFileAtomically } from './files.js'
+import { withLockFile, writeFileAtomically } from './files.js'
 import { getInstalledPackageVersion } from './package-metadata.js'
 import { PACKAGE_NAME } from './project/constants.js'
 import { analyzeHuskyHook, configureHuskyManifest } from './project/husky-hook.js'
@@ -28,6 +28,7 @@ import type {
 } from './project/types.js'
 
 const COMMIT_SCRIPT = 'commitprompt'
+const LOCK_FILE = '.commitprompt-setup.lock'
 
 const DEFAULT_ACTIONS: readonly ProjectSetupActionId[] = [
   'dependency',
@@ -78,26 +79,26 @@ const configureManifest = (
   }
 }
 
+/** Writes the files in order, unless another setup run changed the shared manifest. */
 const writeProjectFiles = async (
+  root: string,
   manifestPath: string,
   originalManifestSource: string,
-  updatedManifestSource: string,
-  files: PendingFile[]
+  files: readonly PendingFile[]
 ): Promise<void> => {
-  if (updatedManifestSource !== originalManifestSource) {
-    // Another setup run from a sibling package may have updated the shared root.
+  if (files.length === 0) return
+
+  await withLockFile(join(root, LOCK_FILE), async () => {
     if ((await readFile(manifestPath, 'utf8')) !== originalManifestSource) {
       throw new Error(`${manifestPath} changed during setup. Run setup again.`)
     }
 
-    await writeFileAtomically(manifestPath, updatedManifestSource)
-  }
+    for (const file of files) {
+      await writeFileAtomically(file.path, file.source)
 
-  for (const file of files) {
-    await writeFileAtomically(file.path, file.source)
-
-    if (file.executable) await chmod(file.path, 0o755)
-  }
+      if (file.executable) await chmod(file.path, 0o755)
+    }
+  })
 }
 
 const getSelectedActions = (
@@ -120,18 +121,6 @@ const appendHookConfiguration = (
   if (hook.action !== undefined) actions.push(hook.action)
 
   if (hook.file !== undefined) files.push(hook.file)
-}
-
-const applyProjectSetup = async (
-  shouldWrite: boolean,
-  manifestPath: string,
-  originalManifestSource: string,
-  updatedManifestSource: string,
-  files: PendingFile[]
-): Promise<void> => {
-  if (!shouldWrite) return
-
-  await writeProjectFiles(manifestPath, originalManifestSource, updatedManifestSource, files)
 }
 
 const isAppliedChange = (check: boolean, dryRun: boolean, drift: boolean): boolean => !check && !dryRun && drift
@@ -187,8 +176,10 @@ export const setupProject = async ({
   const huskyHookConfiguration = await analyzeHuskyHook(root, manifestConfiguration.hookChanged, selectedActions)
 
   const actions = [...manifestConfiguration.actions]
-  const pendingFiles = [...instructionConfiguration.files]
+  const updatedManifestSource = getUpdatedManifestSource(manifest, originalManifestSource, manifestChanged)
+  const pendingFiles: PendingFile[] = []
 
+  // The catalog goes first, so an interrupted setup never leaves a manifest with an unknown reference.
   if (catalogConfiguration.path && catalogConfiguration.source) {
     pendingFiles.push({
       path: catalogConfiguration.path,
@@ -196,15 +187,19 @@ export const setupProject = async ({
     })
   }
 
+  if (updatedManifestSource !== originalManifestSource) {
+    pendingFiles.push({ path: manifestPath, source: updatedManifestSource })
+  }
+
+  pendingFiles.push(...instructionConfiguration.files)
+
   appendHookConfiguration(actions, pendingFiles, hookConfiguration)
 
   appendHookConfiguration(actions, pendingFiles, huskyHookConfiguration)
 
   actions.push(...instructionConfiguration.actions)
 
-  const updatedManifestSource = getUpdatedManifestSource(manifest, originalManifestSource, manifestChanged)
-
-  await applyProjectSetup(!check && !dryRun, manifestPath, originalManifestSource, updatedManifestSource, pendingFiles)
+  if (!check && !dryRun) await writeProjectFiles(root, manifestPath, originalManifestSource, pendingFiles)
 
   const drift = actions.some(action => action.changed)
 

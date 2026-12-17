@@ -1,7 +1,7 @@
 import { spawnSync } from 'node:child_process'
 import process from 'node:process'
 
-import type { CommentCleanup } from './edited-message.js'
+import type { GitCleanup } from './edited-message.js'
 import type { CreateGitClientOptions, GitClient } from './types.js'
 
 const getFailureMessage = (command: string, stderr: Buffer | string | null | undefined): string => {
@@ -13,7 +13,7 @@ const getFailureMessage = (command: string, stderr: Buffer | string | null | und
 const DEFAULT_COMMENT_STRING = '#'
 
 /** Reads the configured prefix of the comment lines that Git adds to messages. */
-export const getCommentString = (cwd: string): string => {
+const getCommentString = (cwd: string): string => {
   const result = spawnSync('git', ['config', '--get-regexp', String.raw`^core\.comment(char|string)$`], {
     cwd,
     encoding: 'utf8'
@@ -32,23 +32,13 @@ export const getCommentString = (cwd: string): string => {
   return !value || value === 'auto' ? DEFAULT_COMMENT_STRING : value
 }
 
-const COMMENT_CLEANUP: Readonly<Partial<Record<string, CommentCleanup>>> = {
-  scissors: 'none',
-  strip: 'all',
-  verbatim: 'none',
-  whitespace: 'none'
+const getCleanupMode = (cwd: string): string => {
+  const result = spawnSync('git', ['config', '--get', 'commit.cleanup'], { cwd, encoding: 'utf8' })
+
+  return result.error ? '' : result.stdout.trim()
 }
 
-/**
- * Finds the notes that Git writes for an editor. They repeat the heading of
- * `git status`, such as "On branch main", in the language Git uses.
- */
-const hasGitNotes = (cwd: string, message: string, commentString: string): boolean => {
-  const lines = message.split(/\r?\n/u)
-
-  // Every version of the notes has a bare prefix line, so most messages skip the status.
-  if (!lines.includes(commentString)) return false
-
+const getStatusHeading = (cwd: string): string | undefined => {
   const result = spawnSync(
     'git',
     [
@@ -63,28 +53,16 @@ const hasGitNotes = (cwd: string, message: string, commentString: string): boole
     { cwd, encoding: 'utf8' }
   )
 
-  if (result.error || result.status !== 0) return false
-
-  const [heading = ''] = result.stdout.split('\n')
-
-  return heading !== '' && lines.includes(`${commentString} ${heading}`)
+  return result.error || result.status !== 0 ? undefined : result.stdout.split('\n')[0]
 }
 
-/** Finds whether Git will drop comment lines from the message that a hook receives. */
-export const getCommentCleanup = (cwd: string, message: string, commentString: string): CommentCleanup => {
-  const result = spawnSync('git', ['config', '--get', 'commit.cleanup'], {
-    cwd,
-    encoding: 'utf8'
-  })
-
-  const configured = result.error ? undefined : COMMENT_CLEANUP[result.stdout.trim()]
-
-  if (configured !== undefined) return configured
-
-  // Git sets this editor for hooks when none opens, and then keeps comments. A
-  // caller can set it as well, and then the message contains Git's own notes.
-  return process.env.GIT_EDITOR !== ':' || hasGitNotes(cwd, message, commentString) ? 'all' : 'none'
-}
+/** Reads how Git will clean the message file that a hook receives. */
+export const getGitCleanup = (cwd: string): GitCleanup => ({
+  commentString: getCommentString(cwd),
+  editorSkipped: process.env.GIT_EDITOR === ':',
+  getStatusHeading: () => getStatusHeading(cwd),
+  mode: getCleanupMode(cwd)
+})
 
 export const createGitClient = (cwd: string, { silent = false }: CreateGitClientOptions = {}): GitClient => ({
   commit: message => {

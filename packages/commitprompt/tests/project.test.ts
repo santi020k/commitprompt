@@ -244,6 +244,12 @@ export const runAutomation = async ({ command, cwd, input }) => {
     ['^8.0.0', 'tsc', 'tsc && husky install'],
     ['^9.0.0', 'tsc && husky install', 'tsc && husky'],
     ['catalog:', 'husky install', 'husky install'],
+    ['catalog:', undefined, 'husky install'],
+    ['latest', 'tsc', 'tsc && husky install'],
+    ['<9', 'husky install', 'husky install'],
+    ['^8 || ^9', 'husky install', 'husky install'],
+    ['^9 || ^8', 'husky install', 'husky install'],
+    ['>=9.1 <10', 'husky install', 'husky'],
     [undefined, 'husky install', 'husky']
   ])('keeps the prepare command compatible with Husky %s: %s', async (husky, prepare, expected) => {
     const directory = await createProject({

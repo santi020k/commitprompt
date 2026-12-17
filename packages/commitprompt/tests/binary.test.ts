@@ -605,6 +605,7 @@ describe('commitprompt executable', () => {
       '',
       `#\tnew file:   ${longLine}`,
       '# ------------------------ >8 ------------------------',
+      '# Do not modify or remove the line above.',
       'diff --git a/wide b/wide',
       `+${longLine}`,
       ''
@@ -612,7 +613,9 @@ describe('commitprompt executable', () => {
 
     writeFileSync(inputPath, message)
 
-    const fileResult = runBinary(['validate', '--json', '--input', inputPath, '--cwd', directory])
+    const fileResult = runBinary(['validate', '--json', '--input', inputPath, '--cwd', directory], {
+      env: { ...process.env, GIT_EDITOR: 'vim' }
+    })
     const stdinResult = runBinary(['validate', '--json', '--cwd', directory], { input: message })
 
     expect(JSON.parse(fileResult.stdout)).toEqual({ errors: [], valid: true, warnings: [] })

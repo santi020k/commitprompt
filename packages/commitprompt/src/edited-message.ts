@@ -1,18 +1,71 @@
 const SCISSORS = '------------------------ >8 ------------------------'
 
-/** Whether Git drops the comment lines of a message file or keeps them. */
-export type CommentCleanup = 'all' | 'none'
+/** The values of `commit.cleanup` that keep comment lines. */
+const KEEPING_MODES: ReadonlySet<string> = new Set(['scissors', 'verbatim', 'whitespace'])
+
+/** What decides how Git cleans the message file that a hook receives. */
+export interface GitCleanup {
+  commentString: string
+  /** Git reported that no editor opens. A caller can set the same value itself. */
+  editorSkipped: boolean
+  /** Reads the first line of `git status`, such as "On branch main". */
+  getStatusHeading: () => string | undefined
+  /** The configured `commit.cleanup` value. */
+  mode: string
+}
+
+/** Git explains its scissors line in the next line, unlike one that the author wrote. */
+const isGitScissors = (lines: readonly string[], index: number, commentString: string): boolean =>
+  lines[index] === `${commentString} ${SCISSORS}` && lines[index + 1]?.startsWith(commentString) === true
 
 /**
- * Reads a message file the way Git does: its comment lines and everything below
- * the scissors line never reach the commit. The header keeps its indentation,
- * because Git keeps it too.
+ * Finds the notes that Git writes for an editor. They repeat the heading of
+ * `git status` and run to the end of the message, or sit below Git's scissors line.
  */
-export const stripGitComments = (message: string, commentString: string, cleanup: CommentCleanup = 'all'): string => {
+const hasGitNotes = (
+  lines: readonly string[],
+  { commentString, getStatusHeading }: Pick<GitCleanup, 'commentString' | 'getStatusHeading'>
+): boolean => {
+  // Every version of the notes has a bare prefix line, so most messages skip the status.
+  if (!lines.includes(commentString)) return false
+
+  const heading = getStatusHeading()
+
+  if (!heading) return false
+
+  const headingIndex = lines.lastIndexOf(`${commentString} ${heading}`)
+
+  if (headingIndex === -1) return false
+
+  const scissorsIndex = lines.findIndex((_line, index) => isGitScissors(lines, index, commentString))
+
+  if (scissorsIndex !== -1 && scissorsIndex < headingIndex) return true
+
+  return lines
+    .slice(headingIndex, scissorsIndex === -1 ? undefined : scissorsIndex)
+    .every(line => line.trim() === '' || line.startsWith(commentString))
+}
+
+/** Git cuts at the first scissors line in `scissors` mode, and for the `--verbose` diff in every mode. */
+const cutAtScissors = (lines: readonly string[], { commentString, mode }: GitCleanup): readonly string[] => {
+  const cuts = mode === 'scissors' || lines.some((_line, index) => isGitScissors(lines, index, commentString))
+  const scissorsIndex = cuts ? lines.indexOf(`${commentString} ${SCISSORS}`) : -1
+
+  return scissorsIndex === -1 ? lines : lines.slice(0, scissorsIndex)
+}
+
+/**
+ * Reads a message file the way Git does, without the comment lines and the diff
+ * that never reach the commit. The header keeps its indentation, because Git
+ * keeps it too.
+ */
+export const cleanMessageFile = (message: string, cleanup: GitCleanup): string => {
+  const { commentString, editorSkipped, mode } = cleanup
   const allLines = message.split(/\r?\n/u)
-  const scissorsIndex = allLines.indexOf(`${commentString} ${SCISSORS}`)
-  const lines = scissorsIndex === -1 ? allLines : allLines.slice(0, scissorsIndex)
-  const kept = cleanup === 'all' ? lines.filter(line => !line.startsWith(commentString)) : lines
+  const edited = !editorSkipped || hasGitNotes(allLines, cleanup)
+  const lines = edited ? cutAtScissors(allLines, cleanup) : allLines
+  const dropsComments = mode === 'strip' || (edited && !KEEPING_MODES.has(mode))
+  const kept = dropsComments ? lines.filter(line => !line.startsWith(commentString)) : lines
 
   return kept
     .join('\n')

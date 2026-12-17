@@ -28,9 +28,9 @@ Simplify the CLI, automation input, and programmatic API.
 
 - Require a scope in the prompt and in AI instructions when the repository enables `scope-empty` as an error. `createCommitlintValidator()` now returns `isScopeRequired()`, and `runCommitFlow()` accepts `scopeRequired`.
 
-- Keep `husky install` in the `prepare` script when the repository stays on Husky 8 or earlier, where `husky` alone does not install hooks.
+- Use `husky install` in the `prepare` script unless the repository requires Husky 9 or later. In earlier versions, `husky` alone does not install hooks.
 
-- Stop `setup project` instead of overwriting `package.json` when another setup run changed it.
+- Stop `setup project` when another setup run is writing the same project or changed its `package.json`, instead of losing a change.
 
 - Show the type descriptions from a repository's Commitlint `prompt` settings.
 
