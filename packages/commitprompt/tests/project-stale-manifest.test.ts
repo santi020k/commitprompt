@@ -4,9 +4,24 @@ import { join } from 'node:path'
 
 import { expect, test, vi } from 'vitest'
 
-const mocks = vi.hoisted(() => ({ getVersion: vi.fn() }))
+const mocks = vi.hoisted(() => ({ afterCatalog: vi.fn(), getVersion: vi.fn() }))
 
 vi.mock('../src/package-metadata.js', () => ({ getInstalledPackageVersion: mocks.getVersion }))
+
+vi.mock('../src/project/pnpm-catalog.js', async importOriginal => {
+  const original = await importOriginal<typeof import('../src/project/pnpm-catalog.js')>()
+
+  return {
+    ...original,
+    configurePnpmCatalog: async (...options: Parameters<typeof original.configurePnpmCatalog>) => {
+      const configuration = await original.configurePnpmCatalog(...options)
+
+      await mocks.afterCatalog()
+
+      return configuration
+    }
+  }
+})
 
 const { setupProject } = await import('../src/project.js')
 
@@ -28,6 +43,32 @@ test('does not overwrite a manifest that another setup run changed', async () =>
       'changed during setup. Run setup again.'
     )
     await expect(readFile(manifestPath, 'utf8')).resolves.toBe(otherRun)
+  } finally {
+    await rm(directory, { force: true, recursive: true })
+  }
+})
+
+test('does not replace a catalog entry that another setup run added', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'commitprompt-catalog-'))
+  const manifestPath = join(directory, 'package.json')
+  const workspacePath = join(directory, 'pnpm-workspace.yaml')
+  const manifest = '{"packageManager":"pnpm@10.0.0","devDependencies":{"@santi020k/commitprompt":"catalog:"}}\n'
+  const run = async (packageVersion: string) =>
+    await setupProject({ actions: ['dependency', 'agents-instructions'], cwd: directory, packageVersion })
+
+  try {
+    await writeFile(manifestPath, manifest)
+    await writeFile(workspacePath, 'catalog:\n  typescript: ^6.0.0\n')
+
+    // The other run finishes after this one has read the catalog.
+    mocks.afterCatalog.mockImplementationOnce(async () => {
+      await run('2.0.0')
+    })
+
+    await expect(run('1.0.0')).rejects.toThrow(`${workspacePath} changed during setup. Run setup again.`)
+    await expect(readFile(workspacePath, 'utf8')).resolves.toContain('^2.0.0')
+    await expect(readFile(workspacePath, 'utf8')).resolves.not.toContain('^1.0.0')
+    await expect(readFile(manifestPath, 'utf8')).resolves.toBe(manifest)
   } finally {
     await rm(directory, { force: true, recursive: true })
   }

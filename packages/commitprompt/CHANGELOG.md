@@ -30,7 +30,7 @@ Simplify the CLI, automation input, and programmatic API.
 
 - Use `husky install` in the `prepare` script unless the repository requires Husky 9 or later. In earlier versions, `husky` alone does not install hooks.
 
-- Stop `setup project` when another setup run is writing the same project or changed its `package.json`, instead of losing a change.
+- Stop `setup project` when another setup run is writing the same project or changed a file it is about to replace, instead of losing a change.
 
 - Show the type descriptions from a repository's Commitlint `prompt` settings.
 

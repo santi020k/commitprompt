@@ -178,6 +178,7 @@ export const analyzeQualityHook = async (
   return {
     action,
     file: {
+      original: originalHook,
       path: hookPath,
       source: updatedHook
     }

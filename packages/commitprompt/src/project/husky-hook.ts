@@ -80,6 +80,7 @@ export const analyzeHuskyHook = async (
     action,
     file: {
       executable: true,
+      original: originalHook,
       path: hookPath,
       source: updatedHook
     }

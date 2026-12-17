@@ -1,6 +1,6 @@
 import { chmod, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { withLockFile, writeFileAtomically } from './files.js'
+import { readOptionalFile, withLockFile, writeFileAtomically } from './files.js'
 import { getInstalledPackageVersion } from './package-metadata.js'
 import { PACKAGE_NAME } from './project/constants.js'
 import { analyzeHuskyHook, configureHuskyManifest } from './project/husky-hook.js'
@@ -79,18 +79,19 @@ const configureManifest = (
   }
 }
 
-/** Writes the files in order, unless another setup run changed the shared manifest. */
+/** Writes the files in order, unless another setup run changed one that the plan was based on. */
 const writeProjectFiles = async (
   root: string,
-  manifestPath: string,
-  originalManifestSource: string,
+  manifest: Pick<PendingFile, 'original' | 'path'>,
   files: readonly PendingFile[]
 ): Promise<void> => {
   if (files.length === 0) return
 
   await withLockFile(join(root, LOCK_FILE), async () => {
-    if ((await readFile(manifestPath, 'utf8')) !== originalManifestSource) {
-      throw new Error(`${manifestPath} changed during setup. Run setup again.`)
+    for (const { original, path } of [manifest, ...files]) {
+      if ((await readOptionalFile(path)) !== original) {
+        throw new Error(`${path} changed during setup. Run setup again.`)
+      }
     }
 
     for (const file of files) {
@@ -126,13 +127,13 @@ const appendHookConfiguration = (
 const isAppliedChange = (check: boolean, dryRun: boolean, drift: boolean): boolean => !check && !dryRun && drift
 
 const reportCatalogChange = (actions: ProjectSetupAction[], configuration: PnpmCatalogConfiguration): void => {
-  if (configuration.source === undefined || configuration.path === undefined) return
+  if (configuration.file === undefined) return
 
   const dependencyAction = actions.find(action => action.id === 'dependency')
 
   if (dependencyAction === undefined) return
 
-  if (!dependencyAction.changed) dependencyAction.path = configuration.path
+  if (!dependencyAction.changed) dependencyAction.path = configuration.file.path
 
   dependencyAction.changed = true
 }
@@ -180,15 +181,10 @@ export const setupProject = async ({
   const pendingFiles: PendingFile[] = []
 
   // The catalog goes first, so an interrupted setup never leaves a manifest with an unknown reference.
-  if (catalogConfiguration.path && catalogConfiguration.source) {
-    pendingFiles.push({
-      path: catalogConfiguration.path,
-      source: catalogConfiguration.source
-    })
-  }
+  if (catalogConfiguration.file !== undefined) pendingFiles.push(catalogConfiguration.file)
 
   if (updatedManifestSource !== originalManifestSource) {
-    pendingFiles.push({ path: manifestPath, source: updatedManifestSource })
+    pendingFiles.push({ original: originalManifestSource, path: manifestPath, source: updatedManifestSource })
   }
 
   pendingFiles.push(...instructionConfiguration.files)
@@ -199,7 +195,9 @@ export const setupProject = async ({
 
   actions.push(...instructionConfiguration.actions)
 
-  if (!check && !dryRun) await writeProjectFiles(root, manifestPath, originalManifestSource, pendingFiles)
+  if (!check && !dryRun) {
+    await writeProjectFiles(root, { original: originalManifestSource, path: manifestPath }, pendingFiles)
+  }
 
   const drift = actions.some(action => action.changed)
 

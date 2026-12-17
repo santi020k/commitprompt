@@ -35,6 +35,8 @@ export interface ProjectSetupResult {
 
 export interface PendingFile {
   executable?: boolean
+  /** The content that the change was planned from, or `undefined` for a new file. */
+  original: string | undefined
   path: string
   source: string
 }

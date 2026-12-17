@@ -59,7 +59,7 @@ export const analyzeInstructionFiles = async (
       path: target.path
     })
 
-    if (changed) pendingFiles.push({ path: target.path, source: updated })
+    if (changed) pendingFiles.push({ original, path: target.path, source: updated })
   }
 
   return { actions, files: pendingFiles }

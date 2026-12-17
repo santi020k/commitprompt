@@ -6,11 +6,10 @@ import { readOptionalFile } from '../files.js'
 
 import { PACKAGE_NAME } from './constants.js'
 import type { PackageManifest } from './manifest.js'
-import type { PackageManager } from './types.js'
+import type { PackageManager, PendingFile } from './types.js'
 
 export interface PnpmCatalogConfiguration {
-  path?: string
-  source?: string
+  file?: PendingFile
   specifier: string
 }
 
@@ -108,8 +107,11 @@ const analyzePnpmCatalog = (source: string, path: string, specifier: string): Pn
   const empty = isMap(catalog) ? catalog.items.length === 0 : true
 
   return {
-    path,
-    source: insertCatalogEntry(source, catalog.range, specifier, flow, empty),
+    file: {
+      original: source,
+      path,
+      source: insertCatalogEntry(source, catalog.range, specifier, flow, empty)
+    },
     specifier: 'catalog:'
   }
 }
