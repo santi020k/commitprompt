@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { mkdtempSync, rmSync } from 'node:fs'
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import process from 'node:process'
@@ -13,8 +13,8 @@ const repositoryRoot = resolve(import.meta.dirname, '..')
 const scriptPath = resolve(repositoryRoot, 'scripts/verify-published-package.mjs')
 
 describe('resolveVerificationAttempts', () => {
-  test('defaults to six attempts when unset', () => {
-    assert.equal(resolveVerificationAttempts(undefined), 6)
+  test('defaults to sixteen attempts when unset', () => {
+    assert.equal(resolveVerificationAttempts(undefined), 16)
   })
 
   test('accepts a positive integer override', () => {
@@ -29,8 +29,8 @@ describe('resolveVerificationAttempts', () => {
 })
 
 describe('resolveVerificationInitialDelayMs', () => {
-  test('defaults to two thousand milliseconds when unset', () => {
-    assert.equal(resolveVerificationInitialDelayMs(undefined), 2_000)
+  test('defaults to five thousand milliseconds when unset', () => {
+    assert.equal(resolveVerificationInitialDelayMs(undefined), 5_000)
   })
 
   test('accepts a nonnegative override, including zero', () => {
@@ -183,6 +183,32 @@ describe('verify-published-package.mjs CLI behavior', () => {
     assert.notEqual(result.status, 0)
 
     assert.match(result.stderr, /A package name and version are required for verification\./u)
+  })
+
+  test('keeps waiting while npm lists the version but not its download', { skip: process.platform === 'win32' }, () => {
+    const binaryDirectory = mkdtempSync(join(tmpdir(), 'commitprompt-verify-npm-'))
+
+    emptyPathDirectories.push(binaryDirectory)
+
+    const npmScript = `#!/bin/sh
+if [ "$3" = dist.tarball ]; then
+  echo '"http://127.0.0.1:1/package.tgz"'
+else
+  echo '"1.2.3"'
+fi
+`
+
+    writeFileSync(join(binaryDirectory, 'npm'), npmScript, { mode: 0o755 })
+
+    const result = runScript({ NPM_VERIFY_ATTEMPTS: '2', PATH: binaryDirectory })
+
+    assert.notEqual(result.status, 0)
+
+    assert.match(result.stderr, /retrying in 0ms/u)
+
+    assert.match(result.stderr, /fetch failed/u)
+
+    assert.doesNotMatch(result.stdout, /Verified/u)
   })
 
   test('runs the full retry loop for a valid configuration', () => {
