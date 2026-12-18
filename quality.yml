@@ -7,6 +7,9 @@ version: 1
 output: pretty
 baseline: .quality-baseline.json
 tools:
+  actionlint:
+    enabled: true
+    required: true
   astro-check:
     enabled: true
     check: false
@@ -31,6 +34,18 @@ tasks:
     args: [--silent, exec, pawl, check, --ci, --format, json]
     required: true
     parser: pawl-json
+  astro-doctor:
+    name: Astro Doctor
+    command: pnpm
+    args: [--silent, exec, astro-doctor, --require-files, --format, github, --no-telemetry, --fail-on, warning]
+    working_directory: apps/docs
+    required: true
+    extensions: [astro]
+    config_files:
+      - package.json
+      - astro.config.ts
+      - pnpm-lock.yaml
+    parser: github-annotations
   repository-check:
     name: Repository check (validate)
     command: pnpm

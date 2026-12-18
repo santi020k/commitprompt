@@ -19,8 +19,16 @@ separated and covered by tests.
 ### Git hooks
 
 The `quality` command is a native CLI installed separately from pnpm dependencies.
-Install it using the [Quality installation guide](https://github.com/santi020k/quality#install-for-development),
-then verify that it is available on your `PATH` and install this repository's hooks:
+Install the version that `.quality-version` names, 4.0.1, with the
+[Quality installation guide](https://quality.santi020k.com/getting-started/). On macOS or Linux:
+
+```sh
+curl --proto '=https' --tlsv1.2 -fsSL \
+  https://raw.githubusercontent.com/santi020k/quality/v4.0.1/install.sh \
+  | sh -s -- santi020k/quality v4.0.1
+```
+
+Quality refuses to run when it is not that version. Then install this repository's hooks:
 
 ```sh
 quality --version
@@ -80,7 +88,8 @@ yellow, ink, and cream. Follow [the documentation style guide](docs/design-guide
 for page structure, semantic tokens, motion, and browser verification.
 
 Run `pnpm --filter commitprompt-docs run doctor` to scan the Astro files with Astro Doctor.
-The documentation lint script also runs it and fails on warnings.
+The documentation lint script also runs it and fails on warnings, and `quality check` runs it
+as the `astro-doctor` task.
 
 ## Changesets
 
@@ -151,7 +160,8 @@ establish local task savings, not a prediction of total hosted CI duration.
 
 ### Quality and deployment reuse
 
-Use Quality 3.0.0 (`.quality-version`). Shared setup references are pinned to its
+Use Quality 4.0.1 (`.quality-version`). Workflows install that release with
+`.github/actions/setup-quality`, and the shared Quality actions are pinned to its
 immutable release revision. The independent CI impact job records a committed-source
 shadow plan and exercises the real CLI against representative changes. It does not
 replace existing affected checks or full release qualification. Unknown paths,

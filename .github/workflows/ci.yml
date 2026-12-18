@@ -1,4 +1,3 @@
-# cspell:words tlsv
 name: CI
 
 on:
@@ -29,7 +28,7 @@ jobs:
           fetch-depth: 0
       - name: Set up pnpm workspace
         if: github.event_name == 'pull_request'
-        uses: santi020k/quality/actions/setup-pnpm@0a63ab1801cb6f777dfc8d9cfc673eb2494279a4 # v3.0.0
+        uses: santi020k/quality/actions/setup-pnpm@c3a3c411e08ff7610af1a2b8974611afa66183a3 # v4.0.1
         with:
           node-version: 22.x
       - name: Validate pull request title
@@ -54,14 +53,11 @@ jobs:
     name: Quality impact plan
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.0
         with:
           fetch-depth: 0
-      - name: Install Quality
-        run: |
-          curl --proto '=https' --tlsv1.2 -fsSL https://raw.githubusercontent.com/santi020k/quality/0a63ab1801cb6f777dfc8d9cfc673eb2494279a4/install.sh -o "$RUNNER_TEMP/install-quality.sh"
-          sh "$RUNNER_TEMP/install-quality.sh" santi020k/quality "v$(cat .quality-version)"
-          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - name: Set up Quality
+        uses: ./.github/actions/setup-quality
       - name: Record committed-source plan
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
@@ -109,7 +105,7 @@ jobs:
         with:
           fetch-depth: 0
       - name: Set up pnpm workspace
-        uses: santi020k/quality/actions/setup-pnpm@0a63ab1801cb6f777dfc8d9cfc673eb2494279a4 # v3.0.0
+        uses: santi020k/quality/actions/setup-pnpm@c3a3c411e08ff7610af1a2b8974611afa66183a3 # v4.0.1
         with:
           node-version: 22.x
       - name: Bind task cache to the resolved runtime
@@ -181,7 +177,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.0
       - name: Set up pnpm workspace
-        uses: santi020k/quality/actions/setup-pnpm@0a63ab1801cb6f777dfc8d9cfc673eb2494279a4 # v3.0.0
+        uses: santi020k/quality/actions/setup-pnpm@c3a3c411e08ff7610af1a2b8974611afa66183a3 # v4.0.1
         with:
           node-version: 24.x
       - name: Bind task cache to the resolved runtime
@@ -202,7 +198,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.0
       - name: Set up pnpm workspace
-        uses: santi020k/quality/actions/setup-pnpm@0a63ab1801cb6f777dfc8d9cfc673eb2494279a4 # v3.0.0
+        uses: santi020k/quality/actions/setup-pnpm@c3a3c411e08ff7610af1a2b8974611afa66183a3 # v4.0.1
         with:
           node-version: 22.x
       - name: Bind task cache to the resolved runtime
@@ -238,7 +234,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.0
       - name: Set up pnpm workspace
-        uses: santi020k/quality/actions/setup-pnpm@0a63ab1801cb6f777dfc8d9cfc673eb2494279a4 # v3.0.0
+        uses: santi020k/quality/actions/setup-pnpm@c3a3c411e08ff7610af1a2b8974611afa66183a3 # v4.0.1
         with:
           node-version: 22.x
       - name: Restore validated documentation
