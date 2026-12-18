@@ -41,7 +41,17 @@ for (let attempt = 1; attempt <= attempts; attempt += 1) {
       throw new Error(`Expected the latest dist-tag to be ${expectedVersion}, received ${String(latestVersion)}.`)
     }
 
-    process.stdout.write(`Verified ${packageName}@${expectedVersion} and its latest dist-tag on npm.\n`)
+    const tarballUrl = JSON.parse(
+      execFileSync('npm', ['view', `${packageName}@${expectedVersion}`, 'dist.tarball', '--json'], { encoding: 'utf8' })
+    )
+
+    const download = await fetch(tarballUrl, { method: 'HEAD', signal: AbortSignal.timeout(30_000) })
+
+    if (!download.ok) {
+      throw new Error(`npm does not serve ${packageName}@${expectedVersion} yet (HTTP ${String(download.status)}).`)
+    }
+
+    process.stdout.write(`Verified ${packageName}@${expectedVersion}, its latest dist-tag, and its download on npm.\n`)
 
     break
   } catch (error) {
@@ -49,7 +59,7 @@ for (let attempt = 1; attempt <= attempts; attempt += 1) {
 
     const wait = initialDelay * attempt
 
-    process.stderr.write(`npm has not exposed ${packageName}@${expectedVersion}; retrying in ${wait}ms.\n`)
+    process.stderr.write(`npm does not offer ${packageName}@${expectedVersion} yet; retrying in ${wait}ms.\n`)
 
     await delay(wait)
   }

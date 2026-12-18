@@ -112,10 +112,12 @@ It does not create a release PR, publish, or tag.
 ## Published package verification
 
 Release CI runs `pnpm run verify:published` after publication to verify the
-package version, latest tag, and installed consumer workflows.
-`NPM_VERIFY_ATTEMPTS` accepts a positive integer and defaults to 6.
+package version, latest tag, download, and installed consumer workflows. It runs
+after the version tag is created, because npm can take several minutes to serve
+a new version. With the default settings, it retries for ten minutes.
+`NPM_VERIFY_ATTEMPTS` accepts a positive integer and defaults to 16.
 `NPM_VERIFY_DELAY_MS` accepts a finite nonnegative delay in milliseconds and
-defaults to 2000; zero allows immediate retries. Each retry multiplies the
+defaults to 5000; zero allows immediate retries. Each retry multiplies the
 initial delay by its attempt number. The initial delay and every scheduled
 retry must stay at or below 2147483647 milliseconds, Node's timer limit.
 Fractional milliseconds follow Node's timer behavior: delays are truncated to

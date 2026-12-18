@@ -25,7 +25,7 @@ jobs:
   release:
     name: Create release pull request or publish
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     permissions:
       actions: write
       contents: write
@@ -99,3 +99,8 @@ jobs:
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git tag -a "v${VERSION}" -m "Release v${VERSION}"
           git push origin "v${VERSION}"
+
+      # npm can take several minutes to serve a new version, so this runs after the tag exists.
+      - name: Verify the published package
+        if: steps.changesets.outputs.published == 'true'
+        run: pnpm run verify:published
