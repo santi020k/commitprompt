@@ -19,13 +19,13 @@ separated and covered by tests.
 ### Git hooks
 
 The `quality` command is a native CLI installed separately from pnpm dependencies.
-Install the version that `.quality-version` names, 4.0.1, with the
+Install the version that `.quality-version` names, 4.1.0, with the
 [Quality installation guide](https://quality.santi020k.com/getting-started/). On macOS or Linux:
 
 ```sh
 curl --proto '=https' --tlsv1.2 -fsSL \
-  https://raw.githubusercontent.com/santi020k/quality/v4.0.1/install.sh \
-  | sh -s -- santi020k/quality v4.0.1
+  https://raw.githubusercontent.com/santi020k/quality/v4.1.0/install.sh \
+  | sh -s -- santi020k/quality v4.1.0
 ```
 
 Quality refuses to run when it is not that version. Then install this repository's hooks:
@@ -187,7 +187,7 @@ establish local task savings, not a prediction of total hosted CI duration.
 
 ### Quality and deployment reuse
 
-Use Quality 4.0.1 (`.quality-version`). Workflows install that release with
+Use Quality 4.1.0 (`.quality-version`). Workflows install that release with
 `.github/actions/setup-quality`, and the shared Quality actions are pinned to its
 immutable release revision. The validation job runs `quality stack check`, which
 fails when Pawl, Tilde, OG, Lumen UI, or Astro Doctor is outdated, incompatible, or

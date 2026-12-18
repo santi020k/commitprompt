@@ -75,8 +75,9 @@ release:
     # The full gate, including the packed npm, pnpm, and Yarn consumers, runs before npm publish.
     - command: pnpm
       args: [run, validate]
-# .github/workflows/deploy-docs.yml deploys the docs when they changed since their last recorded
-# deployment. Its build job builds and binds the site, so Quality only deploys and checks it.
+# The deploy-docs job of .github/workflows/ci.yml deploys the docs when they changed since their
+# last recorded deployment. The full job builds and binds the site, so Quality only deploys and
+# checks it.
 deploy:
   # Tests and test settings never reach the site.
   ignore:
