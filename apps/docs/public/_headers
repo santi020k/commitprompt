@@ -1,0 +1,4 @@
+# quality deploy writes this file at deploy time and reads it back to confirm the live revision.
+/release.json
+  Cache-Control: no-store
+  X-Robots-Tag: noindex

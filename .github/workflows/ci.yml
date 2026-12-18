@@ -6,7 +6,12 @@ on:
   pull_request:
     branches: [main]
     types: [opened, synchronize, reopened, edited, labeled, unlabeled]
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      force-docs-deploy:
+        description: Deploy the docs even if they have not changed since their last deployment, for example after rotating a secret.
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -79,10 +84,14 @@ jobs:
   changes:
     name: Detect affected areas
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      deployments: read
     outputs:
       mode: ${{ steps.paths.outputs.mode }}
       docs: ${{ steps.paths.outputs.docs }}
       package: ${{ steps.paths.outputs.package }}
+      deploy: ${{ steps.deploy-plan.outputs.docs == 'true' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.0
         with:
@@ -93,6 +102,24 @@ jobs:
           CI_BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
           CI_HEAD_SHA: ${{ github.sha }}
         run: node scripts/ci-scope.mjs
+      - name: Set up Quality
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        uses: ./.github/actions/setup-quality
+      # Compares the docs with their last recorded deployment, not with the previous push, so a
+      # commit that no docs input uses skips the docs artifact and the deployment, and a failed
+      # deployment stays pending. The `deploy` section of quality.yml lists the docs inputs.
+      - id: deploy-plan
+        name: Plan docs deployment
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FORCE: ${{ inputs.force-docs-deploy }}
+        run: |
+          args=(deploy plan --target docs --github-output)
+          if [[ "$FORCE" == true ]]; then
+            args+=(--force)
+          fi
+          quality "${args[@]}"
 
   full:
     name: Validation (22.x)
@@ -157,11 +184,11 @@ jobs:
         run: pnpm run check:packed-install
 
       - name: Bind docs build identity
-        if: needs.changes.outputs.docs == 'true'
+        if: needs.changes.outputs.deploy == 'true'
         id: docs-evidence
         run: node scripts/docs-artifact.mjs create
       - name: Save validated documentation
-        if: needs.changes.outputs.docs == 'true'
+        if: needs.changes.outputs.deploy == 'true'
         id: docs-upload
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
@@ -223,7 +250,7 @@ jobs:
       always() &&
       (github.event_name == 'push' ||
       (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')) &&
-      needs.changes.outputs.docs == 'true' &&
+      needs.changes.outputs.deploy == 'true' &&
       needs.impact.result == 'success' &&
       needs.full.result == 'success' &&
       (needs.changes.outputs.mode == 'full' || needs.changes.outputs.package == 'true') &&
@@ -232,6 +259,7 @@ jobs:
     timeout-minutes: 15
     permissions:
       contents: read
+      deployments: write
       id-token: write
     environment:
       name: docs-production
@@ -261,36 +289,31 @@ jobs:
           env-slug: prod
           secret-path: /
           recursive: true
+      - name: Set up Quality
+        uses: ./.github/actions/setup-quality
+      # Runs the steps of the `docs` target in quality.yml: writes release.json, deploys to
+      # Cloudflare Pages, checks that the public pages answer and serve this commit, and records
+      # a production-docs GitHub deployment for the next plan.
       - name: Deploy validated documentation
         env:
           CLOUDFLARE_PAGES_PROJECT_NAME: ${{ vars.CLOUDFLARE_PAGES_PROJECT_NAME || 'commitprompt' }}
+          CLOUDFLARE_PAGES_PRODUCTION_BRANCH: ${{ github.ref_name }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           test -n "$CLOUDFLARE_API_TOKEN"
           test -n "$CLOUDFLARE_ACCOUNT_ID"
-          pnpm exec wrangler pages deploy apps/docs/dist \
-            --project-name="$CLOUDFLARE_PAGES_PROJECT_NAME" \
-            --branch="$GITHUB_REF_NAME" \
-            --commit-hash="$GITHUB_SHA" \
-            --commit-dirty=true
-
-      - name: Verify deployed documentation
-        env:
-          PUBLIC_SITE_URL: ${{ vars.PUBLIC_SITE_URL || 'https://commitprompt.santi020k.com' }}
-        run: |
-          for path in / /docs/ /sitemap-index.xml; do
-            echo "Checking deployed documentation: $path"
-            response="$(mktemp)"
-            curl --fail --silent --show-error --location \
-              --connect-timeout 10 --max-time 30 \
-              --retry 5 --retry-delay 2 --retry-all-errors \
-              "${PUBLIC_SITE_URL%/}${path}" --output "$response"
-            if [[ "$path" == /sitemap-index.xml ]]; then
-              grep -q '<sitemapindex' "$response"
-            else
-              grep -q '<title>[^<]*Commitprompt' "$response"
-            fi
-            rm "$response"
-          done
+          quality deploy run --target docs --skip-build --force
+      # Checks the titles, descriptions, and social images of every page in the sitemap. The
+      # deployment is already recorded, so a failure reports the live site without holding the
+      # next deployment back.
+      - name: Inspect the live docs metadata
+        uses: santi020k/quality/actions/inspect-metadata@c3a3c411e08ff7610af1a2b8974611afa66183a3 # v4.0.1
+        with:
+          urls: https://commitprompt.santi020k.com/
+          sitemap: true
+          # The OG version that pnpm-workspace.yaml's catalog pins, on the Node.js already set up.
+          og-version: 2.0.1
+          node-version: ""
 
   gate:
     name: Required checks
@@ -305,6 +328,7 @@ jobs:
           MODE: ${{ needs.changes.outputs.mode }}
           PACKAGE: ${{ needs.changes.outputs.package }}
           DOCS: ${{ needs.changes.outputs.docs }}
+          DEPLOY_PLANNED: ${{ needs.changes.outputs.deploy }}
           CHANGES: ${{ needs.changes.result }}
           FULL: ${{ needs.full.result }}
           COMPATIBILITY: ${{ needs.compatibility.result }}
@@ -321,10 +345,11 @@ jobs:
           [[ "$MODE" == full || "$MODE" == affected ]] || exit 1
           [[ "$PACKAGE" == true || "$PACKAGE" == false ]] || exit 1
           [[ "$DOCS" == true || "$DOCS" == false ]] || exit 1
+          [[ "$DEPLOY_PLANNED" == true || "$DEPLOY_PLANNED" == false ]] || exit 1
           if [[ "$MODE" == full || "$PACKAGE" == true ]]; then
             [[ "$COMPATIBILITY" == success && "$WINDOWS" == success ]] || exit 1
           fi
-          if [[ "$GITHUB_REF" == refs/heads/main && "$GITHUB_EVENT_NAME" != pull_request && "$DOCS" == true ]]; then
+          if [[ "$GITHUB_REF" == refs/heads/main && "$GITHUB_EVENT_NAME" != pull_request && "$DEPLOY_PLANNED" == true ]]; then
             [[ "$DEPLOY" == success ]] || exit 1
           fi
 

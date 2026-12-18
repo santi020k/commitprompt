@@ -102,6 +102,29 @@ test('deployment verifies the producer artifact without rebuilding', async () =>
   assert.match(workflow, /name: docs-\$\{\{ github.sha \}\}-\$\{\{ github.run_attempt \}\}/u)
 })
 
+test('quality deploy plans, deploys, checks, and records the docs', async () => {
+  const workflow = await readFile(new URL('../.github/workflows/ci.yml', import.meta.url), 'utf8')
+  const changes = workflow.split('  changes:\n')[1].split('  full:\n')[0]
+  const full = workflow.split('  full:\n')[1].split('  compatibility:\n')[0]
+  const job = workflow.split('  deploy-docs:\n')[1].split('  gate:\n')[0]
+
+  assert.match(changes, /deploy: \$\{\{ steps.deploy-plan.outputs.docs == 'true' \}\}/u)
+
+  assert.match(changes, /args=\(deploy plan --target docs --github-output\)/u)
+
+  assert.match(full, /- name: Save validated documentation\n {8}if: needs.changes.outputs.deploy == 'true'/u)
+
+  assert.match(job, /needs.changes.outputs.deploy == 'true'/u)
+
+  assert.match(job, /deployments: write/u)
+
+  assert.match(job, /quality deploy run --target docs --skip-build --force/u)
+
+  assert.ok(job.indexOf('Fetch production secrets') < job.indexOf('quality deploy run'))
+
+  assert.ok(job.indexOf('quality deploy run') < job.indexOf('actions/inspect-metadata@'))
+})
+
 test('deployment does not wait for the Windows smoke that required checks still enforce', async () => {
   const workflow = await readFile(new URL('../.github/workflows/ci.yml', import.meta.url), 'utf8')
   const job = workflow.split('  deploy-docs:\n')[1].split('  gate:\n')[0]
@@ -127,6 +150,7 @@ test('required checks reject selected skips and malformed outputs', async () => 
     COMPATIBILITY: 'success',
     WINDOWS: 'success',
     DEPLOY: 'success',
+    DEPLOY_PLANNED: 'true',
     MODE: 'full',
     PACKAGE: 'true',
     DOCS: 'true',
@@ -148,9 +172,13 @@ test('required checks reject selected skips and malformed outputs', async () => 
 
   assert.equal(run({ MODE: 'affected', PACKAGE: 'false', COMPATIBILITY: 'skipped', WINDOWS: 'skipped' }), 0)
 
-  assert.equal(run({ GITHUB_EVENT_NAME: 'pull_request', DEPLOY: 'skipped' }), 0)
+  assert.equal(run({ GITHUB_EVENT_NAME: 'pull_request', DEPLOY: 'skipped', DEPLOY_PLANNED: 'false' }), 0)
 
-  for (const output of ['MODE', 'PACKAGE', 'DOCS']) {
+  assert.equal(run({ DEPLOY: 'skipped', DEPLOY_PLANNED: 'false' }), 0)
+
+  assert.equal(run({ DEPLOY: 'skipped' }), 1)
+
+  for (const output of ['MODE', 'PACKAGE', 'DOCS', 'DEPLOY_PLANNED']) {
     for (const value of ['', 'unknown']) assert.equal(run({ [output]: value }), 1)
   }
 })

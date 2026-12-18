@@ -75,6 +75,41 @@ release:
     # The full gate, including the packed npm, pnpm, and Yarn consumers, runs before npm publish.
     - command: pnpm
       args: [run, validate]
+# .github/workflows/deploy-docs.yml deploys the docs when they changed since their last recorded
+# deployment. Its build job builds and binds the site, so Quality only deploys and checks it.
+deploy:
+  # Tests and test settings never reach the site.
+  ignore:
+    - "**/*.test.ts"
+    - "**/*.test.mjs"
+    - "**/*.node-test.mjs"
+    - apps/docs/tests
+    - apps/docs/playwright.config.ts
+  targets:
+    docs:
+      package: commitprompt-docs
+      build: false
+      steps:
+        # Written at deploy time, so the live check proves this commit is served.
+        - name: Write the deployed revision
+          command: sh
+          args: [-c, 'printf ''{"revision":"%s"}\n'' "$QUALITY_DEPLOY_REVISION" > apps/docs/dist/release.json']
+        - name: Deploy to Cloudflare Pages
+          command: sh
+          args:
+            - -c
+            - >-
+              pnpm exec wrangler pages deploy apps/docs/dist
+              --project-name="${CLOUDFLARE_PAGES_PROJECT_NAME:-commitprompt}"
+              --branch="${CLOUDFLARE_PAGES_PRODUCTION_BRANCH:-main}"
+              --commit-hash="$QUALITY_DEPLOY_REVISION"
+              --commit-dirty=true
+      check:
+        urls:
+          - https://commitprompt.santi020k.com/
+          - https://commitprompt.santi020k.com/docs/
+          - https://commitprompt.santi020k.com/sitemap-index.xml
+        revision_url: https://commitprompt.santi020k.com/release.json
 hooks:
   commit-msg:
     steps:

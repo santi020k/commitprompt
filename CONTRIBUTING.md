@@ -156,15 +156,22 @@ settings fail before invoking npm.
 ## Documentation deployment
 
 The CI workflow deploys documentation from `main` only after the required
-validation jobs succeed. A manual dispatch from another branch validates it
-without deploying. Production credentials are fetched through the existing
-Infisical OIDC identity in the protected `docs-production` environment.
+validation jobs succeed, and only when `quality deploy plan` finds a change since
+the last recorded deployment. The `deploy` section of `quality.yml` names the docs
+package; Quality adds its workspace dependencies and the package sources that
+Turbo's docs build reads. A commit that changes none of them skips the docs
+artifact and the deployment job, and a failed deployment stays pending until a
+later run delivers it. Dispatch CI on `main` with `force-docs-deploy` to deploy anyway,
+for example after rotating a secret. A manual dispatch from another branch
+validates without deploying. Production credentials are fetched through the
+existing Infisical OIDC identity in the protected `docs-production` environment.
 
-After deploying, CI checks the home page, documentation page, and sitemap over
-HTTP. Failed smoke checks fail the deployment job and required checks; inspect
-the deployment and restore service through a corrective pull request and CI run.
-The smoke checks confirm availability and expected content, not the deployed
-commit identity.
+`quality deploy run` writes `release.json` with the commit, deploys to Cloudflare
+Pages, checks that the home page, documentation page, and sitemap answer and that
+`release.json` names the deployed commit, then records a `production-docs` GitHub
+deployment. The live metadata inspection then checks every page in the sitemap.
+Failed checks fail the deployment job and required checks; inspect the deployment
+and restore service through a corrective pull request and CI run.
 
 ### Rollout benchmark
 
