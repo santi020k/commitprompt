@@ -24,7 +24,7 @@ tools:
     check: false
     required: true
   santi-og:
-    # The documentation build generates and audits the images inside validate.
+    # The documentation build generates the images inside validate, and og-audit checks the result.
     enabled: true
     check: false
     required: true
@@ -55,6 +55,15 @@ tasks:
       - validate
     required: true
     parser: generic
+  og-audit:
+    name: Social image and metadata audit
+    command: pnpm
+    args: [--silent, exec, santi-og, audit, --config, og.audit.config.mjs, --json]
+    working_directory: apps/docs
+    # validate builds the site that the audit reads.
+    depends_on: [repository-check]
+    required: true
+    parser: santi-og-json
 hooks:
   commit-msg:
     steps:
