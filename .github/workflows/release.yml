@@ -89,12 +89,15 @@ jobs:
       - name: Publish unreleased versions
         id: publish
         if: ${{ !inputs.check_npm_only && hashFiles('.changeset/*.md', '!.changeset/README.md') == '' }}
+        shell: bash
         env:
           GH_TOKEN: ${{ secrets.RELEASE_TOKEN || secrets.CHANGESETS_TOKEN || github.token }}
           NPM_CONFIG_PROVENANCE: "true"
-        run: quality release publish
+        run: |
+          quality release publish --format json | tee "$RUNNER_TEMP/release-publish.json"
+          echo "published=$(jq -r .published "$RUNNER_TEMP/release-publish.json")" >> "$GITHUB_OUTPUT"
 
       # Installs the published version in npm, pnpm, and Yarn consumers and checks its latest dist-tag.
       - name: Verify the published package
-        if: steps.publish.outcome == 'success'
+        if: steps.publish.outputs.published == 'true'
         run: pnpm run verify:published
