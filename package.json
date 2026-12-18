@@ -23,7 +23,7 @@
     "lint:fix": "pawl fix",
     "lint:knip": "knip",
     "lint:repo": "pawl check",
-    "lint:spell": "cspell \"**\" --gitignore --cache --show-suggestions --show-context",
+    "lint:spell": "tilde check",
     "ok": "pnpm install --frozen-lockfile && pnpm run validate",
     "pre-commit": "lint-staged",
     "pre-push": "pnpm run validate",
@@ -40,7 +40,7 @@
   },
   "lint-staged": {
     "*": [
-      "cspell --no-must-find-files"
+      "tilde check"
     ],
     "*.{astro,css,html,js,json,jsonc,md,mjs,ts,yaml,yml}": [
       "pawl fix --max-warnings 0"
@@ -55,8 +55,8 @@
     "@santi020k/commitprompt": "workspace:*",
     "@santi020k/pawl": "catalog:",
     "@santi020k/pawl-policy": "catalog:",
+    "@santi020k/tilde": "catalog:",
     "@types/node": "catalog:",
-    "cspell": "catalog:",
     "knip": "catalog:",
     "lint-staged": "catalog:",
     "turbo": "catalog:",

@@ -80,6 +80,8 @@ shared policy and the exceptions in `pawl.config.ts`. Quality runs it as a requi
 - `pnpm run lint:repo` checks the repository, and `pnpm run lint:fix` applies safe fixes.
 - Run `pnpm exec pawl sync` after changing `pawl.config.ts`, and commit `biome.json`.
 - `astro check` and Astro Doctor cover what Biome cannot see in Astro files.
+- `pnpm run lint:spell` checks spelling with [Tilde](https://github.com/santi020k/tilde), using
+  `tilde.toml`. Accept a project word with `pnpm exec tilde ignore <word>`.
 
 ## Documentation design
 

@@ -30,11 +30,11 @@ catalog:
   "@santi020k/og": 1.2.2
   "@santi020k/pawl": 1.0.0
   "@santi020k/pawl-policy": 1.0.0
+  "@santi020k/tilde": 1.1.0
   "@types/node": ^26.6.12
   "@vitest/coverage-v8": ^5.1.2
   astro: ^7.5.2
   cosmiconfig: ^10.0.1
-  cspell: ^10.7.0
   esbuild: ^0.28.2
   jsonc-parser: ^3.3.1
   knip: ^6.56.2
@@ -49,6 +49,8 @@ catalog:
 
 minimumReleaseAgeExclude:
   - "@santi020k/og"
+  - "@santi020k/tilde"
+  - "@santi020k/tilde-*"
   - "@santi020k/lumen-astro@6.1.0"
   - "@santi020k/lumen-core@6.1.0"
   - js-yaml@4.3.2

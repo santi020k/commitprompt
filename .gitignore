@@ -5,7 +5,6 @@ coverage
 playwright-report
 test-results
 *.tsbuildinfo
-.cspellcache
 .astro
 .env
 .env.local

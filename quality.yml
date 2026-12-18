@@ -14,11 +14,12 @@ tools:
     enabled: true
     check: false
     required: true
-  cspell:
+  knip:
     enabled: true
     check: false
     required: true
-  knip:
+  tilde:
+    # `pnpm run lint:spell` runs Tilde inside validate.
     enabled: true
     check: false
     required: true
