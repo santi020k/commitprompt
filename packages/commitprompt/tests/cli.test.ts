@@ -64,6 +64,51 @@ describe('runCommitFlow', () => {
     expect(options.validator.validate).toHaveBeenCalledWith('feat(docs): update docs')
   })
 
+  test('accepts a suggested scope with Enter', async () => {
+    const options = createOptions(['feat', '', 'update docs', '', 'n', '', 'yes'], {
+      scopes: ['cli', 'docs'],
+      suggestedScope: 'docs'
+    })
+
+    await expect(runCommitFlow(options)).resolves.toBe(0)
+    expect(options.prompt.question).toHaveBeenCalledWith('Scope (optional) [docs; - to clear]: ')
+    expect(options.validator.validate).toHaveBeenCalledWith('feat(docs): update docs')
+  })
+
+  test('replaces or clears a suggested free-form scope', async () => {
+    const replaced = createOptions(['feat', 'api', 'add a route', '', 'n', '', 'yes'], { suggestedScope: 'web' })
+    const cleared = createOptions(['feat', '-', 'add a route', '', 'n', '', 'yes'], { suggestedScope: 'web' })
+
+    await expect(runCommitFlow(replaced)).resolves.toBe(0)
+    await expect(runCommitFlow(cleared)).resolves.toBe(0)
+    expect(replaced.validator.validate).toHaveBeenCalledWith('feat(api): add a route')
+    expect(cleared.validator.validate).toHaveBeenCalledWith('feat: add a route')
+  })
+
+  test('does not offer the suggestion again after the scope is cleared', async () => {
+    let validations = 0
+    const options = createOptions(
+      ['feat', '-', 'Bad subject', '', 'n', '', 'yes', '', '', 'add a route', '', 'n', '', 'yes'],
+      {
+        suggestedScope: 'web',
+        validator: {
+          validate: () => {
+            validations++
+
+            return Promise.resolve({
+              errors: validations === 1 ? ['subject-case: must be lower-case'] : [],
+              valid: validations > 1,
+              warnings: []
+            })
+          }
+        }
+      }
+    )
+
+    await expect(runCommitFlow(options)).resolves.toBe(0)
+    expect(options.git.commit).toHaveBeenCalledWith('feat: add a route')
+  })
+
   test('does not commit an invalid message', async () => {
     const options = createOptions(['feat', '', 'Bad subject', '', 'n', '', 'no'], {
       validator: {

@@ -52,6 +52,8 @@ export interface RunCommitFlowOptions {
   prompt: Prompt
   scopeRequired?: boolean
   scopes?: readonly string[]
+  /** Offered as the first scope answer; the author accepts it with Enter. */
+  suggestedScope?: string
   types?: readonly CommitType[]
   validator: MessageValidator
 }

@@ -123,6 +123,14 @@ git add src/
 pnpm commit
 ```
 
+When the staged files point to one scope, Commitprompt offers it as the default
+scope answer. With `scope-enum`, a scope is suggested when a staged path segment
+or file name matches it; otherwise the workspace package directory is suggested,
+such as `core` for `packages/core/src/index.ts`. Paths that name no scope, such
+as lockfiles and changesets, are ignored, and changes that span several scopes
+get no suggestion. Press Enter to accept it, type another scope, or enter `-` to
+clear it.
+
 The body accepts multiple lines. Submit an empty line to finish it. When a
 message is invalid, choose to revise it: each question shows your earlier answer.
 Press Enter to keep it, type a replacement, or enter `-` to clear an optional
