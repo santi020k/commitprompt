@@ -36,9 +36,13 @@ pnpm run hooks:install
 quality hooks status
 ```
 
-The managed hooks run staged-file checks, Commitprompt message validation, and
-the full pre-push gate defined in `quality.yml`. Re-run `pnpm run hooks:install`
-after changing that configuration. Do not bypass a failing hook.
+The managed hooks run staged-file checks, commit message validation, and the
+full pre-push gate defined in `quality.yml`. The `commit-msg` hook runs
+`quality commit check`, which reads the same `.commitlintrc.json` rules as
+Commitprompt without starting Node.js, so it works before the CLI is built.
+Write messages with `pnpm commit`, which runs this repository's Commitprompt.
+Re-run `pnpm run hooks:install` after changing that configuration. Do not bypass
+a failing hook.
 
 ## Affected pull request checks
 
@@ -101,7 +105,8 @@ major according to semantic versioning and describe the effect for users.
 ## Pull requests
 
 Use a Conventional Commit title, keep changes focused, and include tests for
-behavior changes.
+behavior changes. CI checks the title with `quality commit check`, and
+`pnpm run lint:commits` checks the commits of your branch.
 
 ## npm trusted publishing
 

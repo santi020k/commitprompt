@@ -67,9 +67,11 @@ tasks:
 hooks:
   commit-msg:
     steps:
-      - name: Validate commit message with Commitprompt
-        command: pnpm
-        args: [exec, commitprompt, validate, --input]
+      # Reads .commitlintrc.json, the rules Commitprompt also follows, without starting Node.js
+      # or needing a built Commitprompt.
+      - name: Validate commit message
+        command: quality
+        args: [commit, check]
         pass_hook_args: true
   pre-commit:
     steps:
