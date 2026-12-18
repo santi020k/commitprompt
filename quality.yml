@@ -64,6 +64,17 @@ tasks:
     depends_on: [repository-check]
     required: true
     parser: santi-og-json
+# .github/workflows/release.yml prepares the release pull request and publishes merged versions.
+release:
+  repository: santi020k/commitprompt
+  # ci.yml's Required checks gate the release pull request, which a workflow opens.
+  checks: [ci.yml]
+  workspace:
+    tag: v{version}
+  before_publish:
+    # The full gate, including the packed npm, pnpm, and Yarn consumers, runs before npm publish.
+    - command: pnpm
+      args: [run, validate]
 hooks:
   commit-msg:
     steps:

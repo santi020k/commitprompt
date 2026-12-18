@@ -13,8 +13,6 @@ catalog:
   "@astrojs/sitemap": ^3.7.8
   "@axe-core/playwright": ^4.14.1
   "@biomejs/biome": 2.6.10
-  "@changesets/changelog-github": ^2.0.1
-  "@changesets/cli": ^3.2.0
   # Keep the preset and the bundled lint engine on the same exact version.
   "@commitlint/config-conventional": 21.3.0
   "@commitlint/config-validator": ^21.3.0

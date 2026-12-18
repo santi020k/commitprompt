@@ -12,7 +12,7 @@ const release = {
 }
 
 test('prepared release metadata accepts matching consumed versions', () => {
-  for (const branch of ['release/v1.2.0', 'changeset-release/main']) {
+  for (const branch of ['release/v1.2.0', 'release/next']) {
     assert.doesNotThrow(() => validateReleaseMetadata({ ...release, branch }))
   }
 })

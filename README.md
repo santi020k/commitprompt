@@ -89,7 +89,8 @@ pnpm run dev
 pnpm run validate
 ```
 
-User-visible package changes require a Changeset:
+User-visible package changes require a change file, which
+[Quality](https://quality.santi020k.com/releases/) turns into the next version and changelog:
 
 ```sh
 pnpm changeset

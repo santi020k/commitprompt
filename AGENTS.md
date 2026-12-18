@@ -8,7 +8,8 @@ Commitprompt is a small, dependency-light Conventional Commits prompt.
   separated so each can be tested independently.
 - Preserve compatibility with npm, pnpm, and Yarn. Never shell out through a
   package-manager-specific command.
-- Add a changeset for every user-visible package change.
+- Add a change file with `pnpm changeset` (`quality release add`) for every user-visible
+  package change.
 - Use `pnpm run validate` before release-oriented work.
 - Use Lumen primitives and semantic tokens in the documentation app.
 

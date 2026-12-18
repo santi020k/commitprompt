@@ -16,7 +16,7 @@ export const classifyPaths = paths => {
 
 const fullEvent = env =>
   Boolean(env.GITHUB_EVENT_NAME && env.GITHUB_EVENT_NAME !== 'pull_request') ||
-  /^(release\/|changeset-release\/)/u.test(env.GITHUB_HEAD_REF ?? '')
+  /^release\//u.test(env.GITHUB_HEAD_REF ?? '')
 
 const readPaths = ({ cwd, base, head, env }) => {
   const git = args =>

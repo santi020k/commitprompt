@@ -40,22 +40,18 @@ jobs:
             echo "::error::Use a Conventional Commit title, for example: feat: suggest a scope from the staged files"
             exit 1
           fi
-      - name: Set up pnpm workspace
-        if: github.event_name == 'pull_request'
-        uses: santi020k/quality/actions/setup-pnpm@c3a3c411e08ff7610af1a2b8974611afa66183a3 # v4.0.1
-        with:
-          node-version: 22.x
-      - name: Validate release metadata or changeset
+      # Quality fails when the package changed and no change file describes it. Neither check
+      # installs dependencies, so a metadata problem is reported before any browser setup.
+      - name: Validate release metadata or change file
         if: github.event_name == 'pull_request'
         env:
           RELEASE_BRANCH: ${{ github.head_ref }}
           SKIP_CHANGELOG: ${{ contains(github.event.pull_request.labels.*.name, 'skip-changelog') }}
         run: |
-          if [[ "$RELEASE_BRANCH" == release/* || "$RELEASE_BRANCH" == changeset-release/* ]]; then
+          if [[ "$RELEASE_BRANCH" == release/* ]]; then
             node scripts/release-metadata.mjs "$RELEASE_BRANCH"
           elif [[ "$SKIP_CHANGELOG" != true ]]; then
-            pnpm changeset status --since=origin/main --output="$RUNNER_TEMP/changeset-status.json"
-            jq -e '.releases | length > 0' "$RUNNER_TEMP/changeset-status.json" >/dev/null
+            quality release status --since origin/main --format markdown >> "$GITHUB_STEP_SUMMARY"
           fi
 
   impact:
@@ -73,7 +69,7 @@ jobs:
           BRANCH: ${{ github.head_ref }}
         run: |
           args=(--full)
-          if [[ "$GITHUB_EVENT_NAME" == pull_request && -n "$BASE" && "$BRANCH" != release/* && "$BRANCH" != changeset-release/* ]]; then
+          if [[ "$GITHUB_EVENT_NAME" == pull_request && -n "$BASE" && "$BRANCH" != release/* ]]; then
             args=(--base "$BASE" --head HEAD --comparison merge-base)
           fi
           quality impact plan "${args[@]}" --format json > "$RUNNER_TEMP/quality-impact-plan.json"

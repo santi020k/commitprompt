@@ -6,7 +6,7 @@ export const validateReleaseMetadata = ({ branch, version, changelog, fragments 
     throw new Error('Release package version must be a semantic version.')
   }
 
-  if (branch !== `release/v${version}` && branch !== 'changeset-release/main') {
+  if (branch !== `release/v${version}` && branch !== 'release/next') {
     throw new Error('Release branch must match the package version.')
   }
 
@@ -15,7 +15,7 @@ export const validateReleaseMetadata = ({ branch, version, changelog, fragments 
   }
 
   if (fragments.some(name => name.endsWith('.md') && name !== 'README.md')) {
-    throw new Error('Consume pending Changesets before preparing a release.')
+    throw new Error('Run `quality release version` to consume the pending change files before preparing a release.')
   }
 }
 

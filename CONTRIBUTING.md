@@ -53,12 +53,14 @@ CLI changes, shared configuration, manifests, unknown paths, missing history, pu
 and release branches keep the full task set, packed consumers, Node 24, and Windows validation.
 The full `pnpm run validate` command and pre-push hook remain unchanged in scope.
 
-Pull request title and changeset checks run in CI before expensive validation and
-remain part of the existing `Required checks` aggregate. Title and label events
-rerun CI so changes cannot bypass those rules without changing branch protection.
-Prepared `release/v<version>` and Changesets release branches validate consumed
-fragments, matching package versions and changelog entries instead of requiring
-an additional Changeset. Ordinary pull requests retain the `skip-changelog` label
+Pull request title and change file checks run in CI before expensive validation and
+remain part of the existing `Required checks` aggregate. Neither installs dependencies.
+Title and label events rerun CI so changes cannot bypass those rules without changing
+branch protection. `quality release status` fails when the package changed and no
+change file describes it, so documentation-only pull requests need none. Prepared
+`release/v<version>` branches and Quality's `release/next` branch validate consumed
+change files, matching package versions and changelog entries instead of requiring
+another change file. Ordinary pull requests retain the `skip-changelog` label
 exception. Failed, cancelled or skipped metadata jobs block the aggregate.
 
 The live dependency audit blocks ordinary and release pull requests, pushes to
@@ -97,10 +99,21 @@ Run `pnpm --filter commitprompt-docs run doctor` to scan the Astro files with As
 The documentation lint script also runs it and fails on warnings, and `quality check` runs it
 as the `astro-doctor` task.
 
-## Changesets
+## Releases
 
-Run `pnpm changeset` for user-visible package changes. Choose patch, minor, or
-major according to semantic versioning and describe the effect for users.
+[Quality](https://quality.santi020k.com/releases/) versions and publishes the package
+from the change files in `.changeset`. Run `pnpm changeset` (`quality release add`) for
+user-visible package changes. Choose patch, minor, or major according to semantic
+versioning and describe the effect for users. `quality release status` shows the
+version that the pending files produce.
+
+After each merge to `main`, the Release workflow runs `quality release pr`, which
+versions the change files on `release/next`, opens or updates its pull request, and
+starts `ci.yml` on it. To prepare a release branch yourself, run
+`quality release version` on `release/v<version>`. When a merged commit has no pending
+change files, the workflow runs `quality release publish`: it runs `pnpm run validate`,
+publishes the npm version with provenance, waits until npm serves it, then creates the
+`v<version>` tag and its GitHub Release. A rerun continues an interrupted release.
 
 ## Pull requests
 
