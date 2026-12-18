@@ -189,7 +189,9 @@ establish local task savings, not a prediction of total hosted CI duration.
 
 Use Quality 4.0.1 (`.quality-version`). Workflows install that release with
 `.github/actions/setup-quality`, and the shared Quality actions are pinned to its
-immutable release revision. The independent CI impact job records a committed-source
+immutable release revision. The validation job runs `quality stack check`, which
+fails when Pawl, Tilde, OG, Lumen UI, or Astro Doctor is outdated, incompatible, or
+deprecated for that release, or when its setup is missing. The independent CI impact job records a committed-source
 shadow plan and exercises the real CLI against representative changes. It does not
 replace existing affected checks or full release qualification. Unknown paths,
 shared configuration and missing history select every policy node; security remains

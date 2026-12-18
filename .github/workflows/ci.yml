@@ -179,6 +179,11 @@ jobs:
           pnpm exec turbo run build typecheck lint test:coverage check:exports "${scope[@]}"
       - name: Run repository checks
         run: pnpm exec turbo run //#lint:repo //#lint:spell //#lint:knip
+      - name: Set up Quality
+        uses: ./.github/actions/setup-quality
+      - name: Check the santi020k tool stack
+        # Offline: fails on an outdated, incompatible or deprecated tool, or on missing setup.
+        run: quality stack check
       - name: Check packed installation
         if: needs.changes.outputs.package == 'true'
         run: pnpm run check:packed-install
