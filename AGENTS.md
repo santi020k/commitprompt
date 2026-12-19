@@ -12,6 +12,7 @@ Commitprompt is a small, dependency-light Conventional Commits prompt.
   package change.
 - Use `pnpm run validate` before release-oriented work.
 - Use Lumen primitives and semantic tokens in the documentation app.
+- `tsc` is TypeScript 7 (`typescript-7` in the catalog). It has no JavaScript API, so `typescript` resolves to Microsoft's TypeScript 6 package for `astro check` and knip. Drop the alias once those tools support 7.
 
 <!-- santi020k-quality-policy:start -->
 ## Linting and TypeScript quality policy

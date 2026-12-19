@@ -21,7 +21,7 @@ catalog:
   "@commitlint/types": ^21.3.0
   "@fontsource-variable/outfit": ^5.3.1
   "@fontsource/commit-mono": ^5.3.1
-  "@playwright/test": ^1.66.0
+  "@playwright/test": ^1.66.1
   "@santi020k/astro-doctor": ^2.0.0
   "@santi020k/lumen-astro": 6.1.0
   "@santi020k/og": 2.0.1
@@ -38,9 +38,12 @@ catalog:
   lint-staged: ^17.7.0
   publint: ^0.3.25
   turbo: ^2.11.17
-  typescript: ^6.0.3
+  # TypeScript 7 ships only the compiler: `tsc` comes from `typescript-7`. Tools that import the
+  # compiler API (astro check, knip) resolve `typescript` to Microsoft's TypeScript 6 package until they support 7.
+  typescript: npm:@typescript/typescript6@^6.0.2
+  typescript-7: npm:typescript@^7.1.2
   vitest: ^5.1.2
-  wrangler: ^4.175.0
+  wrangler: ^4.176.0
   yaml: ^2.9.1
   yarn: ^1.22.22
 
