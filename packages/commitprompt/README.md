@@ -84,8 +84,8 @@ The hook goes where the repository already runs its hooks. When the root has a
 step to `quality.yml`; run `quality hooks install` afterward to install its
 managed launcher. Otherwise setup configures the Husky `commit-msg` hook; run
 the detected package manager's install command afterward to update the lockfile
-and install Husky. A `husky` dependency or a `.husky` directory counts as using
-Husky. Select `--only husky-hook` or `--only quality-hook` to choose explicitly.
+and install Husky. A `husky` dependency or a hook file in `.husky` counts as
+using Husky. Select `--only husky-hook` or `--only quality-hook` to choose explicitly.
 
 For pnpm workspaces with a default catalog, setup adds missing Commitprompt
 entries in block or flow syntax and preserves comments and named catalogs.
@@ -284,8 +284,8 @@ yarn run commitprompt validate --input "$1"
 
 [Quality](https://quality.santi020k.com) is the recommended way to run hooks. It
 keeps them in `quality.yml`, works with every language, and runs the same checks
-locally and in CI. Setup adds Commitprompt to it when `quality.yml` exists, and
-`--only quality-hook` adds it explicitly.
+locally and in CI. Setup adds Commitprompt to it when `quality.yml` exists and
+the repository does not use Husky, and `--only quality-hook` adds it explicitly.
 
 Quality 4 and newer can also check messages without Node.js, with
 `quality commit check`. Choose the tool by what the repository needs:

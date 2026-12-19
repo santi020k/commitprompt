@@ -1,4 +1,4 @@
-import { chmod, readFile } from 'node:fs/promises'
+import { chmod, readdir, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { fileExists, readOptionalFile, withLockFile, writeFileAtomically } from './files.js'
 import { getInstalledPackageVersion } from './package-metadata.js'
@@ -44,10 +44,22 @@ const getDefaultActions = (hookAction: HookActionId): readonly ProjectSetupActio
   'claude-skill'
 ]
 
+/**
+ * Husky generates and ignores its `_` folder, which can outlive a move to another
+ * hook manager, so only another entry shows that Husky runs the hooks.
+ */
+const hasHuskyHooks = async (root: string): Promise<boolean> => {
+  try {
+    return (await readdir(join(root, '.husky'))).some(entry => entry !== '_')
+  } catch {
+    return false
+  }
+}
+
 const usesHusky = async (root: string, manifest: PackageManifest): Promise<boolean> =>
   manifest.dependencies?.husky !== undefined ||
   manifest.devDependencies?.husky !== undefined ||
-  (await fileExists(join(root, '.husky')))
+  (await hasHuskyHooks(root))
 
 /**
  * A repository with a Quality configuration gets a Quality hook step by default,

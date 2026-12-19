@@ -4,7 +4,7 @@
 
 ### Minor Changes
 
-- Set up the Quality hook by default in repositories that Quality configures. When the project root has a `quality.yml` and the repository does not use Husky, `commitprompt setup project` adds its `commit-msg` validation step to `quality.yml` instead of installing Husky. A `husky` dependency or a `.husky` directory keeps the Husky hook, and `--only husky-hook` or `--only quality-hook` still chooses explicitly. ([b99ca3e](https://github.com/santi020k/commitprompt/commit/b99ca3e2f38eaa032cc751f1798faf7eafcea912))
+- Set up the Quality hook by default in repositories that Quality configures. When the project root has a `quality.yml` and the repository does not use Husky, `commitprompt setup project` adds its `commit-msg` validation step to `quality.yml` instead of installing Husky. A `husky` dependency or a hook file in `.husky` keeps the Husky hook, and `--only husky-hook` or `--only quality-hook` still chooses explicitly. ([b99ca3e](https://github.com/santi020k/commitprompt/commit/b99ca3e2f38eaa032cc751f1798faf7eafcea912))
 
 - Suggest a scope from the staged files. When every staged path that names a scope names the same one, the interactive prompt offers it as the default scope answer: press Enter to accept it, type another scope, or enter `-` to clear it. Configured `scope-enum` values are matched against path segments; without them, the workspace package directory is suggested. Lockfiles, changesets, and other paths that name no scope do not prevent a suggestion. ([8c09a4d](https://github.com/santi020k/commitprompt/commit/8c09a4d37cb192825c49fa5eb51b50cce8ac213b))
 

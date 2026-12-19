@@ -466,7 +466,7 @@ export const runAutomation = async ({ command, cwd, input }) => {
   test.each([
     ['a Husky development dependency', { devDependencies: { husky: '^9.1.7' } }, false],
     ['a Husky dependency', { dependencies: { husky: '^9.1.7' } }, false],
-    ['a .husky directory', {}, true]
+    ['a .husky directory with hooks', {}, true]
   ] as const)(
     'keeps the default Husky hook in a Quality repository with %s',
     async (_source, fields, huskyDirectory) => {
@@ -475,7 +475,10 @@ export const runAutomation = async ({ command, cwd, input }) => {
 
       await writeFile(hookPath, 'version: 1\n', 'utf8')
 
-      if (huskyDirectory) await mkdir(join(directory, '.husky'))
+      if (huskyDirectory) {
+        await mkdir(join(directory, '.husky'))
+        await writeFile(join(directory, '.husky', 'pre-commit'), 'npm test\n', 'utf8')
+      }
 
       const result = await setupProject({ cwd: directory, packageVersion: '1.2.3' })
       const actionIds = result.actions.map(action => action.id)
@@ -486,6 +489,19 @@ export const runAutomation = async ({ command, cwd, input }) => {
       await expect(readFile(join(directory, '.husky', 'commit-msg'), 'utf8')).resolves.toContain(hookSection)
     }
   )
+
+  test('selects the Quality hook when only the generated Husky folder is left', async () => {
+    const directory = await createProject({ name: 'consumer', packageManager: 'npm@11.4.2' })
+
+    await writeFile(join(directory, 'quality.yml'), 'version: 1\n', 'utf8')
+    await mkdir(join(directory, '.husky', '_'), { recursive: true })
+
+    const result = await setupProject({ cwd: directory, packageVersion: '1.2.3' })
+    const actionIds = result.actions.map(action => action.id)
+
+    expect(actionIds).toContain('quality-hook')
+    expect(actionIds).not.toContain('husky-hook')
+  })
 
   test('keeps an explicit Husky selection in a repository that Quality configures', async () => {
     const directory = await createProject({ name: 'consumer', packageManager: 'npm@11.4.2' })

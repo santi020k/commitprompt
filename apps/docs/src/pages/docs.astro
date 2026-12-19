@@ -266,7 +266,7 @@ const structuredData = {
             <Code>quality hooks install</Code> afterward. Otherwise setup writes
             the Husky hook: run the detected package manager’s install command
             afterward to update the lockfile and install Husky. A{' '}
-            <Code>husky</Code> dependency or a <Code>.husky</Code> directory
+            <Code>husky</Code> dependency or a hook file in <Code>.husky</Code>{' '}
             counts as using Husky. Select <Code>--only quality-hook</Code> or{' '}
             <Code>--only husky-hook</Code> to choose explicitly.
           </p>
@@ -427,8 +427,8 @@ const structuredData = {
         <section data-guide-section>
           <HeadingAnchor id="git-hooks">Git hooks</HeadingAnchor>
           <p>
-            In a repository with a <Code>quality.yml</Code>, setup adds a{' '}
-            <Code>commit-msg</Code> step to it by default, and{' '}
+            In a repository with a <Code>quality.yml</Code> that does not use Husky,
+            setup adds a <Code>commit-msg</Code> step to it by default, and{' '}
             <Code>--only quality-hook</Code> adds it explicitly. The step runs Commitprompt through the detected
             package manager, with npm using Node to load the local scoped API. It preserves unrelated Quality hook steps.
           </p>
