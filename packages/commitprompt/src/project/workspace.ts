@@ -45,11 +45,18 @@ export const readWorkspacePatterns = async (
   return toPatterns(isRecord(workspaces) ? workspaces.packages : workspaces)
 }
 
-/** Checks whether a package matches the patterns and none of the `!` exclusions. */
-export const isWorkspaceMember = (root: string, packageDirectory: string, patterns: readonly string[]): boolean => {
-  const manifestPath = posix.join(...relative(root, packageDirectory).split(sep), 'package.json')
+/**
+ * Checks whether a directory, given relative to the workspace root with `/`
+ * separators, matches the patterns and none of the `!` exclusions.
+ */
+export const matchesWorkspacePatterns = (relativeDirectory: string, patterns: readonly string[]): boolean => {
+  const manifestPath = posix.join(relativeDirectory, 'package.json')
   const matches = (pattern: string): boolean => posix.matchesGlob(manifestPath, posix.join(pattern, 'package.json'))
   const isExcluded = patterns.some(pattern => pattern.startsWith('!') && matches(pattern.slice(1)))
 
   return !isExcluded && patterns.some(pattern => !pattern.startsWith('!') && matches(pattern))
 }
+
+/** Checks whether a package matches the patterns and none of the `!` exclusions. */
+export const isWorkspaceMember = (root: string, packageDirectory: string, patterns: readonly string[]): boolean =>
+  matchesWorkspacePatterns(posix.join(...relative(root, packageDirectory).split(sep)), patterns)

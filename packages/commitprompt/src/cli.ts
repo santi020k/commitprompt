@@ -7,6 +7,7 @@ import { getErrorMessage } from './guards.js'
 import { formatCommitMessage } from './message.js'
 import { writeError, writeOutput } from './output.js'
 import { askAfterFailedCommit, collectCommitAnswers, confirmCommit, confirmRetry } from './prompt.js'
+import { acceptSuggestedScope, readSuggestedScope } from './scope-suggestion.js'
 import type { CommitAnswers, MessageValidation, Prompt, RunCommitFlowOptions } from './types.js'
 import { createCommitlintValidator } from './validator.js'
 
@@ -70,6 +71,7 @@ export const runCommitFlow = async ({
   prompt,
   scopeRequired = false,
   scopes = [],
+  suggestedScope = '',
   types = DEFAULT_COMMIT_TYPES,
   validator
 }: RunCommitFlowOptions): Promise<number> => {
@@ -80,7 +82,8 @@ export const runCommitFlow = async ({
       return 1
     }
 
-    let answers: CommitAnswers | undefined
+    // Only the first round offers the suggestion, so a scope cleared while revising stays cleared.
+    let answers: CommitAnswers = { body: '', breaking: '', issues: '', scope: suggestedScope, subject: '', type: '' }
 
     for (;;) {
       answers = await collectCommitAnswers(prompt, types, log, error, scopes, answers, scopeRequired)
@@ -124,6 +127,8 @@ export const runCli = async (cwd = process.cwd()): Promise<number> => {
       validator.isScopeRequired()
     ])
 
+    const suggestedScope = await acceptSuggestedScope(validator, types[0]?.value, await readSuggestedScope(cwd, scopes))
+
     return await runCommitFlow({
       error: writeError,
       git: createGitClient(cwd),
@@ -131,6 +136,7 @@ export const runCli = async (cwd = process.cwd()): Promise<number> => {
       prompt,
       scopeRequired,
       scopes,
+      suggestedScope,
       types,
       validator
     })

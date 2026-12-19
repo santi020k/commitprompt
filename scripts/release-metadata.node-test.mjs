@@ -12,7 +12,7 @@ const release = {
 }
 
 test('prepared release metadata accepts matching consumed versions', () => {
-  for (const branch of ['release/v1.2.0', 'changeset-release/main']) {
+  for (const branch of ['release/v1.2.0', 'release/next']) {
     assert.doesNotThrow(() => validateReleaseMetadata({ ...release, branch }))
   }
 })
@@ -51,6 +51,20 @@ test('only new commits cancel a validation run in progress', () => {
   const workflow = readFileSync(new URL('../.github/workflows/ci.yml', import.meta.url), 'utf8')
 
   assert.match(workflow, /cancel-in-progress: \$\{\{ github\.event\.action == 'synchronize' \}\}/u)
+})
+
+test('required validation checks the santi020k tool stack with the pinned Quality release', () => {
+  const workflow = readFileSync(new URL('../.github/workflows/ci.yml', import.meta.url), 'utf8')
+  const full = workflow.split('  full:\n')[1].split('  compatibility:\n')[0]
+  const step = full.split('      - name: Check the santi020k tool stack\n')[1]?.split('      - name:')[0]
+
+  assert.ok(step, 'the validation job must check the tool stack')
+
+  assert.match(step, /run: quality stack check\n/u)
+
+  assert.doesNotMatch(step, /if:|continue-on-error/u)
+
+  assert.ok(full.indexOf('uses: ./.github/actions/setup-quality') < full.indexOf('quality stack check'))
 })
 
 test('fresh dependency audit remains inside required validation for every event', () => {

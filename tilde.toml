@@ -1,0 +1,21 @@
+# Spelling policy for Tilde, imported from the former CSpell configuration.
+# Accept a project word with `pnpm exec tilde ignore <word>`, or `tilde: ignore <word>` in one file.
+# `pnpm run lint:spell` checks the repository; existing `cspell:` comments keep working.
+languages = ["en"]
+require-accents = false
+min-word-length = 4
+words = [
+    "Commitizen",
+    "Commitprompt",
+    "IHDR",
+    "santi",
+]
+
+[files]
+exclude = [
+    ".claude/",
+    ".pawl/",
+    "apps/docs/public/**/*.svg",
+    "pnpm-lock.yaml",
+]
+hidden = true

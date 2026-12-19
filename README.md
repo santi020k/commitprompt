@@ -61,7 +61,9 @@ The same guide explains the current
 [AI integration API](packages/commitprompt/README.md#automation-and-ai-tools).
 
 [Quality](https://quality.santi020k.com) is the recommended way to run the
-commit hook. See [how to set it up](packages/commitprompt/README.md#recommended-quality).
+commit hook. If a repository only needs to check messages, or does not use
+Node.js, use `quality commit check` from Quality 4 or newer on its own. See
+[how to set it up and when to use each tool](packages/commitprompt/README.md#recommended-quality).
 
 AI agents can discover repository types and scopes, format structured input,
 validate a message, and create an explicitly authorized commit without driving
@@ -89,7 +91,8 @@ pnpm run dev
 pnpm run validate
 ```
 
-User-visible package changes require a Changeset:
+User-visible package changes require a change file, which
+[Quality](https://quality.santi020k.com/releases/) turns into the next version and changelog:
 
 ```sh
 pnpm changeset

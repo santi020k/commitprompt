@@ -5,7 +5,7 @@ import { join } from 'node:path'
 
 import { afterEach, describe, expect, test, vi } from 'vitest'
 
-import { createGitClient, getGitCleanup } from '../src/git.js'
+import { createGitClient, getGitCleanup, listStagedFiles } from '../src/git.js'
 
 const temporaryDirectories: string[] = []
 
@@ -228,5 +228,39 @@ describe('getGitCleanup context', () => {
 
     expect(cleanup.mode).toBe('')
     expect(cleanup.getStatusHeading()).toBeUndefined()
+  })
+})
+
+describe('listStagedFiles', () => {
+  test('lists staged paths relative to the repository root', () => {
+    const directory = createRepository()
+
+    mkdirSync(join(directory, 'nested dir'))
+    writeFileSync(join(directory, 'nested dir', 'é.txt'), 'staged')
+    writeFileSync(join(directory, 'unstaged.txt'), 'unstaged')
+    execFileSync('git', ['add', 'nested dir'], { cwd: directory })
+
+    const staged = listStagedFiles(join(directory, 'nested dir'))
+
+    expect(staged?.paths).toEqual(['nested dir/é.txt'])
+    expect(staged?.root).toBe(
+      execFileSync('git', ['rev-parse', '--show-toplevel'], { cwd: directory, encoding: 'utf8' }).trim()
+    )
+  })
+
+  test('lists every staged path from a subdirectory when diff.relative is set', () => {
+    const directory = createRepository()
+
+    mkdirSync(join(directory, 'packages', 'core'), { recursive: true })
+    writeFileSync(join(directory, 'packages', 'core', 'index.ts'), 'export {}')
+    writeFileSync(join(directory, 'root.txt'), 'root')
+    execFileSync('git', ['add', '.'], { cwd: directory })
+    execFileSync('git', ['config', 'diff.relative', 'true'], { cwd: directory })
+
+    expect(listStagedFiles(join(directory, 'packages', 'core'))?.paths).toEqual(['packages/core/index.ts', 'root.txt'])
+  })
+
+  test('returns undefined outside a repository', () => {
+    expect(listStagedFiles(createDirectory())).toBeUndefined()
   })
 })

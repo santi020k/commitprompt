@@ -7,7 +7,7 @@
   "type": "module",
   "scripts": {
     "build": "turbo run build",
-    "changeset": "changeset",
+    "changeset": "quality release add",
     "check:exports": "turbo run check:exports",
     "check:packed-install": "node --test scripts/binary-invocation.test.mjs scripts/verify-published-package.test.mjs && node scripts/check-packed-install.mjs",
     "clean": "turbo run clean && rm -rf node_modules",
@@ -19,28 +19,26 @@
     "docs:preview": "pnpm --filter commitprompt-docs preview",
     "hooks:install": "quality hooks install",
     "lint": "pnpm run lint:repo && turbo run lint",
-    "lint:commits": "commitlint --from=origin/main --to=HEAD",
+    "lint:commits": "quality commit check --since origin/main",
     "lint:fix": "pawl fix",
     "lint:knip": "knip",
     "lint:repo": "pawl check",
-    "lint:spell": "cspell \"**\" --gitignore --cache --show-suggestions --show-context",
+    "lint:spell": "tilde check",
     "ok": "pnpm install --frozen-lockfile && pnpm run validate",
     "pre-commit": "lint-staged",
     "pre-push": "pnpm run validate",
-    "publish-packages": "pnpm run validate && changeset publish && pnpm run verify:published",
-    "publish-packages:ci": "pnpm --filter commitprompt-docs exec playwright install --with-deps chromium && pnpm run publish-packages",
-    "release": "pnpm run publish-packages",
+    "release": "quality release publish && pnpm run verify:published",
     "test": "turbo run test",
     "test:ci": "node --test scripts/ci-scope.test.mjs scripts/docs-artifact.test.mjs scripts/quality-impact.test.mjs scripts/task-cache.node-test.mjs scripts/release-metadata.node-test.mjs scripts/commitlint-alignment.node-test.mjs scripts/check-trusted-publishing.node-test.mjs",
     "test:coverage": "turbo run test:coverage",
     "typecheck": "turbo run typecheck",
     "validate": "pnpm run test:ci && pnpm run build && pnpm run typecheck && pnpm run test:coverage && pnpm run lint && pnpm run lint:spell && pnpm run lint:knip && pnpm run check:exports && pnpm run check:packed-install",
     "verify:published": "node scripts/verify-published-package.mjs",
-    "version-packages": "changeset version && pnpm install --lockfile-only"
+    "version-packages": "quality release version"
   },
   "lint-staged": {
     "*": [
-      "cspell --no-must-find-files"
+      "tilde check"
     ],
     "*.{astro,css,html,js,json,jsonc,md,mjs,ts,yaml,yml}": [
       "pawl fix --max-warnings 0"
@@ -48,15 +46,12 @@
   },
   "devDependencies": {
     "@biomejs/biome": "catalog:",
-    "@changesets/changelog-github": "catalog:",
-    "@changesets/cli": "catalog:",
-    "@commitlint/cli": "catalog:",
     "@commitlint/config-conventional": "catalog:",
     "@santi020k/commitprompt": "workspace:*",
     "@santi020k/pawl": "catalog:",
     "@santi020k/pawl-policy": "catalog:",
+    "@santi020k/tilde": "catalog:",
     "@types/node": "catalog:",
-    "cspell": "catalog:",
     "knip": "catalog:",
     "lint-staged": "catalog:",
     "turbo": "catalog:",
@@ -64,7 +59,7 @@
     "wrangler": "catalog:",
     "yarn": "catalog:"
   },
-  "packageManager": "pnpm@10.34.10",
+  "packageManager": "pnpm@12.30.1",
   "engines": {
     "node": ">=22.23.4"
   }

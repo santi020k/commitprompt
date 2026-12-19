@@ -1,4 +1,3 @@
-# cspell:words tlsv
 name: CI
 
 on:
@@ -7,7 +6,12 @@ on:
   pull_request:
     branches: [main]
     types: [opened, synchronize, reopened, edited, labeled, unlabeled]
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      force-docs-deploy:
+        description: Deploy the docs even if they have not changed since their last deployment, for example after rotating a secret.
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -23,52 +27,54 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: github.event_name == 'pull_request'
         with:
           fetch-depth: 0
-      - name: Set up pnpm workspace
+      - name: Set up Quality
         if: github.event_name == 'pull_request'
-        uses: santi020k/quality/actions/setup-pnpm@0a63ab1801cb6f777dfc8d9cfc673eb2494279a4 # v3.0.0
-        with:
-          node-version: 22.x
+        uses: ./.github/actions/setup-quality
+      # The squash commit takes the title, so it follows the .commitlintrc.json rules that the
+      # commit-msg hook checks. `--message=` keeps a title that starts with "-" from being an option.
       - name: Validate pull request title
         if: github.event_name == 'pull_request'
         env:
           PR_TITLE: ${{ github.event.pull_request.title }}
-        run: printf '%s\n' "$PR_TITLE" | pnpm exec commitlint
-      - name: Validate release metadata or changeset
+        run: |
+          if ! quality commit check --message="$PR_TITLE"; then
+            echo "::error::Use a Conventional Commit title, for example: feat: suggest a scope from the staged files"
+            exit 1
+          fi
+      # Quality fails when the package changed and no change file describes it. Neither check
+      # installs dependencies, so a metadata problem is reported before any browser setup.
+      - name: Validate release metadata or change file
         if: github.event_name == 'pull_request'
         env:
           RELEASE_BRANCH: ${{ github.head_ref }}
           SKIP_CHANGELOG: ${{ contains(github.event.pull_request.labels.*.name, 'skip-changelog') }}
         run: |
-          if [[ "$RELEASE_BRANCH" == release/* || "$RELEASE_BRANCH" == changeset-release/* ]]; then
+          if [[ "$RELEASE_BRANCH" == release/* ]]; then
             node scripts/release-metadata.mjs "$RELEASE_BRANCH"
           elif [[ "$SKIP_CHANGELOG" != true ]]; then
-            pnpm changeset status --since=origin/main --output="$RUNNER_TEMP/changeset-status.json"
-            jq -e '.releases | length > 0' "$RUNNER_TEMP/changeset-status.json" >/dev/null
+            quality release status --since origin/main --format markdown >> "$GITHUB_STEP_SUMMARY"
           fi
 
   impact:
     name: Quality impact plan
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-      - name: Install Quality
-        run: |
-          curl --proto '=https' --tlsv1.2 -fsSL https://raw.githubusercontent.com/santi020k/quality/0a63ab1801cb6f777dfc8d9cfc673eb2494279a4/install.sh -o "$RUNNER_TEMP/install-quality.sh"
-          sh "$RUNNER_TEMP/install-quality.sh" santi020k/quality "v$(cat .quality-version)"
-          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - name: Set up Quality
+        uses: ./.github/actions/setup-quality
       - name: Record committed-source plan
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
           BRANCH: ${{ github.head_ref }}
         run: |
           args=(--full)
-          if [[ "$GITHUB_EVENT_NAME" == pull_request && -n "$BASE" && "$BRANCH" != release/* && "$BRANCH" != changeset-release/* ]]; then
+          if [[ "$GITHUB_EVENT_NAME" == pull_request && -n "$BASE" && "$BRANCH" != release/* ]]; then
             args=(--base "$BASE" --head HEAD --comparison merge-base)
           fi
           quality impact plan "${args[@]}" --format json > "$RUNNER_TEMP/quality-impact-plan.json"
@@ -78,12 +84,16 @@ jobs:
   changes:
     name: Detect affected areas
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      deployments: read
     outputs:
       mode: ${{ steps.paths.outputs.mode }}
       docs: ${{ steps.paths.outputs.docs }}
       package: ${{ steps.paths.outputs.package }}
+      deploy: ${{ steps.deploy-plan.outputs.docs == 'true' }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
       - id: paths
@@ -92,6 +102,24 @@ jobs:
           CI_BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
           CI_HEAD_SHA: ${{ github.sha }}
         run: node scripts/ci-scope.mjs
+      - name: Set up Quality
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        uses: ./.github/actions/setup-quality
+      # Compares the docs with their last recorded deployment, not with the previous push, so a
+      # commit that no docs input uses skips the docs artifact and the deployment, and a failed
+      # deployment stays pending. The `deploy` section of quality.yml lists the docs inputs.
+      - id: deploy-plan
+        name: Plan docs deployment
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FORCE: ${{ inputs.force-docs-deploy }}
+        run: |
+          args=(deploy plan --target docs --github-output)
+          if [[ "$FORCE" == true ]]; then
+            args+=(--force)
+          fi
+          quality "${args[@]}"
 
   full:
     name: Validation (22.x)
@@ -105,11 +133,11 @@ jobs:
       TURBO_TOKEN: ${{ secrets.TURBO_TOKEN }}
       TURBO_TEAM: ${{ secrets.TURBO_TEAM }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
       - name: Set up pnpm workspace
-        uses: santi020k/quality/actions/setup-pnpm@0a63ab1801cb6f777dfc8d9cfc673eb2494279a4 # v3.0.0
+        uses: santi020k/quality/actions/setup-pnpm@b89d1ffae989eda64a1476220cb7c8614ee95506 # v4.1.0
         with:
           node-version: 22.x
       - name: Bind task cache to the resolved runtime
@@ -151,18 +179,23 @@ jobs:
           pnpm exec turbo run build typecheck lint test:coverage check:exports "${scope[@]}"
       - name: Run repository checks
         run: pnpm exec turbo run //#lint:repo //#lint:spell //#lint:knip
+      - name: Set up Quality
+        uses: ./.github/actions/setup-quality
+      - name: Check the santi020k tool stack
+        # Offline: fails on an outdated, incompatible or deprecated tool, or on missing setup.
+        run: quality stack check
       - name: Check packed installation
         if: needs.changes.outputs.package == 'true'
         run: pnpm run check:packed-install
 
       - name: Bind docs build identity
-        if: needs.changes.outputs.docs == 'true'
+        if: needs.changes.outputs.deploy == 'true'
         id: docs-evidence
         run: node scripts/docs-artifact.mjs create
       - name: Save validated documentation
-        if: needs.changes.outputs.docs == 'true'
+        if: needs.changes.outputs.deploy == 'true'
         id: docs-upload
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: docs-${{ github.sha }}-${{ github.run_attempt }}
           path: |
@@ -179,9 +212,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Set up pnpm workspace
-        uses: santi020k/quality/actions/setup-pnpm@0a63ab1801cb6f777dfc8d9cfc673eb2494279a4 # v3.0.0
+        uses: santi020k/quality/actions/setup-pnpm@b89d1ffae989eda64a1476220cb7c8614ee95506 # v4.1.0
         with:
           node-version: 24.x
       - name: Bind task cache to the resolved runtime
@@ -200,9 +233,9 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Set up pnpm workspace
-        uses: santi020k/quality/actions/setup-pnpm@0a63ab1801cb6f777dfc8d9cfc673eb2494279a4 # v3.0.0
+        uses: santi020k/quality/actions/setup-pnpm@b89d1ffae989eda64a1476220cb7c8614ee95506 # v4.1.0
         with:
           node-version: 22.x
       - name: Bind task cache to the resolved runtime
@@ -222,7 +255,7 @@ jobs:
       always() &&
       (github.event_name == 'push' ||
       (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')) &&
-      needs.changes.outputs.docs == 'true' &&
+      needs.changes.outputs.deploy == 'true' &&
       needs.impact.result == 'success' &&
       needs.full.result == 'success' &&
       (needs.changes.outputs.mode == 'full' || needs.changes.outputs.package == 'true') &&
@@ -231,18 +264,19 @@ jobs:
     timeout-minutes: 15
     permissions:
       contents: read
+      deployments: write
       id-token: write
     environment:
       name: docs-production
       url: https://commitprompt.santi020k.com
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Set up pnpm workspace
-        uses: santi020k/quality/actions/setup-pnpm@0a63ab1801cb6f777dfc8d9cfc673eb2494279a4 # v3.0.0
+        uses: santi020k/quality/actions/setup-pnpm@b89d1ffae989eda64a1476220cb7c8614ee95506 # v4.1.0
         with:
           node-version: 22.x
       - name: Restore validated documentation
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           artifact-ids: ${{ needs.full.outputs.artifact-id }}
           path: apps/docs
@@ -260,36 +294,31 @@ jobs:
           env-slug: prod
           secret-path: /
           recursive: true
+      - name: Set up Quality
+        uses: ./.github/actions/setup-quality
+      # Runs the steps of the `docs` target in quality.yml: writes release.json, deploys to
+      # Cloudflare Pages, checks that the public pages answer and serve this commit, and records
+      # a production-docs GitHub deployment for the next plan.
       - name: Deploy validated documentation
         env:
           CLOUDFLARE_PAGES_PROJECT_NAME: ${{ vars.CLOUDFLARE_PAGES_PROJECT_NAME || 'commitprompt' }}
+          CLOUDFLARE_PAGES_PRODUCTION_BRANCH: ${{ github.ref_name }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           test -n "$CLOUDFLARE_API_TOKEN"
           test -n "$CLOUDFLARE_ACCOUNT_ID"
-          pnpm exec wrangler pages deploy apps/docs/dist \
-            --project-name="$CLOUDFLARE_PAGES_PROJECT_NAME" \
-            --branch="$GITHUB_REF_NAME" \
-            --commit-hash="$GITHUB_SHA" \
-            --commit-dirty=true
-
-      - name: Verify deployed documentation
-        env:
-          PUBLIC_SITE_URL: ${{ vars.PUBLIC_SITE_URL || 'https://commitprompt.santi020k.com' }}
-        run: |
-          for path in / /docs/ /sitemap-index.xml; do
-            echo "Checking deployed documentation: $path"
-            response="$(mktemp)"
-            curl --fail --silent --show-error --location \
-              --connect-timeout 10 --max-time 30 \
-              --retry 5 --retry-delay 2 --retry-all-errors \
-              "${PUBLIC_SITE_URL%/}${path}" --output "$response"
-            if [[ "$path" == /sitemap-index.xml ]]; then
-              grep -q '<sitemapindex' "$response"
-            else
-              grep -q '<title>[^<]*Commitprompt' "$response"
-            fi
-            rm "$response"
-          done
+          quality deploy run --target docs --skip-build --force
+      # Checks the titles, descriptions, and social images of every page in the sitemap. The
+      # deployment is already recorded, so a failure reports the live site without holding the
+      # next deployment back.
+      - name: Inspect the live docs metadata
+        uses: santi020k/quality/actions/inspect-metadata@b89d1ffae989eda64a1476220cb7c8614ee95506 # v4.1.0
+        with:
+          urls: https://commitprompt.santi020k.com/
+          sitemap: true
+          # The OG version that pnpm-workspace.yaml's catalog pins, on the Node.js already set up.
+          og-version: 2.0.1
+          node-version: ""
 
   gate:
     name: Required checks
@@ -304,6 +333,7 @@ jobs:
           MODE: ${{ needs.changes.outputs.mode }}
           PACKAGE: ${{ needs.changes.outputs.package }}
           DOCS: ${{ needs.changes.outputs.docs }}
+          DEPLOY_PLANNED: ${{ needs.changes.outputs.deploy }}
           CHANGES: ${{ needs.changes.result }}
           FULL: ${{ needs.full.result }}
           COMPATIBILITY: ${{ needs.compatibility.result }}
@@ -320,10 +350,11 @@ jobs:
           [[ "$MODE" == full || "$MODE" == affected ]] || exit 1
           [[ "$PACKAGE" == true || "$PACKAGE" == false ]] || exit 1
           [[ "$DOCS" == true || "$DOCS" == false ]] || exit 1
+          [[ "$DEPLOY_PLANNED" == true || "$DEPLOY_PLANNED" == false ]] || exit 1
           if [[ "$MODE" == full || "$PACKAGE" == true ]]; then
             [[ "$COMPATIBILITY" == success && "$WINDOWS" == success ]] || exit 1
           fi
-          if [[ "$GITHUB_REF" == refs/heads/main && "$GITHUB_EVENT_NAME" != pull_request && "$DOCS" == true ]]; then
+          if [[ "$GITHUB_REF" == refs/heads/main && "$GITHUB_EVENT_NAME" != pull_request && "$DEPLOY_PLANNED" == true ]]; then
             [[ "$DEPLOY" == success ]] || exit 1
           fi
 

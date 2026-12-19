@@ -64,7 +64,7 @@ test('shared compiler and lint inputs invalidate actual Turbo task hashes', cont
 
   const inputs = [
     ['tsconfig.base.json', ['build', 'typecheck']],
-    ['.cspell.json', ['build', 'typecheck']]
+    ['tilde.toml', ['build', 'typecheck']]
   ]
 
   for (const [file, tasks] of inputs) {

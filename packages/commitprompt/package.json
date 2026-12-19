@@ -1,6 +1,6 @@
 {
   "name": "@santi020k/commitprompt",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "description": "A focused, package-manager-neutral prompt for Conventional Commits.",
   "keywords": [
     "commit",
@@ -71,7 +71,7 @@
     "@vitest/coverage-v8": "catalog:",
     "esbuild": "catalog:",
     "publint": "catalog:",
-    "typescript": "catalog:",
+    "typescript-7": "catalog:",
     "vitest": "catalog:"
   },
   "engines": {

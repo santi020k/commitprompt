@@ -19,10 +19,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       # The audit reads only the lockfile, so dependencies are not installed.
       - name: Set up pnpm
-        uses: santi020k/quality/actions/setup-pnpm@0a63ab1801cb6f777dfc8d9cfc673eb2494279a4 # v3.0.0
+        uses: santi020k/quality/actions/setup-pnpm@b89d1ffae989eda64a1476220cb7c8614ee95506 # v4.1.0
         with:
           node-version: 22.x
           cache: "false"

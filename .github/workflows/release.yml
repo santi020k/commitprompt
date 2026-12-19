@@ -7,6 +7,7 @@ on:
       - ".changeset/**"
       - "packages/*/package.json"
       - "packages/*/CHANGELOG.md"
+      - ".github/workflows/release.yml"
   workflow_dispatch:
     inputs:
       check_npm_only:
@@ -24,22 +25,28 @@ concurrency:
 jobs:
   release:
     name: Create release pull request or publish
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     permissions:
+      # Starts the workflows in `release.checks` on the release pull request.
       actions: write
       contents: write
+      # npm trusted publishing exchanges this for a short-lived token.
       id-token: write
       pull-requests: write
     environment: release
     steps:
       - name: Check out repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.0
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+          # The token stays out of .git/config, so installing and building the project cannot
+          # push. Only the release steps below get a token.
+          persist-credentials: false
 
       - name: Set up pnpm workspace
-        uses: santi020k/quality/actions/setup-pnpm@0a63ab1801cb6f777dfc8d9cfc673eb2494279a4 # v3.0.0
+        uses: santi020k/quality/actions/setup-pnpm@b89d1ffae989eda64a1476220cb7c8614ee95506 # v4.1.0
         with:
           node-version: 22.x
 
@@ -49,53 +56,48 @@ jobs:
           npm install --global npm@12.1.0
           test "$(npm --version)" = "12.1.0"
 
+      - name: Set up Quality
+        uses: ./.github/actions/setup-quality
+
       - name: Verify npm trusted publishing
         if: inputs.check_npm_only || hashFiles('.changeset/*.md', '!.changeset/README.md') == ''
         run: node scripts/check-trusted-publishing.mjs
 
-      - name: Create release pull request or publish
+      - name: Let release steps push with their own token
         if: ${{ !inputs.check_npm_only }}
-        id: changesets
-        uses: changesets/action@ae32849d5ba541f9ae29e40e22a623bc13562f51 # v2.1.2
-        with:
-          github-token: ${{ secrets.CHANGESETS_TOKEN || github.token }}
-          publish-script: pnpm run publish-packages:ci
-          version-script: pnpm run version-packages
-          commit-message: "chore(release): version packages"
-          pr-title: "chore(release): version packages"
-          create-github-releases: true
-          push-with-git-cli: true
-        env:
-          HUSKY: 0
-          NPM_CONFIG_PROVENANCE: "true"
-
-      - name: Validate release pull request
-        if: steps.changesets.outputs.pr-number != ''
+        # Git asks gh for credentials from here on, and gh reads the GH_TOKEN of each step that pushes.
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh workflow run ci.yml --ref changeset-release/main
+        run: gh auth setup-git
 
-      - name: Create repository version tag
-        if: steps.changesets.outputs.published == 'true'
+      # Quality versions the change files on release/next and opens or updates its pull request,
+      # then starts ci.yml on it. It does nothing while another release/* pull request is open.
+      - name: Prepare the release pull request
+        if: ${{ !inputs.check_npm_only && hashFiles('.changeset/*.md', '!.changeset/README.md') != '' }}
         env:
-          PUBLISHED_PACKAGES: ${{ steps.changesets.outputs.published-packages }}
+          # A fine-grained token starts the checks on the release pull request by itself.
+          GH_TOKEN: ${{ secrets.RELEASE_TOKEN || secrets.CHANGESETS_TOKEN || github.token }}
+        run: quality release pr
+
+      # The release section's before_publish runs `pnpm run validate`, whose browser tests need Chromium.
+      - name: Install the accessibility test browser
+        if: ${{ !inputs.check_npm_only && hashFiles('.changeset/*.md', '!.changeset/README.md') == '' }}
+        run: pnpm --filter commitprompt-docs exec playwright install --with-deps chromium
+
+      # Publishes the npm version when it is not released yet, waits until npm serves it, then
+      # creates the v<version> tag and its GitHub Release. A rerun continues an interrupted release.
+      - name: Publish unreleased versions
+        id: publish
+        if: ${{ !inputs.check_npm_only && hashFiles('.changeset/*.md', '!.changeset/README.md') == '' }}
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.RELEASE_TOKEN || secrets.CHANGESETS_TOKEN || github.token }}
+          NPM_CONFIG_PROVENANCE: "true"
         run: |
-          VERSION=$(node -p "require('./packages/commitprompt/package.json').version")
+          quality release publish --format json | tee "$RUNNER_TEMP/release-publish.json"
+          echo "published=$(jq -r .published "$RUNNER_TEMP/release-publish.json")" >> "$GITHUB_OUTPUT"
 
-          if ! jq -e \
-            --arg version "$VERSION" \
-            '.[] | select(.name == "@santi020k/commitprompt" and .version == $version)' \
-            <<<"$PUBLISHED_PACKAGES" >/dev/null; then
-            echo "@santi020k/commitprompt@${VERSION} was not published; skipping repository tag."
-            exit 0
-          fi
-
-          if git ls-remote --exit-code --tags origin "refs/tags/v${VERSION}" >/dev/null 2>&1; then
-            echo "Tag v${VERSION} already exists; skipping."
-            exit 0
-          fi
-
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-          git tag -a "v${VERSION}" -m "Release v${VERSION}"
-          git push origin "v${VERSION}"
+      # Installs the published version in npm, pnpm, and Yarn consumers and checks its latest dist-tag.
+      - name: Verify the published package
+        if: steps.publish.outputs.published == 'true'
+        run: pnpm run verify:published

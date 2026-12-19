@@ -2,7 +2,7 @@
   "$schema": "https://turbo.build/schema.json",
   "agentGuidance": false,
   "globalEnv": ["QUALITY_TASK_RUNTIME"],
-  "globalDependencies": ["tsconfig.base.json", ".cspell.json"],
+  "globalDependencies": ["tsconfig.base.json", "tilde.toml"],
   "tasks": {
     "commitprompt-docs#build": {
       "dependsOn": ["^build"],

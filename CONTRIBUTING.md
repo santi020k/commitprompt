@@ -19,8 +19,16 @@ separated and covered by tests.
 ### Git hooks
 
 The `quality` command is a native CLI installed separately from pnpm dependencies.
-Install it using the [Quality installation guide](https://github.com/santi020k/quality#install-for-development),
-then verify that it is available on your `PATH` and install this repository's hooks:
+Install the version that `.quality-version` names, 4.1.0, with the
+[Quality installation guide](https://quality.santi020k.com/getting-started/). On macOS or Linux:
+
+```sh
+curl --proto '=https' --tlsv1.2 -fsSL \
+  https://raw.githubusercontent.com/santi020k/quality/v4.1.0/install.sh \
+  | sh -s -- santi020k/quality v4.1.0
+```
+
+Quality refuses to run when it is not that version. Then install this repository's hooks:
 
 ```sh
 quality --version
@@ -28,9 +36,13 @@ pnpm run hooks:install
 quality hooks status
 ```
 
-The managed hooks run staged-file checks, Commitprompt message validation, and
-the full pre-push gate defined in `quality.yml`. Re-run `pnpm run hooks:install`
-after changing that configuration. Do not bypass a failing hook.
+The managed hooks run staged-file checks, commit message validation, and the
+full pre-push gate defined in `quality.yml`. The `commit-msg` hook runs
+`quality commit check`, which reads the same `.commitlintrc.json` rules as
+Commitprompt without starting Node.js, so it works before the CLI is built.
+Write messages with `pnpm commit`, which runs this repository's Commitprompt.
+Re-run `pnpm run hooks:install` after changing that configuration. Do not bypass
+a failing hook.
 
 ## Affected pull request checks
 
@@ -41,12 +53,14 @@ CLI changes, shared configuration, manifests, unknown paths, missing history, pu
 and release branches keep the full task set, packed consumers, Node 24, and Windows validation.
 The full `pnpm run validate` command and pre-push hook remain unchanged in scope.
 
-Pull request title and changeset checks run in CI before expensive validation and
-remain part of the existing `Required checks` aggregate. Title and label events
-rerun CI so changes cannot bypass those rules without changing branch protection.
-Prepared `release/v<version>` and Changesets release branches validate consumed
-fragments, matching package versions and changelog entries instead of requiring
-an additional Changeset. Ordinary pull requests retain the `skip-changelog` label
+Pull request title and change file checks run in CI before expensive validation and
+remain part of the existing `Required checks` aggregate. Neither installs dependencies.
+Title and label events rerun CI so changes cannot bypass those rules without changing
+branch protection. `quality release status` fails when the package changed and no
+change file describes it, so documentation-only pull requests need none. Prepared
+`release/v<version>` branches and Quality's `release/next` branch validate consumed
+change files, matching package versions and changelog entries instead of requiring
+another change file. Ordinary pull requests retain the `skip-changelog` label
 exception. Failed, cancelled or skipped metadata jobs block the aggregate.
 
 The live dependency audit blocks ordinary and release pull requests, pushes to
@@ -72,6 +86,8 @@ shared policy and the exceptions in `pawl.config.ts`. Quality runs it as a requi
 - `pnpm run lint:repo` checks the repository, and `pnpm run lint:fix` applies safe fixes.
 - Run `pnpm exec pawl sync` after changing `pawl.config.ts`, and commit `biome.json`.
 - `astro check` and Astro Doctor cover what Biome cannot see in Astro files.
+- `pnpm run lint:spell` checks spelling with [Tilde](https://github.com/santi020k/tilde), using
+  `tilde.toml`. Accept a project word with `pnpm exec tilde ignore <word>`.
 
 ## Documentation design
 
@@ -80,17 +96,30 @@ yellow, ink, and cream. Follow [the documentation style guide](docs/design-guide
 for page structure, semantic tokens, motion, and browser verification.
 
 Run `pnpm --filter commitprompt-docs run doctor` to scan the Astro files with Astro Doctor.
-The documentation lint script also runs it and fails on warnings.
+The documentation lint script also runs it and fails on warnings, and `quality check` runs it
+as the `astro-doctor` task.
 
-## Changesets
+## Releases
 
-Run `pnpm changeset` for user-visible package changes. Choose patch, minor, or
-major according to semantic versioning and describe the effect for users.
+[Quality](https://quality.santi020k.com/releases/) versions and publishes the package
+from the change files in `.changeset`. Run `pnpm changeset` (`quality release add`) for
+user-visible package changes. Choose patch, minor, or major according to semantic
+versioning and describe the effect for users. `quality release status` shows the
+version that the pending files produce.
+
+After each merge to `main`, the Release workflow runs `quality release pr`, which
+versions the change files on `release/next`, opens or updates its pull request, and
+starts `ci.yml` on it. To prepare a release branch yourself, run
+`quality release version` on `release/v<version>`. When a merged commit has no pending
+change files, the workflow runs `quality release publish`: it runs `pnpm run validate`,
+publishes the npm version with provenance, waits until npm serves it, then creates the
+`v<version>` tag and its GitHub Release. A rerun continues an interrupted release.
 
 ## Pull requests
 
 Use a Conventional Commit title, keep changes focused, and include tests for
-behavior changes.
+behavior changes. CI checks the title with `quality commit check`, and
+`pnpm run lint:commits` checks the commits of your branch.
 
 ## npm trusted publishing
 
@@ -112,10 +141,12 @@ It does not create a release PR, publish, or tag.
 ## Published package verification
 
 Release CI runs `pnpm run verify:published` after publication to verify the
-package version, latest tag, and installed consumer workflows.
-`NPM_VERIFY_ATTEMPTS` accepts a positive integer and defaults to 6.
+package version, latest tag, download, and installed consumer workflows. It runs
+after the version tag is created, because npm can take several minutes to serve
+a new version. With the default settings, it retries for ten minutes.
+`NPM_VERIFY_ATTEMPTS` accepts a positive integer and defaults to 16.
 `NPM_VERIFY_DELAY_MS` accepts a finite nonnegative delay in milliseconds and
-defaults to 2000; zero allows immediate retries. Each retry multiplies the
+defaults to 5000; zero allows immediate retries. Each retry multiplies the
 initial delay by its attempt number. The initial delay and every scheduled
 retry must stay at or below 2147483647 milliseconds, Node's timer limit.
 Fractional milliseconds follow Node's timer behavior: delays are truncated to
@@ -125,15 +156,22 @@ settings fail before invoking npm.
 ## Documentation deployment
 
 The CI workflow deploys documentation from `main` only after the required
-validation jobs succeed. A manual dispatch from another branch validates it
-without deploying. Production credentials are fetched through the existing
-Infisical OIDC identity in the protected `docs-production` environment.
+validation jobs succeed, and only when `quality deploy plan` finds a change since
+the last recorded deployment. The `deploy` section of `quality.yml` names the docs
+package; Quality adds its workspace dependencies and the package sources that
+Turbo's docs build reads. A commit that changes none of them skips the docs
+artifact and the deployment job, and a failed deployment stays pending until a
+later run delivers it. Dispatch CI on `main` with `force-docs-deploy` to deploy anyway,
+for example after rotating a secret. A manual dispatch from another branch
+validates without deploying. Production credentials are fetched through the
+existing Infisical OIDC identity in the protected `docs-production` environment.
 
-After deploying, CI checks the home page, documentation page, and sitemap over
-HTTP. Failed smoke checks fail the deployment job and required checks; inspect
-the deployment and restore service through a corrective pull request and CI run.
-The smoke checks confirm availability and expected content, not the deployed
-commit identity.
+`quality deploy run` writes `release.json` with the commit, deploys to Cloudflare
+Pages, checks that the home page, documentation page, and sitemap answer and that
+`release.json` names the deployed commit, then records a `production-docs` GitHub
+deployment. The live metadata inspection then checks every page in the sitemap.
+Failed checks fail the deployment job and required checks; inspect the deployment
+and restore service through a corrective pull request and CI run.
 
 ### Rollout benchmark
 
@@ -149,8 +187,11 @@ establish local task savings, not a prediction of total hosted CI duration.
 
 ### Quality and deployment reuse
 
-Use Quality 3.0.0 (`.quality-version`). Shared setup references are pinned to its
-immutable release revision. The independent CI impact job records a committed-source
+Use Quality 4.1.0 (`.quality-version`). Workflows install that release with
+`.github/actions/setup-quality`, and the shared Quality actions are pinned to its
+immutable release revision. The validation job runs `quality stack check`, which
+fails when Pawl, Tilde, OG, Lumen UI, or Astro Doctor is outdated, incompatible, or
+deprecated for that release, or when its setup is missing. The independent CI impact job records a committed-source
 shadow plan and exercises the real CLI against representative changes. It does not
 replace existing affected checks or full release qualification. Unknown paths,
 shared configuration and missing history select every policy node; security remains

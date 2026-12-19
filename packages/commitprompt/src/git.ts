@@ -64,6 +64,34 @@ export const getGitCleanup = (cwd: string): GitCleanup => ({
   mode: getCleanupMode(cwd)
 })
 
+export interface StagedFiles {
+  /** Paths relative to the repository root, with `/` separators. */
+  paths: string[]
+  /** The repository's top-level directory. */
+  root: string
+}
+
+/** Lists the staged paths, or undefined when Git cannot report them. */
+export const listStagedFiles = (cwd: string): StagedFiles | undefined => {
+  const rootResult = spawnSync('git', ['rev-parse', '--show-toplevel'], { cwd, encoding: 'utf8' })
+
+  if (rootResult.error || rootResult.status !== 0) return undefined
+
+  // diff.relative=true would print paths relative to cwd and leave out files outside it.
+  const pathsResult = spawnSync(
+    'git',
+    ['-c', 'diff.relative=false', 'diff', '--cached', '--name-only', '--no-renames', '-z'],
+    { cwd, encoding: 'utf8' }
+  )
+
+  if (pathsResult.error || pathsResult.status !== 0) return undefined
+
+  return {
+    paths: pathsResult.stdout.split('\0').filter(path => path.length > 0),
+    root: rootResult.stdout.replace(/\r?\n$/u, '')
+  }
+}
+
 export const createGitClient = (cwd: string, { silent = false }: CreateGitClientOptions = {}): GitClient => ({
   commit: message => {
     // Hooks can read this setting, unlike the --cleanup option, so they check the same message.

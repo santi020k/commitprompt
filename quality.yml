@@ -7,11 +7,10 @@ version: 1
 output: pretty
 baseline: .quality-baseline.json
 tools:
-  astro-check:
+  actionlint:
     enabled: true
-    check: false
     required: true
-  cspell:
+  astro-check:
     enabled: true
     check: false
     required: true
@@ -19,8 +18,13 @@ tools:
     enabled: true
     check: false
     required: true
+  tilde:
+    # `pnpm run lint:spell` runs Tilde inside validate.
+    enabled: true
+    check: false
+    required: true
   santi-og:
-    # The documentation build generates and audits the images inside validate.
+    # The documentation build generates the images inside validate, and og-audit checks the result.
     enabled: true
     check: false
     required: true
@@ -31,6 +35,18 @@ tasks:
     args: [--silent, exec, pawl, check, --ci, --format, json]
     required: true
     parser: pawl-json
+  astro-doctor:
+    name: Astro Doctor
+    command: pnpm
+    args: [--silent, exec, astro-doctor, --require-files, --format, github, --no-telemetry, --fail-on, warning]
+    working_directory: apps/docs
+    required: true
+    extensions: [astro]
+    config_files:
+      - package.json
+      - astro.config.ts
+      - pnpm-lock.yaml
+    parser: github-annotations
   repository-check:
     name: Repository check (validate)
     command: pnpm
@@ -39,12 +55,70 @@ tasks:
       - validate
     required: true
     parser: generic
+  og-audit:
+    name: Social image and metadata audit
+    command: pnpm
+    args: [--silent, exec, santi-og, audit, --config, og.audit.config.mjs, --json]
+    working_directory: apps/docs
+    # validate builds the site that the audit reads.
+    depends_on: [repository-check]
+    required: true
+    parser: santi-og-json
+# .github/workflows/release.yml prepares the release pull request and publishes merged versions.
+release:
+  repository: santi020k/commitprompt
+  # ci.yml's Required checks gate the release pull request, which a workflow opens.
+  checks: [ci.yml]
+  workspace:
+    tag: v{version}
+  before_publish:
+    # The full gate, including the packed npm, pnpm, and Yarn consumers, runs before npm publish.
+    - command: pnpm
+      args: [run, validate]
+# The deploy-docs job of .github/workflows/ci.yml deploys the docs when they changed since their
+# last recorded deployment. The full job builds and binds the site, so Quality only deploys and
+# checks it.
+deploy:
+  # Tests and test settings never reach the site.
+  ignore:
+    - "**/*.test.ts"
+    - "**/*.test.mjs"
+    - "**/*.node-test.mjs"
+    - apps/docs/tests
+    - apps/docs/playwright.config.ts
+  targets:
+    docs:
+      package: commitprompt-docs
+      build: false
+      steps:
+        # Written at deploy time, so the live check proves this commit is served.
+        - name: Write the deployed revision
+          command: sh
+          args: [-c, 'printf ''{"revision":"%s"}\n'' "$QUALITY_DEPLOY_REVISION" > apps/docs/dist/release.json']
+        - name: Deploy to Cloudflare Pages
+          command: sh
+          args:
+            - -c
+            - >-
+              pnpm exec wrangler pages deploy apps/docs/dist
+              --project-name="${CLOUDFLARE_PAGES_PROJECT_NAME:-commitprompt}"
+              --branch="${CLOUDFLARE_PAGES_PRODUCTION_BRANCH:-main}"
+              --commit-hash="$QUALITY_DEPLOY_REVISION"
+              --commit-dirty=true
+      check:
+        urls:
+          - https://commitprompt.santi020k.com/
+          - https://commitprompt.santi020k.com/docs/
+          - https://commitprompt.santi020k.com/sitemap-index.xml
+        revision_url: https://commitprompt.santi020k.com/release.json
 hooks:
   commit-msg:
     steps:
-      - name: Validate commit message with Commitprompt
-        command: pnpm
-        args: [exec, commitprompt, validate, --input]
+      # Reads .commitlintrc.json, the rules Commitprompt also follows, without starting Node.js
+      # or needing a built Commitprompt.
+      - name: Validate commit message
+        command: quality
+        args: [commit, check]
         pass_hook_args: true
   pre-commit:
     steps:

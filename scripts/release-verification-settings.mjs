@@ -1,5 +1,7 @@
-const DEFAULT_ATTEMPTS = 6
-const DEFAULT_INITIAL_DELAY_MS = 2_000
+// npm can list a new version within two minutes but serve its download only after six.
+// Each wait grows by the initial delay, so these defaults retry for ten minutes.
+const DEFAULT_ATTEMPTS = 16
+const DEFAULT_INITIAL_DELAY_MS = 5_000
 const MAX_TIMER_DELAY_MS = 2_147_483_647
 
 export const resolveVerificationAttempts = rawValue => {

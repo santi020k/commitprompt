@@ -33,7 +33,7 @@ test('only documentation changes use the docs task graph', () => {
 test('release, push, dispatch and uncertain history retain full validation', () => {
   for (const env of [
     { GITHUB_HEAD_REF: 'release/v1.2.0' },
-    { GITHUB_HEAD_REF: 'changeset-release/main' },
+    { GITHUB_HEAD_REF: 'release/next' },
     { GITHUB_EVENT_NAME: 'push' },
     { GITHUB_EVENT_NAME: 'workflow_dispatch' }
   ]) {
