@@ -33,6 +33,24 @@ Commitprompt is a small, dependency-light Conventional Commits prompt.
   and diagnostic instead of hiding it.
 <!-- santi020k-quality-policy:end -->
 
+## Pull requests
+
+- Open or edit a pull request only when the user asks. Write its body from
+  `.github/PULL_REQUEST_TEMPLATE.md` and keep every heading.
+- Write the summary from the branch itself: `git log --oneline origin/main..HEAD`
+  and `git diff origin/main...HEAD`. Say what changed for users and why, not
+  each commit.
+- Tick the affected surfaces from the changed paths, and the type from the
+  commit types: `feat` is a feature, `fix` a fix, `docs` documentation, and
+  anything else maintenance.
+- Run `quality impact plan --base origin/main` to see which checks the change
+  affects. Tick only the commands you ran on the final commit and saw pass. For
+  any other, fill in "Not run" with the reason.
+- Run `quality release status`. Tick the change file box only when a file in
+  `.changeset` describes this change; otherwise give the reason none is needed.
+- Pass the body to `gh pr create --body-file` instead of inlining it in the
+  command, and never claim a check that did not run.
+
 <!-- commitprompt:start -->
 ## Commit generation
 

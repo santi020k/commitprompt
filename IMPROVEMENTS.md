@@ -93,3 +93,6 @@ than suppressing output.
   corrected before Git invokes the authoritative hook.
 - Report changes to the bundled lint engine's dependency, license, and byte-size
   inventory during dependency upgrades.
+- Describe pull requests with `pr context`, `pr format`, and `pr validate`, the
+  commit workflow applied to the repository's pull request template. See the
+  [sketch](docs/pull-request-commands.md).
