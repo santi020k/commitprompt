@@ -34,3 +34,13 @@ export const resolveVerificationInitialDelayMs = (rawValue, attempts = DEFAULT_A
 
   return initialDelay
 }
+
+/**
+ * Reads the value of one `npm view <package> <field> --json` call. npm 12 prints the
+ * field as an array with an entry per matching version; npm 11 prints the value itself.
+ */
+export const parseNpmViewValue = output => {
+  const value = JSON.parse(output)
+
+  return Array.isArray(value) && value.length === 1 ? value[0] : value
+}
