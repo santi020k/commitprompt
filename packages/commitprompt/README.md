@@ -75,14 +75,17 @@ commitprompt setup project
 ```
 
 Project setup detects the repository's package manager, updates `package.json`,
-configures the existing Husky `commit-msg` hook by default, and adds guarded
-Commitprompt sections to `AGENTS.md` and `.github/copilot-instructions.md`. It
-reports obsolete Commitizen, Czg, and prompt configuration without deleting it.
-Run the detected package manager's install command afterward to update the
-lockfile and install Husky. For Quality-managed repositories, select
-`--only dependency,commit-script,quality-hook,agents-instructions,copilot-instructions,agent-skill,claude-skill`
-instead, then run `quality hooks install` to install its managed launcher.
-The released `--only husky-hook` action remains supported.
+configures a `commit-msg` validation hook, and adds guarded Commitprompt
+sections to `AGENTS.md` and `.github/copilot-instructions.md`. It reports
+obsolete Commitizen, Czg, and prompt configuration without deleting it.
+
+The hook goes where the repository already runs its hooks. When the root has a
+`quality.yml` and the repository does not use Husky, setup adds a Commitprompt
+step to `quality.yml`; run `quality hooks install` afterward to install its
+managed launcher. Otherwise setup configures the Husky `commit-msg` hook; run
+the detected package manager's install command afterward to update the lockfile
+and install Husky. A `husky` dependency or a `.husky` directory counts as using
+Husky. Select `--only husky-hook` or `--only quality-hook` to choose explicitly.
 
 For pnpm workspaces with a default catalog, setup adds missing Commitprompt
 entries in block or flow syntax and preserves comments and named catalogs.
@@ -240,9 +243,10 @@ binary works through `pnpm commit`, `npm run commit`, and `yarn commit`.
 
 ## Git hooks
 
-`commitprompt setup project` preserves the default Husky hook. Select
-`commitprompt setup project --only quality-hook` to write a Quality hook step
-that performs the same validation:
+`commitprompt setup project` writes a Quality hook step when the repository has a
+`quality.yml` and does not use Husky, and the Husky hook otherwise. Select
+`--only quality-hook` or `--only husky-hook` to choose one. Both perform the
+same validation:
 
 ```sh
 commitprompt validate --input "$1"
@@ -280,7 +284,8 @@ yarn run commitprompt validate --input "$1"
 
 [Quality](https://quality.santi020k.com) is the recommended way to run hooks. It
 keeps them in `quality.yml`, works with every language, and runs the same checks
-locally and in CI. `--only quality-hook` adds Commitprompt to it.
+locally and in CI. Setup adds Commitprompt to it when `quality.yml` exists, and
+`--only quality-hook` adds it explicitly.
 
 When validation fails, Commitprompt identifies the violated rules, states that
 the commit was blocked, and tells the author to correct the message in Zed or

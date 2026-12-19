@@ -255,13 +255,20 @@ const structuredData = {
           </p>
           <p>
             Setup detects npm, pnpm, or Yarn; adds Commitprompt as a development
-            dependency; sets the neutral <Code>commit</Code> script; writes a
-            Husky <Code>commit-msg</Code> validation hook by default; and adds
-            guarded guidance to <Code>AGENTS.md</Code> and GitHub Copilot
-            instructions plus reusable agent skills. Run the detected package
-            manager’s install command afterward to update the lockfile and install Husky.
-            Quality-managed repositories can explicitly select <Code>--only quality-hook</Code>{' '}
-            and run <Code>quality hooks install</Code>.
+            dependency; sets the neutral <Code>commit</Code> script; writes a{' '}
+            <Code>commit-msg</Code> validation hook; and adds guarded guidance
+            to <Code>AGENTS.md</Code> and GitHub Copilot instructions plus
+            reusable agent skills.
+          </p>
+          <p>
+            When the root has a <Code>quality.yml</Code> and the repository does
+            not use Husky, the hook is a step in <Code>quality.yml</Code>: run{' '}
+            <Code>quality hooks install</Code> afterward. Otherwise setup writes
+            the Husky hook: run the detected package manager’s install command
+            afterward to update the lockfile and install Husky. A{' '}
+            <Code>husky</Code> dependency or a <Code>.husky</Code> directory
+            counts as using Husky. Select <Code>--only quality-hook</Code> or{' '}
+            <Code>--only husky-hook</Code> to choose explicitly.
           </p>
           <Callout>
             <p>
@@ -420,8 +427,9 @@ const structuredData = {
         <section data-guide-section>
           <HeadingAnchor id="git-hooks">Git hooks</HeadingAnchor>
           <p>
-            Select <Code>--only quality-hook</Code> to add a <Code>commit-msg</Code> step to{' '}
-            <Code>quality.yml</Code> that runs Commitprompt through the detected
+            In a repository with a <Code>quality.yml</Code>, setup adds a{' '}
+            <Code>commit-msg</Code> step to it by default, and{' '}
+            <Code>--only quality-hook</Code> adds it explicitly. The step runs Commitprompt through the detected
             package manager, with npm using Node to load the local scoped API. It preserves unrelated Quality hook steps.
           </p>
           <p>

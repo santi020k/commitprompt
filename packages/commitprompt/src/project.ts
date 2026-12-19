@@ -1,6 +1,6 @@
 import { chmod, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { readOptionalFile, withLockFile, writeFileAtomically } from './files.js'
+import { fileExists, readOptionalFile, withLockFile, writeFileAtomically } from './files.js'
 import { getInstalledPackageVersion } from './package-metadata.js'
 import { PACKAGE_NAME } from './project/constants.js'
 import { analyzeHuskyHook, configureHuskyManifest } from './project/husky-hook.js'
@@ -30,16 +30,34 @@ import type {
 
 const COMMIT_SCRIPT = 'commitprompt'
 const LOCK_FILE = '.commitprompt-setup.lock'
+const QUALITY_CONFIGURATION_FILE = 'quality.yml'
 
-const DEFAULT_ACTIONS: readonly ProjectSetupActionId[] = [
+type HookActionId = Extract<ProjectSetupActionId, 'husky-hook' | 'quality-hook'>
+
+const getDefaultActions = (hookAction: HookActionId): readonly ProjectSetupActionId[] => [
   'dependency',
   'commit-script',
-  'husky-hook',
+  hookAction,
   'agents-instructions',
   'copilot-instructions',
   'agent-skill',
   'claude-skill'
 ]
+
+const usesHusky = async (root: string, manifest: PackageManifest): Promise<boolean> =>
+  manifest.dependencies?.husky !== undefined ||
+  manifest.devDependencies?.husky !== undefined ||
+  (await fileExists(join(root, '.husky')))
+
+/**
+ * A repository with a Quality configuration gets a Quality hook step by default,
+ * because Quality runs its Git hooks. One where Husky already runs them keeps Husky.
+ */
+const getDefaultHookAction = async (root: string, manifest: PackageManifest): Promise<HookActionId> => {
+  const usesQuality = await fileExists(join(root, QUALITY_CONFIGURATION_FILE))
+
+  return usesQuality && !(await usesHusky(root, manifest)) ? 'quality-hook' : 'husky-hook'
+}
 
 interface ManifestConfiguration {
   actions: ProjectSetupAction[]
@@ -103,10 +121,12 @@ const writeProjectFiles = async (
   })
 }
 
-const getSelectedActions = (
-  selectedActionIds: readonly ProjectSetupActionId[] | undefined
-): ReadonlySet<ProjectSetupActionId> => {
-  const selectedActions = new Set(selectedActionIds ?? DEFAULT_ACTIONS)
+const getSelectedActions = async (
+  selectedActionIds: readonly ProjectSetupActionId[] | undefined,
+  root: string,
+  manifest: PackageManifest
+): Promise<ReadonlySet<ProjectSetupActionId>> => {
+  const selectedActions = new Set(selectedActionIds ?? getDefaultActions(await getDefaultHookAction(root, manifest)))
 
   if (selectedActions.size === 0) {
     throw new Error('Project setup requires at least one action.')
@@ -153,7 +173,7 @@ export const setupProject = async ({
   const manifest = structuredClone(originalManifest)
   const packageManager = await detectPackageManager(root, manifest)
   const version = packageVersion ?? (await getInstalledPackageVersion())
-  const selectedActions = getSelectedActions(selectedActionIds)
+  const selectedActions = await getSelectedActions(selectedActionIds, root, originalManifest)
 
   const catalogConfiguration: PnpmCatalogConfiguration = selectedActions.has('dependency')
     ? await configurePnpmCatalog(root, manifest, packageManager, version)
