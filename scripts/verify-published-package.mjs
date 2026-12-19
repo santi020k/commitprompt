@@ -4,7 +4,11 @@ import { resolve } from 'node:path'
 import process from 'node:process'
 import { setTimeout as delay } from 'node:timers/promises'
 
-import { resolveVerificationAttempts, resolveVerificationInitialDelayMs } from './release-verification-settings.mjs'
+import {
+  parseNpmViewValue,
+  resolveVerificationAttempts,
+  resolveVerificationInitialDelayMs
+} from './release-verification-settings.mjs'
 
 const repositoryRoot = resolve(import.meta.dirname, '..')
 
@@ -27,13 +31,13 @@ for (let attempt = 1; attempt <= attempts; attempt += 1) {
       encoding: 'utf8'
     }).trim()
 
-    const parsedVersion = JSON.parse(publishedVersion)
+    const parsedVersion = parseNpmViewValue(publishedVersion)
 
     if (parsedVersion !== expectedVersion) {
       throw new Error(`Expected ${packageName}@${expectedVersion}, received ${parsedVersion}.`)
     }
 
-    const latestVersion = JSON.parse(
+    const latestVersion = parseNpmViewValue(
       execFileSync('npm', ['view', packageName, 'dist-tags.latest', '--json'], { encoding: 'utf8' }).trim()
     )
 
@@ -41,7 +45,7 @@ for (let attempt = 1; attempt <= attempts; attempt += 1) {
       throw new Error(`Expected the latest dist-tag to be ${expectedVersion}, received ${String(latestVersion)}.`)
     }
 
-    const tarballUrl = JSON.parse(
+    const tarballUrl = parseNpmViewValue(
       execFileSync('npm', ['view', `${packageName}@${expectedVersion}`, 'dist.tarball', '--json'], { encoding: 'utf8' })
     )
 

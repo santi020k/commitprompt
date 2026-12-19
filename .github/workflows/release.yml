@@ -51,10 +51,12 @@ jobs:
           node-version: 22.x
 
       # Trusted publishing exchanges the GitHub OIDC token, so no npm token is stored.
+      # npm 11.5.1 and newer support it. npm 12 prints every `npm view --json` field as an
+      # array, which Quality 4.1.0 reads as a package that npm does not have yet.
       - name: Install npm with trusted publishing support
         run: |
-          npm install --global npm@12.1.0
-          test "$(npm --version)" = "12.1.0"
+          npm install --global npm@11.21.3
+          test "$(npm --version)" = "11.21.3"
 
       - name: Set up Quality
         uses: ./.github/actions/setup-quality

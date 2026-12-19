@@ -6,11 +6,29 @@ import { join, resolve } from 'node:path'
 import process from 'node:process'
 import { afterEach, describe, it as test } from 'node:test'
 
-import { resolveVerificationAttempts, resolveVerificationInitialDelayMs } from './release-verification-settings.mjs'
+import {
+  parseNpmViewValue,
+  resolveVerificationAttempts,
+  resolveVerificationInitialDelayMs
+} from './release-verification-settings.mjs'
 
 const repositoryRoot = resolve(import.meta.dirname, '..')
 
 const scriptPath = resolve(repositoryRoot, 'scripts/verify-published-package.mjs')
+
+describe('parseNpmViewValue', () => {
+  test('reads the value that npm 11 prints', () => {
+    assert.equal(parseNpmViewValue('"1.2.3"\n'), '1.2.3')
+  })
+
+  test('reads the one-entry array that npm 12 prints', () => {
+    assert.equal(parseNpmViewValue('[\n  "1.2.3"\n]\n'), '1.2.3')
+  })
+
+  test('keeps an array with several entries', () => {
+    assert.deepEqual(parseNpmViewValue('["1.2.3","1.2.4"]'), ['1.2.3', '1.2.4'])
+  })
+})
 
 describe('resolveVerificationAttempts', () => {
   test('defaults to sixteen attempts when unset', () => {
