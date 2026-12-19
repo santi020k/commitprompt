@@ -81,6 +81,41 @@ describe('runCli', () => {
     expect(prompt.question).toHaveBeenCalledWith('Scope (optional) [docs; - to clear]: ')
   })
 
+  test('drops a suggestion that the scope rules reject', async () => {
+    vi.spyOn(process.stdout, 'write').mockImplementation(() => true)
+    vi.mocked(prompt.question).mockResolvedValue('')
+    mocks.listStagedFiles.mockReturnValue({ paths: ['docs/guide.md'], root: '/project' })
+    mocks.createGitClient.mockReturnValue({
+      commit: vi.fn(),
+      hasStagedChanges: () => true
+    } satisfies GitClient)
+
+    const validate = vi.fn((message: string) =>
+      Promise.resolve(
+        message.includes('(docs)')
+          ? { errors: ['scope-empty: scope must be empty'], valid: false, warnings: [] }
+          : { errors: [], valid: true, warnings: [] }
+      )
+    )
+
+    mocks.createValidator.mockReturnValue({
+      getScopes: () => Promise.resolve(['cli', 'docs']),
+      getTypes: () => Promise.resolve([{ description: 'A feature', value: 'feat' }]),
+      isScopeRequired: () => Promise.resolve(false),
+      validate
+    } satisfies CommitlintClient)
+    vi.mocked(prompt.question)
+      .mockResolvedValueOnce('feat')
+      .mockResolvedValueOnce('')
+      .mockResolvedValueOnce('update the guide')
+
+    await expect(runCli('/project')).resolves.toBe(0)
+
+    expect(validate).toHaveBeenCalledWith('feat(docs): check the suggested scope')
+    expect(prompt.question).toHaveBeenCalledWith('Scope (optional): ')
+    expect(prompt.question).not.toHaveBeenCalledWith('Scope (optional) [docs; - to clear]: ')
+  })
+
   test('reports configuration loading failures', async () => {
     const error = vi.spyOn(process.stderr, 'write').mockImplementation(() => true)
 

@@ -248,6 +248,18 @@ describe('listStagedFiles', () => {
     )
   })
 
+  test('lists every staged path from a subdirectory when diff.relative is set', () => {
+    const directory = createRepository()
+
+    mkdirSync(join(directory, 'packages', 'core'), { recursive: true })
+    writeFileSync(join(directory, 'packages', 'core', 'index.ts'), 'export {}')
+    writeFileSync(join(directory, 'root.txt'), 'root')
+    execFileSync('git', ['add', '.'], { cwd: directory })
+    execFileSync('git', ['config', 'diff.relative', 'true'], { cwd: directory })
+
+    expect(listStagedFiles(join(directory, 'packages', 'core'))?.paths).toEqual(['packages/core/index.ts', 'root.txt'])
+  })
+
   test('returns undefined outside a repository', () => {
     expect(listStagedFiles(createDirectory())).toBeUndefined()
   })

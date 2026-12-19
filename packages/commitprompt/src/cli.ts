@@ -7,7 +7,7 @@ import { getErrorMessage } from './guards.js'
 import { formatCommitMessage } from './message.js'
 import { writeError, writeOutput } from './output.js'
 import { askAfterFailedCommit, collectCommitAnswers, confirmCommit, confirmRetry } from './prompt.js'
-import { readSuggestedScope } from './scope-suggestion.js'
+import { acceptSuggestedScope, readSuggestedScope } from './scope-suggestion.js'
 import type { CommitAnswers, MessageValidation, Prompt, RunCommitFlowOptions } from './types.js'
 import { createCommitlintValidator } from './validator.js'
 
@@ -127,7 +127,7 @@ export const runCli = async (cwd = process.cwd()): Promise<number> => {
       validator.isScopeRequired()
     ])
 
-    const suggestedScope = await readSuggestedScope(cwd, scopes)
+    const suggestedScope = await acceptSuggestedScope(validator, types[0]?.value, await readSuggestedScope(cwd, scopes))
 
     return await runCommitFlow({
       error: writeError,

@@ -77,10 +77,12 @@ export const listStagedFiles = (cwd: string): StagedFiles | undefined => {
 
   if (rootResult.error || rootResult.status !== 0) return undefined
 
-  const pathsResult = spawnSync('git', ['diff', '--cached', '--name-only', '--no-renames', '-z'], {
-    cwd,
-    encoding: 'utf8'
-  })
+  // diff.relative=true would print paths relative to cwd and leave out files outside it.
+  const pathsResult = spawnSync(
+    'git',
+    ['-c', 'diff.relative=false', 'diff', '--cached', '--name-only', '--no-renames', '-z'],
+    { cwd, encoding: 'utf8' }
+  )
 
   if (pathsResult.error || pathsResult.status !== 0) return undefined
 
