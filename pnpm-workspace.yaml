@@ -12,38 +12,38 @@ catalog:
   "@astrojs/check": ^0.9.12
   "@astrojs/sitemap": ^3.7.8
   "@axe-core/playwright": ^4.14.1
-  "@biomejs/biome": 2.6.10
+  "@biomejs/biome": 2.6.12
   # Keep the preset and the bundled lint engine on the same exact version.
   "@commitlint/config-conventional": 21.3.0
   "@commitlint/config-validator": ^21.3.0
   "@commitlint/execute-rule": ^21.0.1
   "@commitlint/lint": 21.3.0
   "@commitlint/types": ^21.3.0
-  "@fontsource-variable/outfit": ^5.3.1
-  "@fontsource/commit-mono": ^5.3.1
+  "@fontsource-variable/outfit": ^6.0.0
+  "@fontsource/commit-mono": ^6.0.1
   "@playwright/test": ^1.66.1
   "@santi020k/astro-doctor": ^2.0.0
-  "@santi020k/lumen-astro": 6.1.0
+  "@santi020k/lumen-astro": 7.1.0
   "@santi020k/og": 2.0.1
-  "@santi020k/pawl": 1.0.0
-  "@santi020k/pawl-policy": 1.0.0
+  "@santi020k/pawl": 1.2.0
+  "@santi020k/pawl-policy": 1.2.0
   "@santi020k/tilde": 1.1.0
   "@types/node": ^26.6.12
   "@vitest/coverage-v8": ^5.1.2
-  astro: ^7.5.2
+  astro: ^7.5.4
   cosmiconfig: ^10.0.1
   esbuild: ^0.28.2
   jsonc-parser: ^3.3.1
-  knip: ^6.56.2
-  lint-staged: ^17.7.0
+  knip: ^6.59.0
+  lint-staged: ^17.7.1
   publint: ^0.3.25
-  turbo: ^2.11.17
+  turbo: ^2.11.18
   # TypeScript 7 ships only the compiler: `tsc` comes from `typescript-7`. Tools that import the
   # compiler API (astro check, knip) resolve `typescript` to Microsoft's TypeScript 6 package until they support 7.
   typescript: npm:@typescript/typescript6@^6.0.2
   typescript-7: npm:typescript@^7.1.2
   vitest: ^5.1.2
-  wrangler: ^4.176.0
+  wrangler: ^4.177.0
   yaml: ^2.9.1
   yarn: ^1.22.22
 
